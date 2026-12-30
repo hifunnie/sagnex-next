@@ -1,10 +1,13 @@
-import type { Counts } from "@sagnex/domain";
+import type { Counts, OpenedBackup } from "@sagnex/domain";
 import { useState } from "react";
 import { type CheckedBackup, checkBackup, restoreBackup } from "@/data/backup";
+import { fetchBackup, openBackup } from "@/data/services";
 import { useToday } from "@/data/use-today";
 import { formatMoment } from "@/design";
-import { Compare, FileButton, showProblem, showToast } from "@/ui";
+import { Button, Compare, showProblem, showToast } from "@/ui";
+import { BackupPicker } from "./BackupPicker";
 import { FormDialog } from "./FormDialog";
+import { reasonOf, UnlockDialog } from "./PasswordDialog";
 
 const NAMES: Record<keyof Counts, string> = {
   cards: "卡片",
@@ -19,17 +22,15 @@ const NAMES: Record<keyof Counts, string> = {
   savedFilters: "保存的筛选",
 };
 
-const reasonOf = (error: unknown) => (error instanceof Error ? error.message : "出错了，请再试一次。");
-
 /** 补-4：并排写出现在和备份里各有多少，点“恢复”才替换。 */
-function RestoreDialog({ backup, onClose }: { backup: CheckedBackup; onClose: () => void }) {
+function RestoreDialog({ backup, onClose, onDone }: { backup: CheckedBackup; onClose: () => void; onDone: () => void }) {
   const today = useToday();
   const { now, file, exportedAt } = backup.preview;
   const rows = (Object.keys(NAMES) as (keyof Counts)[]).map((key) => ({ name: NAMES[key], values: [now[key], file[key]] as const }));
   const submit = async () => {
     try {
       await restoreBackup(backup);
-      onClose();
+      onDone();
       showToast("已从备份恢复，原来的内容已自动备份");
       return true;
     } catch (error) {
@@ -39,23 +40,52 @@ function RestoreDialog({ backup, onClose }: { backup: CheckedBackup; onClose: ()
   };
   return (
     <FormDialog title="从备份恢复" action="恢复" kind="danger-fill" onSubmit={submit} onClose={onClose}>
-      <p>这份备份是 {formatMoment(exportedAt, today)} 导出的。恢复后，现在的全部内容和偏好都换成备份里的。</p>
+      <p>这份备份是 {formatMoment(exportedAt, today)} 存的。恢复后，现在的全部内容和偏好都换成备份里的，备份服务的设置不变。</p>
       <Compare heads={["现在", "备份里"]} rows={rows} />
       <p>恢复之前，会先把现在的内容自动备份到程序的 data/backups 文件夹。恢复不能用 Ctrl + Z 撤销，想换回来，就用那份备份再恢复一次。</p>
     </FormDialog>
   );
 }
 
-/** 选一个备份文件，检查没问题后给出确认页。设置和空的聚焦页都用它。 */
+/** 打开一份备份。没有密码时传 null。 */
+type Open = (password: string | null) => Promise<OpenedBackup>;
+
+/** 选一份备份，需要时问密码，检查没问题后给出确认页。设置和空的聚焦页都用它。 */
 export function RestoreButton({ children }: { children: string }) {
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [locked, setLocked] = useState<Open | null>(null);
   const [backup, setBackup] = useState<CheckedBackup | null>(null);
-  const pick = (file: File) => void checkBackup(file).then(setBackup, (error: unknown) => showProblem(reasonOf(error)));
+
+  const read = async (open: Open, password: string | null) => {
+    const opened = await open(password);
+    if ("locked" in opened) return setLocked(() => open);
+    setBackup(await checkBackup(opened.text));
+    setLocked(null);
+  };
+  const start = (open: Open) => {
+    setBusy(true);
+    void read(open, null)
+      .catch((error: unknown) => showProblem(reasonOf(error)))
+      .finally(() => setBusy(false));
+  };
+  const close = () => {
+    setBackup(null);
+    setPicking(false);
+  };
   return (
     <>
-      <FileButton accept=".json,application/json" onPick={pick}>
-        {children}
-      </FileButton>
-      {backup && <RestoreDialog backup={backup} onClose={() => setBackup(null)} />}
+      <Button onClick={() => setPicking(true)}>{children}</Button>
+      {picking && (
+        <BackupPicker
+          busy={busy}
+          onFile={(file) => start(async (password) => openBackup(await file.text(), password))}
+          onPick={(from, name) => start((password) => fetchBackup(from, name, password))}
+          onClose={() => setPicking(false)}
+        />
+      )}
+      {locked && <UnlockDialog onOpen={(password) => read(locked, password)} onClose={() => setLocked(null)} />}
+      {backup && <RestoreDialog backup={backup} onClose={() => setBackup(null)} onDone={close} />}
     </>
   );
 }

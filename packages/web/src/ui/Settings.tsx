@@ -13,13 +13,13 @@ export function SettingGroup({ title, children }: { title?: string; children: Re
   );
 }
 
-/** 一行设置：左边是名称和说明，右边是可以操作的，只作说明时没有。窄屏放不下时换到下一行。 */
-export function SettingRow({ title, about, children }: { title: string; about: string; children?: ReactNode }) {
+/** 一行设置：左边是名称和说明，右边是可以操作的，只作说明时没有。窄屏放不下时换到下一行。problem：说明写的是出了什么问题。 */
+export function SettingRow({ title, about, problem = false, children }: { title: string; about: string; problem?: boolean; children?: ReactNode }) {
   return (
-    <div className={styles.row} data-wrap>
+    <div role="group" aria-label={title} className={styles.row} data-wrap>
       <div className={styles.text}>
         {title}
-        <small>{about}</small>
+        <small data-problem={problem || undefined}>{about}</small>
       </div>
       {children}
     </div>
@@ -35,6 +35,13 @@ export const ItemRow = ({ label, children }: { label: string; children: ReactNod
 
 /** 一行末尾的小字，例如数量。 */
 export const RowNote = ({ children }: { children: ReactNode }) => <span className={styles.note}>{children}</span>;
+
+/** 弹窗里写明哪里没成功，改好之前一直在。 */
+export const ProblemNote = ({ children }: { children: ReactNode }) => (
+  <p role="alert" className={styles.problem}>
+    {children}
+  </p>
+);
 
 /** 一项都没有时的说明。 */
 export const EmptyRow = ({ children }: { children: ReactNode }) => <p className={styles.empty}>{children}</p>;

@@ -1,8 +1,9 @@
-import { chmodSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrate } from "./migrate.ts";
 import { type Migration, MIGRATIONS } from "./migrations.ts";
+import { stampOf, timeOf } from "./stamp.ts";
 
 const BUSY_TIMEOUT_MS = 5000;
 const OWNER_ONLY_FILE = 0o600;
@@ -19,13 +20,12 @@ export interface Storage {
 }
 
 export interface SavedFile {
+  /** 文件名 */
+  file: string;
   savedAt: Date;
+  read: () => string;
   remove: () => void;
 }
-
-/** 文件名开头是存的时刻，其中的冒号换成了横线，因为有的系统不允许文件名带冒号。 */
-const stampOf = (time: Date) => time.toISOString().replaceAll(":", "-");
-const timeOf = (stamp: string) => new Date(stamp.replace(/T(\d\d)-(\d\d)-/, "T$1:$2:"));
 
 /** 打开数据库；需要时先备份再升级。 */
 export function openStorage(folder: string, migrations: readonly Migration[] = MIGRATIONS): Storage {
@@ -45,7 +45,12 @@ export function openStorage(folder: string, migrations: readonly Migration[] = M
     readdirSync(backups)
       .filter((file) => file.endsWith(`Z-${name}`))
       .toSorted()
-      .map((file) => ({ savedAt: timeOf(file.slice(0, -name.length - 1)), remove: () => rmSync(path.join(backups, file)) }));
+      .map((file) => ({
+        file,
+        savedAt: timeOf(file.slice(0, -name.length - 1)),
+        read: () => readFileSync(path.join(backups, file), "utf8"),
+        remove: () => rmSync(path.join(backups, file)),
+      }));
   const backUp = (reason: string) => {
     const target = pathFor(`${reason}.sqlite`);
     db.prepare("VACUUM INTO ?").run(target);

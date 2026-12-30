@@ -90,6 +90,21 @@
   color: var(--text-main);
 }
 
+.iconButton[data-marked] {
+  position: relative;
+}
+
+.iconButton[data-marked]::after {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-round);
+  background: var(--danger);
+  content: "";
+}
+
 @media (max-width: 720px) {
   .button:has(.collapse) {
     width: var(--height-control);

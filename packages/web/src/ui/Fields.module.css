@@ -176,6 +176,13 @@ textarea.input {
   gap: var(--space-4);
 }
 
+.about {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+}
+
 .options .label {
   margin: 0;
 }

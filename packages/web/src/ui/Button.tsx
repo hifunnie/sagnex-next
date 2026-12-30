@@ -30,11 +30,13 @@ export interface IconButtonProps extends NativeProps {
   icon: IconName;
   /** 按钮的名称，鼠标停留时也会显示 */
   label: string;
+  /** 右上角加一个小红点，说明有事要看 */
+  marked?: boolean;
 }
 
-export function IconButton({ icon, label, ...rest }: IconButtonProps) {
+export function IconButton({ icon, label, marked = false, ...rest }: IconButtonProps) {
   return (
-    <button {...rest} type="button" className={styles.iconButton} aria-label={label} data-tip={label}>
+    <button {...rest} type="button" className={styles.iconButton} data-marked={marked || undefined} aria-label={label} data-tip={label}>
       <Icon name={icon} />
     </button>
   );

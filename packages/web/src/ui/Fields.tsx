@@ -17,11 +17,13 @@ interface FieldProps {
   onBlur?: () => void;
   /** 出现时光标就放进去 */
   focused?: boolean;
+  /** 输入框下面的说明 */
+  about?: string | undefined;
 }
 
 const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
-function Labelled({ label, hideLabel = false, children }: { label: string; hideLabel?: boolean; children: (id: string) => ReactNode }) {
+function Labelled({ label, hideLabel = false, about, children }: { label: string; hideLabel?: boolean; about?: string | undefined; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
     <div className={styles.field}>
@@ -31,6 +33,7 @@ function Labelled({ label, hideLabel = false, children }: { label: string; hideL
         </label>
       )}
       {children(id)}
+      {about && <small className={styles.about}>{about}</small>}
     </div>
   );
 }
@@ -45,17 +48,19 @@ export const Stack = ({ label, children }: { label: string; children: ReactNode 
 
 const nameOf = ({ label, hideLabel }: FieldProps) => (hideLabel ? { "aria-label": label } : {});
 
-/** 一行文字。onEnter 在按回车时触发，正在打拼音时不会。 */
-export function TextField({ onEnter, focused = false, ...props }: FieldProps & { onEnter?: () => void }) {
+/** 一行文字。onEnter 在按回车时触发，正在打拼音时不会。secret：不显示写的字。 */
+export function TextField({ onEnter, focused = false, secret = false, about, ...props }: FieldProps & { onEnter?: () => void; secret?: boolean }) {
   const { label, hideLabel = false, onChange, ...rest } = props;
   return (
-    <Labelled label={label} hideLabel={hideLabel}>
+    <Labelled label={label} hideLabel={hideLabel} about={about}>
       {(id) => (
         <input
           {...rest}
           {...nameOf(props)}
           ref={focused ? focusOnShow : undefined}
           id={id}
+          type={secret ? "password" : "text"}
+          autoComplete={secret ? "new-password" : "off"}
           className={styles.input}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {

@@ -1,25 +1,33 @@
-import { EventEmitter } from "node:events";
+import type { EventEmitter } from "node:events";
 import { Refusal } from "@sagnex/domain";
 import { isAgentTool } from "@sagnex/domain/agent";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { ZodError } from "zod";
 import { createAgentTools } from "../agent/index.ts";
+import type { BackupKeeper } from "../backup/keeper.ts";
 import { createCommands, isCommandName } from "../commands/index.ts";
 import type { Storage } from "../storage/database.ts";
 import { readSettings } from "../storage/settings-store.ts";
 import { readWorkspace } from "../storage/workspace-store.ts";
 import { createBackupApi } from "./backup-api.ts";
+import { createServiceApi } from "./service-api.ts";
 
 const HEARTBEAT_MS = 30_000;
 
+interface ApiOptions {
+  storage: Storage;
+  keeper: BackupKeeper;
+  changes: EventEmitter;
+  build: string;
+}
+
 /** 全部接口：读取数据、提交操作、agent 的工具、备份恢复、得知数据有变化。 */
-export function createApi(storage: Storage, build: string): Hono {
+export function createApi({ storage, keeper, changes, build }: ApiOptions): Hono {
   const { db } = storage;
   const api = new Hono();
   const commands = createCommands(db);
   const runTool = createAgentTools(db, commands);
-  const changes = new EventEmitter().setMaxListeners(0);
   /** 数据的第几版。从启动的时刻数起，重新启动后也只会更大。页面靠它知道要不要再读 */
   let version = Date.now();
   const changed = () => {
@@ -51,6 +59,7 @@ export function createApi(storage: Storage, build: string): Hono {
     return c.json(result);
   });
 
+  api.route("/backup/services", createServiceApi(keeper));
   api.route(
     "/backup",
     createBackupApi(storage, () => {
@@ -64,7 +73,9 @@ export function createApi(storage: Storage, build: string): Hono {
     streamSSE(c, async (stream) => {
       const send = () => void stream.writeSSE({ event: "change", data: String(version) });
       changes.on("change", send);
-      stream.onAbort(() => void changes.off("change", send));
+      const sendServices = () => void stream.writeSSE({ event: "services", data: "" });
+      changes.on("services", sendServices);
+      stream.onAbort(() => void changes.off("change", send).off("services", sendServices));
       while (!stream.aborted) {
         await stream.writeSSE({ event: "heartbeat", data: build });
         await stream.sleep(HEARTBEAT_MS);

@@ -12,9 +12,11 @@ const TABS = [
 ] as const;
 const CONTENT = { preference: PreferenceTab, tags: TagsTab, backup: BackupTab };
 
-/** 设置。改了立即生效，没有保存按钮。 */
-export function SettingsDialog({ data, onClose }: { data: Loaded; onClose: () => void }) {
-  const [tab, setTab] = useState<keyof typeof CONTENT>("preference");
+type Tab = keyof typeof CONTENT;
+
+/** 设置。改了立即生效，没有保存按钮。first 是先打开哪一页。 */
+export function SettingsDialog({ data, first, onClose }: { data: Loaded; first: Tab; onClose: () => void }) {
+  const [tab, setTab] = useState<Tab>(first);
   const Content = CONTENT[tab];
   return (
     <TabDialog title="设置" tabs={TABS} value={tab} onChange={setTab} onClose={onClose}>

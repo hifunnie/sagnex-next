@@ -137,14 +137,18 @@ test("设置-3 补-4 导出后再恢复：先并排看数量，点“恢复”�
   await expect.poll(() => program.read().tags.length).toBe(0);
 
   await box(page).getByRole("button", { name: "备份", exact: true }).click();
-  await box(page).locator('input[type="file"]').setInputFiles(file);
+  const pick = async () => {
+    await box(page).getByRole("button", { name: "选一份备份" }).click();
+    await page.locator('input[type="file"]').setInputFiles(file);
+  };
+  await pick();
   const confirm = page.getByRole("dialog", { name: "从备份恢复" });
   await expect(confirm.getByRole("row", { name: "标签 0 1", exact: true })).toHaveAttribute("data-changed", "true");
   await expect(confirm.getByRole("row", { name: "卡片 5 5", exact: true })).not.toHaveAttribute("data-changed");
   await confirm.getByRole("button", { name: "取消" }).click();
   expect(program.read().tags).toEqual([]);
 
-  await box(page).locator('input[type="file"]').setInputFiles(file);
+  await page.locator('input[type="file"]').setInputFiles(file);
   await confirm.getByRole("button", { name: "恢复", exact: true }).click();
   await expect(toast(page)).toContainText("原来的内容已自动备份");
   await expect(confirm).toHaveCount(0);
@@ -154,7 +158,8 @@ test("设置-3 补-4 导出后再恢复：先并排看数量，点“恢复”�
 
 test("补-4 不是备份的文件说明原因；看数量时又改过，就不恢复", async ({ page, program }) => {
   await open(page, "备份");
-  const input = box(page).locator('input[type="file"]');
+  await box(page).getByRole("button", { name: "选一份备份" }).click();
+  const input = page.locator('input[type="file"]');
   await input.setInputFiles({ name: "别的.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(problem(page)).toContainText("不是 Sagnex 的备份文件");
   await expect(page.getByRole("dialog", { name: "从备份恢复" })).toHaveCount(0);
@@ -210,6 +215,7 @@ test.describe("一张卡片都没有", () => {
     }
     await page.getByRole("button", { name: "聚焦", exact: true }).click();
     const buffer = Buffer.from(makeBackup(focusWorkspace(), DEFAULT_SETTINGS, NOW));
+    await page.getByRole("button", { name: "从备份恢复" }).click();
     await page.locator('input[type="file"]').setInputFiles({ name: "备份.json", mimeType: "application/json", buffer });
     await page.getByRole("dialog", { name: "从备份恢复" }).getByRole("button", { name: "恢复", exact: true }).click();
     await expect(page.getByRole("heading", { name: "正在进行" })).toBeVisible();

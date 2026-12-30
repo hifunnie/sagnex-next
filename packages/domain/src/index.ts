@@ -1,5 +1,6 @@
 export * from "./commands/index.ts";
 export * from "./model/backup.ts";
+export * from "./model/backup-service.ts";
 export * from "./model/filter.ts";
 export * from "./model/settings.ts";
 export * from "./model/tag.ts";

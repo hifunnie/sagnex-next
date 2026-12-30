@@ -19,9 +19,8 @@ export interface CheckedBackup {
   preview: RestorePreview;
 }
 
-/** 只检查文件，数据不变。 */
-export async function checkBackup(file: File): Promise<CheckedBackup> {
-  const text = await file.text();
+/** 只检查内容，数据不变。 */
+export async function checkBackup(text: string): Promise<CheckedBackup> {
   return { text, preview: await post<RestorePreview>("backup/check", text) };
 }
 

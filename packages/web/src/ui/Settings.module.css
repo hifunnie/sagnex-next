@@ -38,6 +38,18 @@
   font-size: var(--size-tiny);
 }
 
+.text small[data-problem] {
+  color: var(--danger);
+}
+
+.problem {
+  padding: var(--space-5) var(--space-7);
+  border: 1px solid var(--danger-line);
+  border-radius: var(--radius-control);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 .note {
   flex: none;
   color: var(--text-faint);
