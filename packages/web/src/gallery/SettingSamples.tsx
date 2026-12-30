@@ -1,6 +1,6 @@
 import type { TagColor } from "@sagnex/domain";
 import { useState } from "react";
-import { AddRow, Button, Checkbox, ColorPicker, Compare, Dialog, EmptyRow, FileButton, IconButton, InlineTitle, ItemRow, RowIcon, RowNote, SettingGroup, SettingRow, showToast, Switch, TabDialog } from "@/ui";
+import { AddRow, Button, Checkbox, ColorPicker, Compare, Dialog, EmptyRow, FileButton, IconButton, InlineTitle, ItemRow, RowIcon, RowNote, SettingGroup, SettingRow, showToast, Switch, TabDialog, TechText } from "@/ui";
 import { Row, Sample, Section } from "./Section";
 
 const TABS = [
@@ -59,6 +59,9 @@ export function SettingSamples() {
         </Sample>
         <Sample name="分页的弹窗">
           <Button onClick={() => setOpen(true)}>打开分页弹窗</Button>
+        </Sample>
+        <Sample name="给修软件的人看的">
+          <TechText>{"出错的说明\n走到了哪一行"}</TechText>
         </Sample>
         <Sample name="前后数量">
           <Compare heads={["现在", "备份里"]} rows={[{ name: "卡片", values: [11, 9] }, { name: "标签", values: [6, 6] }]} />

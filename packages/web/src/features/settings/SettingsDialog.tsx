@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Loaded } from "@/data/workspace";
 import { TabDialog } from "@/ui";
 import { BackupTab } from "./BackupTab";
+import { LogTab } from "./LogTab";
 import { PreferenceTab } from "./PreferenceTab";
 import { TagsTab } from "./TagsTab";
 
@@ -9,8 +10,9 @@ const TABS = [
   { value: "preference", text: "偏好", icon: "filter" },
   { value: "tags", text: "标签", icon: "tag" },
   { value: "backup", text: "备份", icon: "data" },
+  { value: "logs", text: "日志", icon: "log" },
 ] as const;
-const CONTENT = { preference: PreferenceTab, tags: TagsTab, backup: BackupTab };
+const CONTENT = { preference: PreferenceTab, tags: TagsTab, backup: BackupTab, logs: LogTab };
 
 type Tab = keyof typeof CONTENT;
 

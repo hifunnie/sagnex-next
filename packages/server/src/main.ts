@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { describeAccess, readAccess } from "./access/index.ts";
@@ -9,6 +10,7 @@ import { openServiceStore } from "./backup/service-store.ts";
 import { DATA_FOLDER } from "./data-folder.ts";
 import { createApp } from "./http/app.ts";
 import { buildOf } from "./http/pages.ts";
+import { Logs } from "./logs/logs.ts";
 import { openStorage } from "./storage/database.ts";
 
 // 固定只监听本机，不提供对外开放的设置。
@@ -21,6 +23,11 @@ function stop(reason: string, code = 1): never {
   console.error(`Sagnex 没有启动：${reason}`);
   process.exit(code);
 }
+
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+const logs = new Logs({ dataFolder: DATA_FOLDER, version });
+// 程序照样停下，只是停之前记下原因。
+process.on("uncaughtExceptionMonitor", (error) => logs.fault("crash", error));
 
 const webRoot = fileURLToPath(new URL("../../web/dist", import.meta.url));
 if (!buildOf(webRoot)) stop("还没有打包界面，请先运行 npm run build。", NEEDS_FIXING);
@@ -40,6 +47,7 @@ function open() {
   try {
     return openStorage(DATA_FOLDER);
   } catch (error) {
+    logs.fault("start", error);
     return stop(error instanceof Error ? error.message : String(error));
   }
 }
@@ -50,11 +58,13 @@ const keeper = new BackupKeeper({
   dataFolder: DATA_FOLDER,
   makeBackup: () => exportBackup(storage),
   onChange: () => void changes.emit("services"),
+  logs,
 });
 
 /** 占到端口以后才开始自动备份，不然不小心启动第二份时会重复。 */
 let stopServices: () => void = () => undefined;
-const server = serve({ fetch: createApp({ storage, keeper, changes, access, webRoot }).fetch, hostname: HOST, port: access.port }, () => {
+const server = serve({ fetch: createApp({ storage, keeper, changes, access, logs, webRoot }).fetch, hostname: HOST, port: access.port }, () => {
+  logs.started();
   stopServices = keeper.start();
   console.log(describeAccess(access));
 });
@@ -66,6 +76,7 @@ server.on("error", (error: NodeJS.ErrnoException) => {
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
     stopServices();
+    logs.stopped();
     server.close(() => {
       storage.db.close();
       process.exit(0);

@@ -1,10 +1,11 @@
 import { forgetVersion, refresh, refreshTo, setLive } from "./workspace";
 
-type Listener = () => unknown;
-const listeners: { event: "open" | "services"; run: Listener }[] = [];
+type Listener = (data: string) => unknown;
+type LiveEvent = "open" | "services" | "logs";
+const listeners: { event: LiveEvent; run: Listener }[] = [];
 
-/** 刚连上，或备份服务有变化时要做什么。 */
-export const onEvent = (event: "open" | "services", run: Listener) => void listeners.push({ event, run });
+/** 刚连上，备份服务有变化，或日志换了“平常”“详细”时要做什么。 */
+export const onEvent = (event: LiveEvent, run: Listener) => void listeners.push({ event, run });
 
 /** 服务每 30 秒报一次平安。这么久没有声音，就是断了，只是浏览器不知道 */
 const SILENT_MS = 45_000;
@@ -28,7 +29,7 @@ export function connect(): () => void {
       void refresh();
     });
     source.addEventListener("change", ({ data }: MessageEvent<string>) => void refreshTo(Number(data)));
-    for (const { event, run } of listeners) source.addEventListener(event, () => void run());
+    for (const { event, run } of listeners) source.addEventListener(event, (sent) => void run((sent as MessageEvent<string>).data));
     source.addEventListener("heartbeat", ({ data }: MessageEvent<string>) => {
       heard = Date.now();
       build ??= data;

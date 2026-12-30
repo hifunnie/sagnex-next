@@ -1,6 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import type { Access } from "../access/index.ts";
 import { type Answer, refuse, type Visit } from "../access/login.ts";
+import type { Logs } from "../logs/logs.ts";
 import { refusalPage } from "./refusal-page.ts";
 
 const READ_METHODS = new Set(["GET", "HEAD"]);
@@ -17,11 +18,11 @@ function turnAway(c: Context, reason: string, status: 401 | 403): Response {
 }
 
 /** 部署-6：出错或拿不准时，不能进来。 */
-async function ask(check: Access["check"], visit: Visit): Promise<Answer> {
+async function ask(check: Access["check"], visit: Visit, logs: Logs): Promise<Answer> {
   try {
     return await check(visit);
   } catch (error) {
-    console.error("登录方式出错：", error);
+    logs.fault("login", error);
     return refuse("没能确认你是谁，请稍后再打开。");
   }
 }
@@ -40,7 +41,7 @@ function foreign(c: Context, own: string | undefined): Response | null {
  * 每个请求都要过三道（docs/08 第二节）：
  * 地址对不对，挡住冒用域名的读取；人能不能进来，由登录方式决定；写入是不是自己页面发的，挡住其他网页。
  */
-export function guard({ port, address, check }: Access): MiddlewareHandler {
+export function guard({ port, address, check }: Access, logs: Logs): MiddlewareHandler {
   const localHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 
   return async (c, next) => {
@@ -49,7 +50,7 @@ export function guard({ port, address, check }: Access): MiddlewareHandler {
 
     const local = localHosts.has(host) && FORWARDED.every((name) => c.req.header(name) === undefined);
     if (c.req.path !== OPEN_PATH) {
-      const answer = await ask(check, { local, header: (name) => c.req.header(name) });
+      const answer = await ask(check, { local, header: (name) => c.req.header(name) }, logs);
       if (!answer.ok) return turnAway(c, answer.reason, 401);
     }
 

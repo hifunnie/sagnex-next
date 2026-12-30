@@ -12,6 +12,12 @@ function repeated(label: string, keys: string[]): string[] {
   return keys.filter((key) => seen.size === seen.add(key).size).map((key) => `${label}重复：${key}`);
 }
 
+/** 只写编号，不写名称：这些说明会进日志（日志-4）。 */
+function repeatedNames(tags: Workspace["tags"]): string[] {
+  const seen = new Set<string>();
+  return tags.filter(({ name }) => seen.size === seen.add(tagKey(name)).size).map(({ id }) => `标签名称重复：${id}`);
+}
+
 const checkUnique: Check = (ws) => [
   ...repeated("卡片编号", ws.cards.map((row) => row.id)),
   ...repeated("任务流编号", ws.streams.map((row) => row.id)),
@@ -19,7 +25,7 @@ const checkUnique: Check = (ws) => [
   ...repeated("状态记录编号", ws.statusEvents.map((row) => row.id)),
   ...repeated("备注编号", ws.notes.map((row) => row.id)),
   ...repeated("标签编号", ws.tags.map((row) => row.id)),
-  ...repeated("标签名称", ws.tags.map((row) => tagKey(row.name))),
+  ...repeatedNames(ws.tags),
   ...repeated("筛选编号", ws.savedFilters.map((row) => row.id)),
   ...repeated("软关联编号", ws.softLinks.map((row) => row.id)),
   ...repeated("软关联", ws.softLinks.map(pairKey)),

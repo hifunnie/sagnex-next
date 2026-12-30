@@ -88,6 +88,19 @@
   color: var(--danger);
 }
 
+.tech {
+  margin: 0;
+  max-height: 260px;
+  padding: var(--space-5) var(--space-7);
+  overflow: auto;
+  border-radius: var(--radius-control);
+  background: var(--bg-sunken);
+  color: var(--text-soft);
+  font-size: var(--size-tiny);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .note {
   flex: none;
   color: var(--text-faint);

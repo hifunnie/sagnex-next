@@ -5,6 +5,7 @@ import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import type { Access } from "../access/index.ts";
 import type { BackupKeeper } from "../backup/keeper.ts";
+import type { Logs } from "../logs/logs.ts";
 import type { Storage } from "../storage/database.ts";
 import { createApi } from "./api.ts";
 import { guard } from "./guard.ts";
@@ -20,11 +21,12 @@ export interface AppOptions {
   changes: EventEmitter;
   /** 谁能从哪里打开 */
   access: Access;
+  logs: Logs;
   /** 编译好的界面所在的文件夹 */
   webRoot: string;
 }
 
-export function createApp({ storage, keeper, changes, access, webRoot }: AppOptions): Hono {
+export function createApp({ storage, keeper, changes, access, logs, webRoot }: AppOptions): Hono {
   const app = new Hono();
   app.use(
     secureHeaders({
@@ -37,10 +39,10 @@ export function createApp({ storage, keeper, changes, access, webRoot }: AppOpti
       },
     }),
   );
-  app.use(guard(access));
+  app.use(guard(access, logs));
   app.use(bodyLimit({ maxSize: MAX_BODY_BYTES }));
 
-  app.route("/api", createApi({ storage, keeper, changes, build: buildOf(webRoot) }));
+  app.route("/api", createApi({ storage, keeper, changes, logs, build: buildOf(webRoot) }));
   app.all("/api/*", (c) => c.json({ error: "NOT_FOUND" }, 404));
 
   app.use(cachePages);

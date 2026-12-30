@@ -10,9 +10,8 @@ import { type Place, type ServiceKind, ServiceProblem } from "./services/service
 
 export const problemOf = (error: unknown): ServiceProblem => {
   if (error instanceof ServiceProblem) return error;
-  // 不把原文给出去：里面可能带着地址和密码（备份-27）。
-  console.error("备份服务出错：", error instanceof Error ? error.name : "未知");
-  return new ServiceProblem("other", "出了意外的问题");
+  // 不把原文给出去：里面可能带着地址和密码（备份-27）。原来的错误只用来记日志。
+  return new ServiceProblem("other", "出了意外的问题", { cause: error });
 };
 
 /** 没成功的，换成给用户看的说明。 */
@@ -20,7 +19,9 @@ export async function explained<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
-    throw error instanceof Refusal ? error : new Refusal(`${problemOf(error).message}。`);
+    if (error instanceof Refusal) throw error;
+    const { message, cause } = problemOf(error);
+    throw new Refusal(`${message}。`, { cause });
   }
 }
 

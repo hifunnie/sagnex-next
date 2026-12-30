@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { type AddService, type BackupServices, type EditService, LOCAL_BACKUPS, localDay, Refusal, REMIND_DAYS, type ServiceRules } from "@sagnex/domain";
+import { type AddService, type BackupServices, type EditService, LOCAL_BACKUPS, localDay, Refusal, REMIND_DAYS, type ServiceReason, type ServiceRules } from "@sagnex/domain";
+import type { Logs } from "../logs/logs.ts";
 import { backupsIn, putChecked, stockOf, tidy, tryOut } from "./deliver.ts";
 import { lock, type LockKey, makeKey } from "./lock.ts";
 import { isDue, nextRetry, type Retry } from "./schedule.ts";
@@ -22,6 +23,8 @@ export interface KeeperOptions {
   makeBackup: () => string;
   onChange: () => void;
   kinds?: readonly ServiceKind[];
+  /** 每次备份的结果，和意外的错误，记在这里 */
+  logs?: Pick<Logs, "add" | "fault">;
 }
 
 /** 内容的校验码，不算导出的时刻。加密的方式变了也算变了（备份-35）。 */
@@ -36,12 +39,14 @@ export class BackupKeeper {
   readonly #makeBackup: () => string;
   readonly #onChange: () => void;
   readonly #book: ServiceBook;
+  readonly #logs: KeeperOptions["logs"];
   readonly #stop = new AbortController();
   /** 正在备份的，每个服务同一时间只有一次（备份-13） */
   readonly #running = new Map<string, AbortController>();
   readonly #retries = new Map<string, Retry>();
 
-  constructor({ store, dataFolder, makeBackup, onChange, kinds = SERVICE_KINDS }: KeeperOptions) {
+  constructor({ store, dataFolder, makeBackup, onChange, kinds = SERVICE_KINDS, logs }: KeeperOptions) {
+    this.#logs = logs;
     this.#makeBackup = makeBackup;
     this.#onChange = onChange;
     this.#book = new ServiceBook({ store, dataFolder, kinds, onChange });
@@ -126,13 +131,17 @@ export class BackupKeeper {
     const cancel = new AbortController();
     this.#running.set(id, cancel);
     this.#onChange();
+    const start = performance.now();
+    const note = (result: ServiceReason | "saved" | "skipped") => this.#logs?.add({ kind: "backup", service: this.#book.find(id).kind, result, ms: Math.round(performance.now() - start) });
     try {
       const result = await this.#deliver(this.#book.find(id), now, auto, AbortSignal.any([cancel.signal, this.#stop.signal]));
       if (cancel.signal.aborted) return;
       this.#retries.delete(id);
       this.#book.update(id, { ...result, lastSuccess: now.toISOString(), problem: null, failedDays: [] });
+      note(result.skipped ? "skipped" : "saved");
     } catch (error) {
-      if (!cancel.signal.aborted && !this.#stop.signal.aborted) this.#failed(id, problemOf(error), now);
+      if (cancel.signal.aborted || this.#stop.signal.aborted) return;
+      note(this.#failed(id, problemOf(error), now));
     } finally {
       if (this.#running.get(id) === cancel) this.#running.delete(id);
       if (!this.#stop.signal.aborted) this.#onChange();
@@ -182,9 +191,11 @@ export class BackupKeeper {
     this.#retries.delete(id);
   }
 
-  #failed(id: string, { reason, message }: ServiceProblem, now: Date): void {
+  #failed(id: string, { reason, message, cause }: ServiceProblem, now: Date): ServiceReason {
+    if (cause) this.#logs?.fault("backup", cause);
     this.#retries.set(id, nextRetry(this.#retries.get(id), now));
     const failedDays = [...new Set([...this.#book.find(id).failedDays, localDay(now)])].slice(-LONGEST_REMIND);
     this.#book.update(id, { problem: { reason, text: message, at: now.toISOString() }, failedDays });
+    return reason;
   }
 }

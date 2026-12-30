@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { noteFault } from "@/data/logs";
 import { Blank, Button, Page } from "@/ui";
 
 interface Props {
@@ -17,6 +18,11 @@ export class Crash extends Component<Props, { failed: boolean; place: string }> 
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  /** 日志-1：说明在页面上，原因记进日志。 */
+  override componentDidCatch(error: unknown) {
+    noteFault(error);
   }
 
   override render() {

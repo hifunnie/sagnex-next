@@ -189,13 +189,16 @@ it("备份-25、备份-26：密码不给界面，空着就用原来的；改了�
 });
 
 it("备份-27：出了意外时，说明和记录里都没有密码", async () => {
-  const { add, keeper, state, view } = start();
+  const { add, keeper, logs, state, view } = start();
   const id = await add();
   const log = vi.spyOn(console, "error").mockReturnValue();
   state.problem = new Error("https://a.example 秘密口令 不对");
   await keeper.run(id);
   expect(view(id).problem?.text).toBe("出了意外的问题");
-  expect(JSON.stringify(log.mock.calls)).not.toContain("秘密口令");
+  await expect(keeper.shelf.list(id)).rejects.toThrow("出了意外的问题");
+  expect(JSON.stringify(log.mock.calls) + logs.read()).not.toMatch(/秘密口令|a\.example/);
+  expect(logs.view().problems).toMatchObject([{ place: "backup", name: "Error", text: "" }]);
+  expect(logs.read()).toContain('"kind":"backup","service":"cloud","result":"other"');
 });
 
 it("备份-29：移除时删掉本机的密码，不删那边的备份", async () => {

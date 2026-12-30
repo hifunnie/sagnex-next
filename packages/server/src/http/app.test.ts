@@ -6,7 +6,7 @@ import { BackupKeeper } from "../backup/keeper.ts";
 import { openServiceStore } from "../backup/service-store.ts";
 import { openStorage } from "../storage/database.ts";
 import { replaceWorkspace } from "../storage/workspace-store.ts";
-import { temporaryFolder } from "../testing.ts";
+import { temporaryFolder, testLogs } from "../testing.ts";
 import { createApp } from "./app.ts";
 
 let app: ReturnType<typeof createApp>;
@@ -16,7 +16,7 @@ beforeEach(() => {
   replaceWorkspace(storage.db, sampleWorkspace());
   const [store, changes] = [openServiceStore(folder), new EventEmitter()];
   const keeper = new BackupKeeper({ store, dataFolder: folder, makeBackup: () => "{}", onChange: () => undefined });
-  app = createApp({ storage, keeper, changes, access: readAccess({}), webRoot: "./不存在" });
+  app = createApp({ storage, keeper, changes, access: readAccess({}), logs: testLogs(folder), webRoot: "./不存在" });
 });
 
 const own = { host: "127.0.0.1:4320" };
@@ -123,7 +123,9 @@ describe("读取和操作", () => {
     const read = async () => new TextDecoder().decode((await reader.read()).value);
     expect(await read()).toContain("heartbeat");
     await post("add-note", note);
-    expect(await read()).toContain("event: change");
+    let heard = "";
+    while (!heard.includes("event: change")) heard += await read();
+    expect(heard).toContain("data: ");
     await reader.cancel();
   });
 });

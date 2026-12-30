@@ -75,6 +75,9 @@ export const ProblemNote = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
+/** 给修软件的人看的内容，一行一条，原样显示。 */
+export const TechText = ({ children }: { children: string }) => <pre className={styles.tech}>{children}</pre>;
+
 /** 一项都没有时的说明。 */
 export const EmptyRow = ({ children }: { children: ReactNode }) => <p className={styles.empty}>{children}</p>;
 

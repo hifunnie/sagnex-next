@@ -4,7 +4,7 @@ import path from "node:path";
 /** 核对：已经做完的阶段里，每条规则都要有名称带着它编号的测试。 */
 
 /** 每做完一个阶段，把它加进来。 */
-const DONE_STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const DONE_STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");

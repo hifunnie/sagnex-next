@@ -32,8 +32,8 @@ export interface ServiceKind extends ServiceKindInfo {
 /** 动作没有成功。message 直接显示给用户，所以不能带上密码（备份-27）。 */
 export class ServiceProblem extends Error {
   readonly reason: ServiceReason;
-  constructor(reason: ServiceReason, message: string) {
-    super(message);
+  constructor(reason: ServiceReason, message: string, options?: ErrorOptions) {
+    super(message, options);
     this.reason = reason;
   }
 }

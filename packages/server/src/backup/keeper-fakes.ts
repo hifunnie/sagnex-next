@@ -1,7 +1,7 @@
 import { type AddService, type BackupRules, DEFAULT_BACKUP_RULES, DEFAULT_SETTINGS } from "@sagnex/domain";
 import { sampleWorkspace } from "@sagnex/domain/testing";
 import { expect, vi } from "vitest";
-import { temporaryFolder } from "../testing.ts";
+import { temporaryFolder, testLogs } from "../testing.ts";
 import { makeBackup } from "./backup-file.ts";
 import { BackupKeeper } from "./keeper.ts";
 import { openServiceStore } from "./service-store.ts";
@@ -49,7 +49,8 @@ export function start(folder = temporaryFolder()) {
   const cloud = fakeCloud();
   const onChange = vi.fn();
   const store = openServiceStore(folder);
-  const keeper = new BackupKeeper({ store, dataFolder: folder, makeBackup: () => cloud.state.content, onChange, kinds: [cloud.kind] });
+  const logs = testLogs(folder);
+  const keeper = new BackupKeeper({ store, dataFolder: folder, makeBackup: () => cloud.state.content, onChange, kinds: [cloud.kind], logs });
   const form = (change: Partial<AddService> = {}): AddService => ({
     kind: "cloud", name: "网盘", encrypted: false, rules: DEFAULT_BACKUP_RULES, values: { url: "https://a.example", token: "秘密口令" }, password: null, ...change,
   });
@@ -65,5 +66,5 @@ export function start(folder = temporaryFolder()) {
   const view = (id: string) => keeper.view().services.find((service) => service.id === id)!;
   /** 自己添加的，不算“这台电脑” */
   const added = () => keeper.view().services.slice(1);
-  return { ...cloud, added, folder, store, keeper, form, setRules, add, settled, view, onChange };
+  return { ...cloud, added, folder, store, keeper, logs, form, setRules, add, settled, view, onChange };
 }

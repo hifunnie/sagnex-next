@@ -44,6 +44,8 @@ window.addEventListener("popstate", () => {
   store.set(read());
 });
 
+export const currentPage = () => store.get().page;
+
 /** 打开另一个页面，可以用浏览器的后退键返回。 */
 export function openPage(route: Route): void {
   if (addressOf(route) === addressOf(store.get())) return;

@@ -4,7 +4,7 @@ import { type Access, readAccess } from "../access/index.ts";
 import { BackupKeeper } from "../backup/keeper.ts";
 import { openServiceStore } from "../backup/service-store.ts";
 import { openStorage } from "../storage/database.ts";
-import { temporaryFolder } from "../testing.ts";
+import { temporaryFolder, testLogs } from "../testing.ts";
 import { createApp } from "./app.ts";
 
 const ADDRESS = "https://plan.example.ts.net";
@@ -17,7 +17,7 @@ function start(access: Access = NETWORK) {
   const folder = temporaryFolder();
   const storage = openStorage(folder);
   const keeper = new BackupKeeper({ store: openServiceStore(folder), dataFolder: folder, makeBackup: () => "{}", onChange: () => undefined });
-  const app = createApp({ storage, keeper, changes: new EventEmitter(), access, webRoot: "./不存在" });
+  const app = createApp({ storage, keeper, changes: new EventEmitter(), access, logs: testLogs(), webRoot: "./不存在" });
   const status = async (headers: Record<string, string>, path = "/api/workspace", method = "GET") => (await app.request(path, { method, headers })).status;
   return { app, status };
 }
@@ -78,7 +78,8 @@ it("部署-6：登录方式出错时，不能进来", async () => {
   const broken = start({ ...NETWORK, check: () => Promise.reject(new Error("坏了")) });
   const log = vi.spyOn(console, "error").mockReturnValue();
   expect(await broken.status(ME)).toBe(401);
-  expect(log.mock.calls).toEqual([["登录方式出错：", expect.any(Error)]]);
+  expect(log).toHaveBeenCalledOnce();
+  expect(log.mock.calls[0]?.[0]).toContain("出错（login）");
 });
 
 it("部署-7：不能进来时，页面写明原因，不含任何内容", async () => {
