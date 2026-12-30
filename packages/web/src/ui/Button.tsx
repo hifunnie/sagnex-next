@@ -12,14 +12,16 @@ export interface ButtonProps extends NativeProps {
   icon?: IconName;
   /** 打开着的内容，例如“显示已完成”。不传表示它不是开关 */
   on?: boolean;
+  /** 窄屏时只留图标（通-4），所以要有图标 */
+  collapse?: boolean;
   children: ReactNode;
 }
 
-export function Button({ kind = "normal", small = false, icon, on, children, ...rest }: ButtonProps) {
+export function Button({ kind = "normal", small = false, icon, on, collapse = false, children, ...rest }: ButtonProps) {
   return (
     <button {...rest} type="button" className={styles.button} data-kind={kind} data-small={small || undefined} aria-pressed={on}>
       {icon && <Icon name={icon} />}
-      {children}
+      {collapse ? <span className={styles.collapse}>{children}</span> : children}
     </button>
   );
 }

@@ -1,0 +1,58 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test as base } from "@playwright/test";
+import type { Workspace } from "@sagnex/domain";
+import { openStorage } from "../packages/server/src/storage/database.ts";
+import { readWorkspace, replaceWorkspace } from "../packages/server/src/storage/workspace-store.ts";
+import { focusWorkspace, NOW } from "./workspace.ts";
+
+const FIRST_PORT = 4340;
+
+export interface Program {
+  url: string;
+  start: () => Promise<void>;
+  stop: () => Promise<void>;
+  /** 直接看数据库里存了什么 */
+  read: () => Workspace;
+}
+
+/** 每个测试单独启动一份程序，用自己的临时数据，互不影响。 */
+export const test = base.extend<{ program: Program }>({
+  program: async ({ page }, use, info) => {
+    const folder = mkdtempSync(path.join(tmpdir(), "sagnex-e2e-"));
+    const storage = openStorage(folder);
+    replaceWorkspace(storage.db, focusWorkspace());
+    storage.db.close();
+    const port = FIRST_PORT + info.parallelIndex;
+    const url = `http://127.0.0.1:${port}`;
+    let child: ChildProcess | null = null;
+    const start = async () => {
+      const env = { ...process.env, SAGNEX_PORT: String(port), SAGNEX_DATA_DIR: folder };
+      child = spawn(process.execPath, ["packages/server/src/main.ts"], { env, stdio: ["ignore", "pipe", "inherit"] });
+      await once(child.stdout!, "data");
+    };
+    const stop = async () => {
+      if (!child || child.exitCode !== null) return;
+      const closed = once(child, "exit");
+      child.kill();
+      await closed;
+    };
+    const read = () => {
+      const { db } = openStorage(folder);
+      try {
+        return readWorkspace(db);
+      } finally {
+        db.close();
+      }
+    };
+    await start();
+    // 固定日期，“逾期几天”这样的文字才每次一样。
+    await page.clock.setFixedTime(NOW);
+    await use({ url, start, stop, read });
+    await stop();
+    rmSync(folder, { recursive: true, force: true });
+  },
+});

@@ -13,7 +13,7 @@ export function startCommands(change: (ws: Workspace) => void = () => undefined)
   const db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
   for (const { up } of MIGRATIONS) up(db);
   replaceWorkspace(db, workspace);
-  const execute = createCommands(db);
+  const { execute, forget } = createCommands(db);
   const run = ({ name, input }: AnyCommand) => execute(name, input);
   const read = () => readWorkspace(db);
 
@@ -30,5 +30,5 @@ export function startCommands(change: (ws: Workspace) => void = () => undefined)
     expect(read()).toEqual(before);
     return after;
   };
-  return { run, read, undo, runAndUndo };
+  return { run, read, undo, forget, runAndUndo };
 }

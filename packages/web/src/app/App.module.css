@@ -1,7 +1,0 @@
-.start {
-  display: grid;
-  gap: var(--space-5);
-  min-height: 100dvh;
-  place-content: center;
-  text-align: center;
-}

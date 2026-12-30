@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { FocusCard, FoldedTasks, GraphCard, Menu, NoteButton, OverviewCard, Popover, showToast, StreamHead, TaskNode } from "@/ui";
+import { FocusCard, FoldedTasks, GraphCard, Menu, NotesPopover, OverviewCard, showToast, StreamHead, TaskNode } from "@/ui";
 import styles from "./Gallery.module.css";
-import { FOCUS, NODES, OVERVIEW, TODAY } from "./samples";
+import { FOCUS, NODES, NOTES, OVERVIEW, TODAY } from "./samples";
 import { Row, Section } from "./Section";
 
 const say = (text: string) => () => showToast(text);
@@ -10,6 +10,8 @@ function FocusSample({ sample }: { sample: (typeof FOCUS)[number] }) {
   const { streams, tasks, ...rest } = sample;
   const [stream, setStream] = useState(0);
   const [at, setAt] = useState(0);
+  const [notes, setNotes] = useState(NOTES);
+  const [draft, setDraft] = useState("");
   const task = tasks[at];
   if (!task) return null;
   return (
@@ -20,9 +22,16 @@ function FocusSample({ sample }: { sample: (typeof FOCUS)[number] }) {
       streamAt={{ index: stream, count: streams, onChange: setStream }}
       taskAt={{ index: at, count: tasks.length, onChange: setAt }}
       notes={
-        <Popover title="备注" side="end" trigger={(props) => <NoteButton {...props} count={2} />}>
-          {() => <p className={styles.note}>这里显示已有的备注，第 3 阶段再做内容。</p>}
-        </Popover>
+        <NotesPopover
+          notes={notes}
+          today={TODAY}
+          draft={draft}
+          onDraft={setDraft}
+          onSave={() => {
+            setNotes([{ id: String(notes.length), content: draft.trim(), createdAt: `${TODAY}T04:00:00.000Z`, updatedAt: null }, ...notes]);
+            setDraft("");
+          }}
+        />
       }
       onOpenCard={say(`打开卡片“${rest.title}”`)}
       onOpenTask={say(`打开任务“${task.title}”`)}

@@ -1,5 +1,5 @@
 const onlyTokens = (prefix, ...others) => [`/^var\\(--${prefix}-[\\w-]+\\)$/`, ...others];
-const spacing = "/^((var\\(--space-\\d\\)|0|auto)\\s?)+$/";
+const spacing = "/^((var\\(--space-\\d+\\)|0|auto)\\s?)+$/";
 
 const USE_TOKENS = "请使用 design/tokens.css 里的名称";
 

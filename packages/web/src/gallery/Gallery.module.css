@@ -83,10 +83,6 @@
   font-size: var(--size-tiny);
 }
 
-.note {
-  padding: var(--space-7);
-}
-
 @media (max-width: 480px) {
   .page {
     padding: var(--space-6);

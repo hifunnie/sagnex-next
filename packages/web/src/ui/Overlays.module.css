@@ -25,6 +25,10 @@
   animation: rise var(--speed-drawer) var(--ease);
 }
 
+.toast[data-problem] {
+  background: var(--danger);
+}
+
 .toast button {
   flex: none;
   height: 32px;
@@ -38,8 +42,12 @@
   background: var(--bg-inverse-hover);
 }
 
+.toast[data-problem] button {
+  color: var(--text-on-fill);
+}
+
 .toast button:focus-visible {
-  outline-color: var(--text-inverse-accent);
+  outline-color: currentcolor;
 }
 
 /* 剩余时间。时长和 toast.ts 里的 6 秒一致。 */

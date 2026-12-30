@@ -17,6 +17,9 @@ interface FieldProps {
   onBlur?: () => void;
 }
 
+/** 出现时光标就放进去。 */
+const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+
 function Labelled({ label, hideLabel = false, children }: { label: string; hideLabel?: boolean; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
@@ -54,13 +57,26 @@ export function TextField({ onEnter, ...props }: FieldProps & { onEnter?: () => 
   );
 }
 
-/** 多行文字，随内容变高。 */
-export function TextArea(props: FieldProps) {
+/** 多行文字，随内容变高。onSubmit 在按 Ctrl + 回车时触发，正在打拼音时不会。 */
+export function TextArea({ onSubmit, focused = false, ...props }: FieldProps & { onSubmit?: () => void; focused?: boolean }) {
   const { label, hideLabel = false, onChange, ...rest } = props;
   return (
     <Labelled label={label} hideLabel={hideLabel}>
       {(id) => (
-        <textarea {...rest} {...nameOf(props)} id={id} rows={2} className={styles.input} onChange={(event) => onChange(event.target.value)} />
+        <textarea
+          {...rest}
+          {...nameOf(props)}
+          ref={focused ? focusOnShow : undefined}
+          id={id}
+          rows={2}
+          className={styles.input}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || isComposing(event)) return;
+            event.preventDefault();
+            onSubmit?.();
+          }}
+        />
       )}
     </Labelled>
   );

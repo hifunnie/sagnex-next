@@ -14,6 +14,8 @@ export interface ListItem {
   lead?: ReactNode;
   /** 右侧的提示，例如数量 */
   hint?: string;
+  /** 右侧放别的内容，例如截止日期 */
+  tail?: ReactNode;
   /** 可以选中的才传 */
   selected?: boolean;
   danger?: boolean;
@@ -50,7 +52,7 @@ function RowText({ text, sub }: { text: string; sub: string | undefined }) {
 }
 
 function Row({ item, multiple, onDone }: { item: ListItem; multiple: boolean; onDone: () => void }) {
-  const { text, icon, lead, hint, selected, danger, unavailable } = item;
+  const { text, icon, lead, hint, tail, selected, danger, unavailable } = item;
   const choosable = selected !== undefined;
   const choice = multiple ? "menuitemcheckbox" : "menuitemradio";
   const choose = () => {
@@ -71,6 +73,7 @@ function Row({ item, multiple, onDone }: { item: ListItem; multiple: boolean; on
       {lead ?? (icon && <Icon name={icon} />)}
       <RowText text={text} sub={unavailable ?? item.sub} />
       {hint && <span className={styles.hint}>{hint}</span>}
+      {tail}
       {choosable && <span className={styles.check}>{selected && <Icon name="check" />}</span>}
     </button>
   );

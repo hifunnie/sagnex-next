@@ -23,6 +23,15 @@ export class UndoHistory {
     return this.#kept.get(id);
   }
 
+  /** 最近的一步。没有时为 null */
+  latest(): string | null {
+    return [...this.#kept.keys()].at(-1) ?? null;
+  }
+
+  clear(): void {
+    this.#kept.clear();
+  }
+
   remove(id: string): void {
     this.#kept.delete(id);
   }

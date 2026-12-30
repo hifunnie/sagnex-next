@@ -1,0 +1,48 @@
+.title {
+  flex: 1;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 310px;
+  max-width: 100%;
+  min-height: 0;
+}
+
+.write {
+  flex: none;
+  padding: var(--space-5) var(--space-5) var(--space-2);
+}
+
+.notes {
+  max-height: 230px;
+  padding: var(--space-4);
+  overflow: auto;
+  scrollbar-color: var(--line-mid) transparent;
+  scrollbar-width: thin;
+}
+
+.notes li {
+  padding: var(--space-4) var(--space-5);
+}
+
+.notes li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.notes p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.notes small {
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+}
+
+.empty {
+  padding: var(--space-7);
+  color: var(--text-faint);
+  text-align: center;
+}

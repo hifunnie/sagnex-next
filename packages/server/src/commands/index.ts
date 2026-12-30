@@ -29,7 +29,7 @@ import { setStatusReason } from "./set-status-reason.ts";
 import { setTaskStatus } from "./set-task-status.ts";
 import { tagCard } from "./tag-card.ts";
 import { undoProblem } from "./undo-check.ts";
-import { UndoHistory } from "./undo-history.ts";
+import { type Step, UndoHistory } from "./undo-history.ts";
 import { unlinkTasks } from "./unlink-tasks.ts";
 import { updateCard } from "./update-card.ts";
 import { updateNote } from "./update-note.ts";
@@ -81,7 +81,7 @@ export function isCommandName(name: string): name is CommandName {
 type UndoId = string | null;
 
 /**
- * 返回执行操作的函数。它先检查内容，再在一次事务里执行，最后返回撤销用的编号。
+ * 返回执行操作的函数 execute。它先检查内容，再在一次事务里执行，最后返回撤销用的编号。
  * 内容不对抛出 ZodError，不符合规则抛出 Refusal，这时数据都不变。
  */
 export function createCommands(db: DatabaseSync) {
@@ -109,9 +109,7 @@ export function createCommands(db: DatabaseSync) {
   };
 
   /** 把一步的变化改回去。同一处之后又改过时拒绝，不覆盖新内容。 */
-  const undo = ({ id }: CheckedInput<"undo">): UndoId => {
-    const step = history.get(id);
-    if (!step) throw new Refusal("这一步已经不能撤销了。");
+  const revert = (step: Step): void => {
     if (step.kind === "settings") {
       if (!isDeepStrictEqual(readSettings(db), step.after)) throw new Refusal("设置之后又改过，不能撤销这一步了。");
       writeSettings(db, step.before);
@@ -121,14 +119,31 @@ export function createCommands(db: DatabaseSync) {
       if (problem) throw new Refusal(problem);
       writeChanges(db, back);
     }
-    history.remove(id);
+  };
+
+  const undo = ({ id }: CheckedInput<"undo">): UndoId => {
+    const target = id ?? history.latest();
+    if (target === null) throw new Refusal("没有可以撤销的操作了。");
+    const step = history.get(target);
+    if (!step) throw new Refusal("这一步已经不能撤销了。");
+    try {
+      revert(step);
+    } catch (error) {
+      // 按 Ctrl + Z 时，撤销不了的一步说明原因后跳过，下次接着撤销更早的。
+      if (id === null && error instanceof Refusal) history.remove(target);
+      throw error;
+    }
+    history.remove(target);
     return null;
   };
 
-  return (name: CommandName, body: unknown): UndoId =>
+  const execute = (name: CommandName, body: unknown): UndoId =>
     inTransaction(db, () => {
       if (name === "undo") return undo(commandInputs.undo.parse(body));
       if (name === "change-settings") return changeSettings(commandInputs["change-settings"].parse(body));
       return change(name, commandInputs[name].parse(body));
     });
+
+  /** 整份数据被替换后，之前的操作都不能再撤销。 */
+  return { execute, forget: () => history.clear() };
 }

@@ -1,26 +1,41 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { openDialogs } from "./Dialog";
+import { Icon } from "./Icon";
 import styles from "./Overlays.module.css";
 import { place } from "./place";
-import { useStore } from "./store";
+import { useStore } from "@/base/store";
 import { hideToast, pauseToast, resumeToast, type Toast, toastStore } from "./toast";
 
-function ToastBar({ text, onUndo }: Toast) {
+function ToastBar({ id, text, onUndo, problem, onRetry }: Toast) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => ref.current?.showPopover(), []);
+  const action = onUndo ?? onRetry;
   return (
-    <div ref={ref} popover="manual" role="status" className={styles.toast} onPointerEnter={pauseToast} onPointerLeave={resumeToast}>
+    <div
+      ref={ref}
+      popover="manual"
+      role={problem ? "alert" : "status"}
+      className={styles.toast}
+      data-problem={problem || undefined}
+      onPointerEnter={pauseToast}
+      onPointerLeave={resumeToast}
+    >
       <span>{text}</span>
-      {onUndo && (
+      {action && (
         <button
           type="button"
           onClick={() => {
-            hideToast();
-            onUndo();
+            hideToast(id);
+            action();
           }}
         >
-          撤销
+          {onUndo ? "撤销" : "重试"}
+        </button>
+      )}
+      {onRetry && (
+        <button type="button" aria-label="关闭提示" onClick={() => hideToast(id)}>
+          <Icon name="close" small />
         </button>
       )}
       {onUndo && <i className={styles.time} />}

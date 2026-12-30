@@ -15,7 +15,7 @@ const HEARTBEAT_MS = 30_000;
 export function createApi(storage: Storage): Hono {
   const { db } = storage;
   const api = new Hono();
-  const runCommand = createCommands(db);
+  const commands = createCommands(db);
   const changes = new EventEmitter().setMaxListeners(0);
 
   api.get("/health", (c) => c.json({ ok: true }));
@@ -28,7 +28,7 @@ export function createApi(storage: Storage): Hono {
   api.post("/commands/:name", async (c) => {
     const name = c.req.param("name");
     if (!isCommandName(name)) return c.json({ error: "没有这种操作。" }, 404);
-    const undo = runCommand(name, await c.req.json());
+    const undo = commands.execute(name, await c.req.json());
     changes.emit("change");
     return c.json({ undo });
   });
@@ -43,6 +43,7 @@ export function createApi(storage: Storage): Hono {
   api.post("/backup/check", async (c) => c.json(previewRestore(storage, await c.req.text())));
   api.post("/backup/restore", async (c) => {
     const savedTo = restoreBackup(storage, await c.req.text(), c.req.query("stamp") ?? "");
+    commands.forget();
     changes.emit("change");
     return c.json({ savedTo });
   });

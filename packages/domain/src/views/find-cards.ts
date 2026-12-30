@@ -46,9 +46,3 @@ export function sortByDue(ws: Workspace, cards: readonly Card[]): Card[] {
   const LAST = "9999-12-31";
   return cards.toSorted((a, b) => (dueOf.get(a.id) ?? LAST).localeCompare(dueOf.get(b.id) ?? LAST));
 }
-
-/** “聚焦”里的卡片：没归档，并且有进行中或已暂停的任务（聚焦-1、归档-5）。 */
-export function focusedCards(ws: Workspace): Card[] {
-  const { cards } = summarizeWorkspace(ws);
-  return ws.cards.filter((card) => card.archivedAt === null && ["in_progress", "paused"].includes(cards.get(card.id)?.status ?? ""));
-}

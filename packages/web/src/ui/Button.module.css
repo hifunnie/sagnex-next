@@ -89,3 +89,19 @@
   background: var(--bg-sunken);
   color: var(--text-main);
 }
+
+@media (max-width: 720px) {
+  .button:has(.collapse) {
+    width: var(--height-control);
+    padding: 0;
+  }
+
+  /* 只是看不见，读屏软件照样念得到。 */
+  .collapse {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

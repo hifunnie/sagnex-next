@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { IconButton } from "./Button";
 import styles from "./Dialog.module.css";
-import { createStore } from "./store";
+import { createStore } from "@/base/store";
 import { useEscape } from "./use-escape";
 
 /** 打开着的弹窗，最上面的在最后。弹窗外的内容点不到，所以提示要放进最上面的弹窗里。 */

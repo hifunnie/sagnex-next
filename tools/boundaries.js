@@ -5,11 +5,12 @@ const ALLOWED = {
   domain: [],
   server: ["domain"],
   "web/design": ["domain"],
-  "web/ui": ["web/design", "domain"],
-  "web/data": ["domain"],
+  "web/base": [],
+  "web/ui": ["web/base", "web/design", "domain"],
+  "web/data": ["web/base", "domain"],
   "web/gallery": ["web/ui", "web/design", "domain"],
-  "web/features": ["web/ui", "web/data", "web/design", "domain"],
-  "web/app": ["web/features", "web/gallery", "web/ui", "web/data", "web/design", "domain"],
+  "web/features": ["web/base", "web/ui", "web/data", "web/design", "domain"],
+  "web/app": ["web/base", "web/features", "web/gallery", "web/ui", "web/data", "web/design", "domain"],
 };
 
 const PACKAGES = path.resolve(import.meta.dirname, "../packages");

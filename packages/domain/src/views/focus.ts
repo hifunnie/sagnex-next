@@ -1,0 +1,73 @@
+import type { Card, Stream, Tag, Task, Workspace } from "../model/workspace.ts";
+import { activityByCard, lastActiveAt } from "../rules/activity.ts";
+import { byCreation, sortByOrder } from "../rules/order.ts";
+import { type Summary, summarizeWorkspace } from "../rules/summary.ts";
+import { tagsOf } from "../rules/tags.ts";
+
+export interface FocusStream {
+  stream: Stream;
+  summary: Summary;
+  /** 进行中和已暂停的任务，进行中的在前（聚焦-9） */
+  tasks: Task[];
+}
+
+export interface FocusCardView {
+  card: Card;
+  summary: Summary;
+  tags: Tag[];
+  /** 有进行中或已暂停任务的任务流，进行中的在前 */
+  streams: FocusStream[];
+  lastActiveAt: string;
+}
+
+export interface FocusView {
+  active: FocusCardView[];
+  paused: FocusCardView[];
+}
+
+const STATUS_RANK = { in_progress: 0, paused: 1, todo: 2, done: 3, empty: 4 };
+
+/** 一条任务流里能聚焦的任务，按先后排，进行中的在前。 */
+function focusable(ws: Workspace, streamId: string): Task[] {
+  const all = ws.tasks.filter((task) => task.streamId === streamId);
+  const ids = new Set(all.map((task) => task.id));
+  const ordered = sortByOrder(all, ws.hardLinks.filter((link) => ids.has(link.toTaskId)));
+  return [...ordered.filter((task) => task.status === "in_progress"), ...ordered.filter((task) => task.status === "paused")];
+}
+
+/** “聚焦”页：没归档、有进行中或已暂停任务的卡片，按卡片状态分两区，最近动过的在前（聚焦-1、聚焦-2）。 */
+export function buildFocus(ws: Workspace): FocusView {
+  const summaries = summarizeWorkspace(ws);
+  const times = activityByCard(ws);
+  const summaryOf = (rows: Map<string, Summary>, id: string) => rows.get(id) as Summary;
+  const streamsOf = (cardId: string) =>
+    ws.streams
+      .filter((stream) => stream.cardId === cardId && stream.archivedAt === null)
+      .map((stream) => ({ stream, summary: summaryOf(summaries.streams, stream.id), tasks: focusable(ws, stream.id) }))
+      .filter(({ tasks }) => tasks.length > 0)
+      .toSorted((a, b) => STATUS_RANK[a.summary.status] - STATUS_RANK[b.summary.status] || byCreation(a.stream, b.stream));
+  const inStatus = (status: "in_progress" | "paused") =>
+    ws.cards
+      .filter((card) => card.archivedAt === null && summaryOf(summaries.cards, card.id).status === status)
+      .map((card) => ({
+        card,
+        summary: summaryOf(summaries.cards, card.id),
+        tags: tagsOf(ws, card.id),
+        streams: streamsOf(card.id),
+        lastActiveAt: lastActiveAt(card, times.get(card.id)),
+      }))
+      .toSorted((a, b) => (a.lastActiveAt === b.lastActiveAt ? byCreation(a.card, b.card) : a.lastActiveAt > b.lastActiveAt ? -1 : 1));
+  return { active: inStatus("in_progress"), paused: inStatus("paused") };
+}
+
+/** 一个任务紧挨着的前后任务，进行中的在前。 */
+export function neighborsOf(ws: Pick<Workspace, "tasks" | "hardLinks">, taskId: string): { before: Task[]; after: Task[] } {
+  const pick = (ids: readonly string[]) =>
+    ws.tasks
+      .filter((task) => ids.includes(task.id))
+      .toSorted((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || byCreation(a, b));
+  return {
+    before: pick(ws.hardLinks.filter((link) => link.toTaskId === taskId).map((link) => link.fromTaskId)),
+    after: pick(ws.hardLinks.filter((link) => link.fromTaskId === taskId).map((link) => link.toTaskId)),
+  };
+}

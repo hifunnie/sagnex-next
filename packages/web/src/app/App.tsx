@@ -1,24 +1,53 @@
-import { lazy, Suspense } from "react";
-import { Overlays } from "@/ui";
-import styles from "./App.module.css";
+import { lazy, Suspense, useEffect } from "react";
+import { useRoute } from "@/data/route";
+import { connect, type Loaded, useWorkspaceState } from "@/data/workspace";
+import { setCalm } from "@/design";
+import { FocusPage } from "@/features/focus/FocusPage";
+import { Blank, Overlays, Page } from "@/ui";
+import { LaterCard, LaterPage } from "./Later";
+import { MainBar } from "./MainBar";
+import { useConnectionMessage, useUndoKey } from "./use-messages";
 
 const Gallery = lazy(() => import("@/gallery/Gallery"));
 
-/** 程序的最外层。页面从第 3 阶段开始一个个加进来，现在只有样式总览。 */
-export function App() {
-  const inGallery = window.location.pathname === "/gallery";
+function Current({ data }: { data: Loaded | null }) {
+  const route = useRoute();
+  if (route.page === "gallery") return null;
+  if (route.page === "card") return data && <LaterCard workspace={data.workspace} route={route} />;
   return (
     <>
-      {inGallery ? (
+      <MainBar page={route.page} />
+      {!data && (
+        <Page>
+          <Blank title="正在读取" about="马上就好" />
+        </Page>
+      )}
+      {data && (route.page === "focus" ? <FocusPage {...data} /> : <LaterPage page={route.page} />)}
+    </>
+  );
+}
+
+function Program() {
+  const { data } = useWorkspaceState();
+  useEffect(connect, []);
+  useConnectionMessage();
+  useUndoKey();
+  const motion = data?.settings.motion;
+  useEffect(() => setCalm(motion === "reduce"), [motion]);
+  return <Current data={data} />;
+}
+
+/** 程序的最外层。样式总览只有示例，不读取数据。 */
+export function App() {
+  const { page } = useRoute();
+  return (
+    <>
+      {page === "gallery" ? (
         <Suspense>
           <Gallery />
         </Suspense>
       ) : (
-        <main className={styles.start}>
-          <h1>Sagnex 新版</h1>
-          <p>页面还没有开始做，现在可以看样式总览。</p>
-          <a href="/gallery">打开样式总览</a>
-        </main>
+        <Program />
       )}
       <Overlays />
     </>

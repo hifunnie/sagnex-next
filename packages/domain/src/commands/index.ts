@@ -65,8 +65,8 @@ export const commandInputs = {
   "save-filter": savedFilterSchema.pick({ id: true, name: true, filter: true }),
   "rename-filter": z.object({ id, from: z.string(), to: savedFilterSchema.shape.name }),
   "delete-filter": z.object({ id }),
-  /** 撤销刚才的操作。id 由服务在执行时给出 */
-  undo: z.object({ id }),
+  /** 撤销一步。id 由服务在执行时给出，为 null 表示最近的一步（补-1） */
+  undo: z.object({ id: id.nullable() }),
   "change-settings": settingsSchema.partial(),
 };
 

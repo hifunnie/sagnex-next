@@ -1,6 +1,24 @@
+import { useState } from "react";
 import { TAG_COLORS, TASK_STATUSES } from "@sagnex/domain";
 import { TAG_COLOR_TEXT } from "@/design";
-import { DueChip, Icon, ICON_NAMES, PriorityChip, StatusChip, TagChip } from "@/ui";
+import {
+  BarSpace,
+  Blank,
+  Brand,
+  Button,
+  DueChip,
+  Icon,
+  IconButton,
+  ICON_NAMES,
+  Nav,
+  PriorityChip,
+  SearchButton,
+  SectionHead,
+  showToast,
+  StatusChip,
+  TagChip,
+  TopBar,
+} from "@/ui";
 import styles from "./Gallery.module.css";
 import { TODAY } from "./samples";
 import { Row, Section } from "./Section";
@@ -28,9 +46,34 @@ const SIZES = [
   ["最小 12", "tiny"],
 ] as const;
 
+const PAGES = [
+  { value: "focus", text: "聚焦" },
+  { value: "all", text: "全部" },
+  { value: "past", text: "过去" },
+];
+
 export function BasicSamples() {
+  const [page, setPage] = useState("focus");
   return (
     <>
+      <Section title="页面" about="顶栏、每一区的标题和没有内容时的说明，所有页面一样。">
+        <TopBar>
+          <Brand />
+          <Nav value={page} options={PAGES} onChange={setPage} />
+          <BarSpace />
+          <SearchButton onClick={() => showToast("搜索")} />
+          <IconButton icon="settings" label="设置" onClick={() => showToast("设置")} />
+          <Button kind="primary" icon="plus" collapse onClick={() => showToast("新建")}>
+            新建
+          </Button>
+        </TopBar>
+        <SectionHead title="正在进行" status="in_progress" count={3}>
+          <Button small>右边放按钮</Button>
+        </SectionHead>
+        <Blank title="现在没有正在做的事" about="从“全部”里挑一件开始">
+          <Button>去“全部”</Button>
+        </Blank>
+      </Section>
       <Section title="颜色" about="绿色用于进行中、主要按钮和选中；琥珀色用于暂停和临近截止；红色只用于逾期、高优和删除。">
         <Row>
           {SWATCHES.map(([name, token]) => (

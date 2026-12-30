@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, ColorDot, Dialog, ListPopover, Menu, PickButton, showToast, StatusMark, TextField } from "@/ui";
+import { Button, ColorDot, Dialog, ListPopover, Menu, PickButton, showProblem, showToast, StatusMark, TextField } from "@/ui";
 import { FOCUS, TAGS } from "./samples";
 import { Row, Sample, Section } from "./Section";
 
@@ -119,6 +119,7 @@ export function FloatingSamples() {
           <Row>
             <Button onClick={() => showToast("已保存")}>普通提示</Button>
             <Button onClick={() => showToast("已改为“已完成”", () => showToast("已撤销"))}>带撤销的提示</Button>
+            <Button onClick={() => showProblem("连不上服务，这次改动还没有保存。", () => showToast("已保存"))}>没保存成功</Button>
           </Row>
         </Sample>
       </Row>

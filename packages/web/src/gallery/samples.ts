@@ -1,4 +1,4 @@
-import type { FocalTaskInfo, FocusCardProps, OverviewCardProps, TagInfo, TaskNodeProps } from "@/ui";
+import type { FocalTaskInfo, FocusCardProps, NoteInfo, OverviewCardProps, TagInfo, TaskNodeProps } from "@/ui";
 
 /** 样式总览用的示例，日期固定，这样每次看到的都一样。 */
 export const TODAY = "2026-12-30";
@@ -141,4 +141,9 @@ export const NODES: TaskNodeProps["task"][] = [
   { id: "n2", title: "写文章页模板", status: "in_progress", priority: "high", due: "2027-01-08", notes: 2, links: 1 },
   { id: "n3", title: "联系搬家公司", status: "paused", priority: "high", due: "2026-12-28", notes: 0, links: 0 },
   { id: "n4", title: "设计首页", status: "done", priority: "normal", due: null, notes: 1, links: 0 },
+];
+
+export const NOTES: NoteInfo[] = [
+  { id: "a", content: "模板先做最简单的，目录和评论以后再加。", createdAt: "2026-12-28T12:20:00.000Z", updatedAt: "2026-12-29T01:00:00.000Z" },
+  { id: "b", content: "参考的几个博客都把日期放在标题下面。", createdAt: "2026-12-20T02:05:00.000Z", updatedAt: null },
 ];

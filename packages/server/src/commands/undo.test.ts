@@ -94,6 +94,35 @@ describe("撤销和保护", () => {
     expect(() => undo(ids[1]!)).toThrow("已经不能撤销");
   });
 
+  it("补-1 不指定哪一步时，从最近的一步往回撤", () => {
+    const { run, read, forget } = startCommands();
+    const before = read();
+    const back = () => run({ name: "undo", input: { id: null } });
+    run(rename(null, "甲"));
+    run(rename("甲", "乙"));
+    back();
+    expect(read().streams.find((row) => row.id === "s2")?.title).toBe("甲");
+    back();
+    expect(read()).toEqual(before);
+    expect(back).toThrow("没有可以撤销");
+    run(rename(null, "甲"));
+    forget();
+    expect(back).toThrow("没有可以撤销");
+  });
+
+  it("补-1 撤销不了的一步说明原因后跳过，接着撤销更早的", () => {
+    const { run, read, undo } = startCommands();
+    const before = read();
+    run(rename(null, "甲"));
+    const first = run({ name: "add-note", input: { id: "n8", targetType: "stream", targetId: "s2", content: "先写的" } });
+    run({ name: "update-note", input: { id: "n8", from: "先写的", to: "改过" } });
+    expect(() => undo(first)).toThrow("又改过");
+    run({ name: "undo", input: { id: null } });
+    run({ name: "undo", input: { id: null } });
+    run({ name: "undo", input: { id: null } });
+    expect(read()).toEqual(before);
+  });
+
   it("改设置也能撤销", () => {
     const { run, undo } = startCommands();
     const first = run({ name: "change-settings", input: { dueDays: 30 } });

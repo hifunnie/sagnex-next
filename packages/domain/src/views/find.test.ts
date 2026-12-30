@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { type Filter, NO_FILTER } from "../model/filter.ts";
 import { sampleWorkspace } from "../testing.ts";
 import { dueTasks } from "../rules/due-tasks.ts";
-import { findCards, focusedCards } from "./find-cards.ts";
+import { findCards } from "./find-cards.ts";
+import { buildFocus } from "./focus.ts";
 import { pastNews } from "./past-news.ts";
 import { search } from "./search.ts";
 
@@ -14,7 +15,7 @@ describe("查找", () => {
     const ws = sampleWorkspace();
     ws.tasks[1]!.dueAt = TODAY;
     const seen = () => ({
-      focused: focusedCards(ws).length,
+      focused: buildFocus(ws).active.length + buildFocus(ws).paused.length,
       due: dueTasks(ws, TODAY, 14).length,
       open: findCards(ws, NO_FILTER, { today: TODAY, dueDays: 14 }).length,
       archived: findCards(ws, { ...NO_FILTER, archived: true }, { today: TODAY, dueDays: 14 }).length,

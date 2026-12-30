@@ -131,6 +131,10 @@
   --space-7: 14px;
   --space-8: 18px;
   --space-9: 22px;
+  --space-10: 28px;
+  --space-11: 34px;
+  --space-12: 64px;
+  --space-13: 90px;
 
   /* 高度 */
   --height-topbar: 56px;
