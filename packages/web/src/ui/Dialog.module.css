@@ -59,6 +59,7 @@
 
 .body {
   display: grid;
+  grid-auto-rows: max-content;
   gap: var(--space-7);
   align-content: start;
   padding: var(--space-8) var(--space-9);
