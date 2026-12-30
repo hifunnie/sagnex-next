@@ -1,0 +1,85 @@
+import { settingsSchema } from "../model/settings.ts";
+import {
+  cardSchema,
+  noteSchema,
+  savedFilterSchema,
+  softLinkSchema,
+  statusEventSchema,
+  streamSchema,
+  tagSchema,
+  taskSchema,
+} from "../model/workspace.ts";
+import { z } from "../model/zod.ts";
+
+const taskFields = taskSchema.pick({ title: true, description: true, priority: true, dueAt: true });
+const streamFields = streamSchema.pick({ title: true, description: true });
+const cardFields = cardSchema.pick({ title: true, description: true });
+const tagFields = tagSchema.pick({ name: true, color: true });
+const id = taskSchema.shape.id;
+
+/** 新任务放在哪里：单独一条新任务流、放进空的任务流、接在某个任务后面或前面。 */
+const taskPlace = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("new-stream"), cardId: id }),
+  z.object({ kind: z.literal("empty-stream"), streamId: id }),
+  z.object({ kind: z.literal("after"), taskId: id }),
+  z.object({ kind: z.literal("before"), taskId: id }),
+]);
+
+/**
+ * 每种操作要提交的内容。界面和服务共用这一份，改了一边另一边会报错。
+ * 具体怎么执行见 server/commands 里的同名文件。
+ */
+export const commandInputs = {
+  "add-note": noteSchema.pick({ id: true, targetType: true, targetId: true, content: true }),
+  "update-note": z.object({ id, from: noteSchema.shape.content, to: noteSchema.shape.content }),
+  "delete-note": noteSchema.pick({ id: true, rev: true }),
+  "create-task": taskFields.extend({ id, status: z.enum(["todo", "in_progress"]), place: taskPlace }),
+  /** from 是界面上看到的旧内容，和现在的不一致说明别处改过，会被拒绝 */
+  "update-task": z.object({ id, from: taskFields.partial(), to: taskFields.partial() }),
+  /** rest：删除后会断开时，前后接上还是断开（任务-6） */
+  "delete-task": z.object({ id, rest: z.enum(["join", "split"]).default("join") }),
+  "set-task-status": z.object({ id, from: taskSchema.shape.status, to: taskSchema.shape.status }),
+  "set-status-reason": z.object({ eventId: id, from: statusEventSchema.shape.desc, to: statusEventSchema.shape.desc }),
+  "link-tasks": z.object({ fromTaskId: id, toTaskId: id }),
+  "unlink-tasks": z.object({ fromTaskId: id, toTaskId: id }),
+  "update-stream": z.object({ id, from: streamFields.partial(), to: streamFields.partial() }),
+  "delete-stream": z.object({ id }),
+  "create-card": cardFields.extend({ id, tagIds: z.array(id) }),
+  "update-card": z.object({ id, from: cardFields.partial(), to: cardFields.partial() }),
+  "delete-card": z.object({ id }),
+  /** 归档或恢复一张卡片、一条任务流 */
+  "set-archived": z.object({ type: z.enum(["card", "stream"]), id, archived: z.boolean() }),
+  /** 把卡片里正在进行的任务一起暂停，之后可以一起恢复 */
+  "pause-card": z.object({ id, desc: statusEventSchema.shape.desc }),
+  "resume-card": z.object({ id }),
+  "add-soft-link": softLinkSchema.pick({ id: true, fromType: true, fromId: true, toType: true, toId: true, description: true }),
+  "update-soft-link": z.object({ id, from: softLinkSchema.shape.description, to: softLinkSchema.shape.description }),
+  "delete-soft-link": z.object({ id }),
+  /** 写了 cardId 时，同时贴到这张卡片上 */
+  "create-tag": tagFields.extend({ id, cardId: id.nullable() }),
+  "update-tag": z.object({ id, from: tagFields.partial(), to: tagFields.partial() }),
+  "delete-tag": z.object({ id }),
+  /** 把 id 并入 intoId，id 不再存在 */
+  "merge-tags": z.object({ id, intoId: id }),
+  "tag-card": z.object({ cardId: id, tagId: id, on: z.boolean() }),
+  "save-filter": savedFilterSchema.pick({ id: true, name: true, filter: true }),
+  "rename-filter": z.object({ id, from: z.string(), to: savedFilterSchema.shape.name }),
+  "delete-filter": z.object({ id }),
+  /** 撤销刚才的操作。id 由服务在执行时给出 */
+  undo: z.object({ id }),
+  "change-settings": settingsSchema.partial(),
+};
+
+export type CommandName = keyof typeof commandInputs;
+export type CommandInput<N extends CommandName> = z.input<(typeof commandInputs)[N]>;
+
+/** 检查过的内容，没写的已经用默认值补上。 */
+export type CheckedInput<N extends CommandName> = z.output<(typeof commandInputs)[N]>;
+
+export type TaskPlace = z.infer<typeof taskPlace>;
+export type TaskFields = z.infer<typeof taskFields>;
+export type CardFields = z.infer<typeof cardFields>;
+export type StreamFields = z.infer<typeof streamFields>;
+
+/** 任意一种操作。撤销也是一种操作。 */
+export type AnyCommand = { [N in CommandName]: { name: N; input: CommandInput<N> } }[CommandName];

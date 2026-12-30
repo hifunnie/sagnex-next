@@ -4,7 +4,7 @@ import path from "node:path";
 /** 核对：已经做完的阶段里，每条规则都要有名称带着它编号的测试。 */
 
 /** 每做完一个阶段，把它加进来。 */
-const DONE_STAGES = [1];
+const DONE_STAGES = [1, 2];
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -20,17 +20,25 @@ function idsIn(text: string): string[] {
 }
 
 const table = read("docs/03-开发计划.md").split("### 每条规则排在哪个阶段")[1]?.split("\n## ")[0] ?? "";
+/** 第一份文档里写明的全部编号：表格的第一格，以及“总-1”“流-0”这样单独写的。 */
+const firstDoc = Array.from(
+  read("docs/01-实体和操作.md").matchAll(/^(?:\| |- |\*\*)([\u4e00-\u9fff]+-\d+)(?= \||\u3000)/gm),
+  (match) => match[1] ?? "",
+);
+/** 开发计划把第一份文档的全部规则排在这个阶段。 */
+const RULES_STAGE = 2;
+
 const wanted = Array.from(table.matchAll(/^\| (\d) \| (.+) \|$/gm))
   .filter((row) => DONE_STAGES.includes(Number(row[1])))
-  .flatMap((row) => idsIn(row[2] ?? ""));
+  .flatMap((row) => (Number(row[1]) === RULES_STAGE ? firstDoc : idsIn(row[2] ?? "")));
 
 const titles = globSync(["packages/*/src/**/*.test.ts", "e2e/**/*.test.ts"], { cwd: ROOT })
   .flatMap((file) => Array.from(read(file).matchAll(/\b(?:it|test|describe)(?:\.each\(.*\))?\(\s*["'`](.+?)["'`],/g), (match) => match[1] ?? ""));
 const covered = new Set(titles.flatMap((title) => title.match(/[\u4e00-\u9fff]+-\d+/g) ?? []));
 
 const missing = wanted.filter((id) => !covered.has(id));
-if (wanted.length === 0 || missing.length > 0) {
-  console.error(wanted.length === 0 ? "没有从开发计划里读到规则编号。" : `这些规则还没有测试：${missing.join("、")}`);
+if (firstDoc.length === 0 || wanted.length === 0 || missing.length > 0) {
+  console.error(firstDoc.length === 0 || wanted.length === 0 ? "没有从文档里读到规则编号。" : `这些规则还没有测试：${missing.join("、")}`);
   process.exit(1);
 }
 console.log(`已核对 ${wanted.length} 条规则，都有对应的测试。`);

@@ -12,7 +12,7 @@ describe("截止日期", () => {
     expect(localDay(new Date(2026, 11, 30, 23, 59))).toBe("2026-12-30");
   });
 
-  it("区分逾期、临近和以后", () => {
+  it("算-5 区分逾期、临近和以后", () => {
     expect(dueState("2026-12-29", "2026-12-30")).toBe("overdue");
     expect(dueState("2026-12-30", "2026-12-30")).toBe("soon");
     expect(dueState("2027-01-01", "2026-12-30")).toBe("soon");

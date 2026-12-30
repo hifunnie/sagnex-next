@@ -1,13 +1,18 @@
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
+import { DATA_FOLDER } from "./data-folder.ts";
 import { createApp } from "./http/app.ts";
+import { openStorage } from "./storage/database.ts";
 
 // 固定只监听本机，不提供对外开放的设置。
 const HOST = "127.0.0.1";
 const PORT = Number(process.env["SAGNEX_PORT"] ?? 4320);
 
+// 先打开数据库：需要升级时，在开始接受请求之前完成。
+const storage = openStorage(DATA_FOLDER);
+
 const webRoot = fileURLToPath(new URL("../../web/dist", import.meta.url));
-const server = serve({ fetch: createApp({ port: PORT, webRoot }).fetch, hostname: HOST, port: PORT }, () => {
+const server = serve({ fetch: createApp({ storage, port: PORT, webRoot }).fetch, hostname: HOST, port: PORT }, () => {
   console.log(`Sagnex 已启动：http://${HOST}:${PORT}`);
 });
 
@@ -18,7 +23,11 @@ server.on("error", (error: NodeJS.ErrnoException) => {
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    server.close(() => process.exit(0));
+    server.close(() => {
+      storage.db.close();
+      process.exit(0);
+    });
+    // 打开的页面会一直连着等通知，要主动断开才能停下来。
     if ("closeAllConnections" in server) server.closeAllConnections();
   });
 }

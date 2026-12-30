@@ -1,15 +1,21 @@
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
+import type { Storage } from "../storage/database.ts";
+import { createApi } from "./api.ts";
 import { guard } from "./guard.ts";
 
+const MAX_BODY_BYTES = 20 * 1024 * 1024;
+
 export interface AppOptions {
+  storage: Storage;
   port: number;
   /** 编译好的界面所在的文件夹 */
   webRoot: string;
 }
 
-export function createApp({ port, webRoot }: AppOptions): Hono {
+export function createApp({ storage, port, webRoot }: AppOptions): Hono {
   const app = new Hono();
   app.use(
     secureHeaders({
@@ -22,8 +28,9 @@ export function createApp({ port, webRoot }: AppOptions): Hono {
     }),
   );
   app.use(guard(port));
+  app.use(bodyLimit({ maxSize: MAX_BODY_BYTES }));
 
-  app.get("/api/health", (c) => c.json({ ok: true }));
+  app.route("/api", createApi(storage));
   app.all("/api/*", (c) => c.json({ error: "NOT_FOUND" }, 404));
 
   app.use(serveStatic({ root: webRoot }));

@@ -6,6 +6,7 @@
   "dependencies": {
     "@hono/node-server": "2.2.0",
     "@sagnex/domain": "*",
-    "hono": "5.0.6"
+    "hono": "5.0.6",
+    "zod": "4.6.7"
   }
 }
