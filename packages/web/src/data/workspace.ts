@@ -43,7 +43,11 @@ export async function refresh(): Promise<void> {
 /** 连上服务：先读一次，之后每次收到通知再读。返回断开的方法。 */
 export function connect(): () => void {
   const source = new EventSource("/api/changes");
-  source.addEventListener("open", () => void refresh());
+  source.addEventListener("open", () => {
+    // 程序可能重新启动过，版本从头数起。
+    expected = { version: 0, reading: Promise.resolve() };
+    void refresh();
+  });
   source.addEventListener("change", ({ data }: MessageEvent<string>) => void refreshTo(Number(data)));
   let build: string | null = null;
   source.addEventListener("heartbeat", ({ data }: MessageEvent<string>) => {

@@ -11,7 +11,7 @@ test.use({ seed: "detail" });
 async function connect(url: string) {
   const client = new Client({ name: "test", version: "1" });
   const env = { ...(process.env as Record<string, string>), SAGNEX_PORT: new URL(url).port };
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: ["packages/mcp/src/main.ts"], env }));
+  await client.connect(new StdioClientTransport({ command: "bash", args: ["packages/mcp/start.sh"], env }));
   const call = async (name: string, given: object = {}) => {
     const { content, isError } = await client.callTool({ name, arguments: { ...given } });
     return { failed: Boolean(isError), text: (content as { text: string }[])[0]!.text };

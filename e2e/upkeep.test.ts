@@ -29,7 +29,7 @@ async function updateOnce(page: Page) {
   await page.route("**/api/changes", (route) => {
     if (told) return route.continue();
     told = true;
-    return route.fulfill({ contentType: "text/event-stream", body: "retry: 300\n\nevent: heartbeat\ndata: 旧的\n\n" });
+    return route.fulfill({ contentType: "text/event-stream", body: "retry: 1200\n\nevent: heartbeat\ndata: 旧的\n\n" });
   });
 }
 
@@ -61,6 +61,17 @@ test("补-10 有没保存的内容时，等保存或取消以后再重新打开"
   expect(await page.evaluate(() => "old" in window)).toBe(true);
   await part(page, "备注").getByRole("button", { name: "取消" }).click();
   await expect.poll(() => page.evaluate(() => "old" in window).catch(() => true)).toBe(false);
+});
+
+test("补-10 正在填新建卡片时不重新打开", async ({ page, program }) => {
+  await updateOnce(page);
+  await page.goto(program.url);
+  await page.evaluate(() => Object.assign(window, { old: true }));
+  await page.getByRole("button", { name: "新建", exact: true }).click();
+  await page.getByRole("dialog").getByRole("textbox").first().fill("填到一半");
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => "old" in window)).toBe(true);
+  await page.keyboard.press("Escape");
 });
 
 test("补-11 浏览器标签写明是哪一页、哪张卡片", async ({ page, program }) => {

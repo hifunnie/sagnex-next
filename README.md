@@ -1,15 +1,44 @@
-# Sagnex 新版
+# Sagnex
 
-先读 [开发计划](docs/03-开发计划.md)，规则看 [实体和操作](docs/01-实体和操作.md)，样子看 [界面设计](docs/02-界面设计.md)。
+自己电脑上用的个人计划。一张卡片是一件事，里面有几条任务流，每条流里是有先后的任务。
+
+只在本机运行，别的电脑访问不到，数据都在这台电脑上。
+
+## 使用
+
+| 要做什么 | 在这个文件夹里运行 |
+|---|---|
+| 第一次准备，或更新之后 | `npm ci && npm run build` |
+| 启动 | `npm start`，再打开 http://127.0.0.1:4320 |
+| 停止 | 在启动它的终端里按 Ctrl + C |
+
+启动它的终端要一直开着。找不到 `npm` 时，先运行 `. ~/.nvm/nvm.sh`。
+
+- **数据**在 `data` 文件夹。每天自动备份一次，放在 `data/backups`，留最近 30 份。
+- **换回以前的内容**：设置 → 备份 → 从备份恢复，选 `data/backups` 里以 `.json` 结尾的文件。
+- **让 agent 帮忙看和改计划**：见 [MCP 和 skill](docs/05-MCP和skill.md)。
+
+### 更新和退回
+
+更新前先停止。换好新版的代码后，运行 `npm ci && npm run build`，再启动。数据库需要升级时会先自动备份；升级失败时，数据保持原样。
+
+退回旧版也是换回旧代码后再运行同样的命令。如果新版升级过数据库，旧版会说明打不开，这时换用 `data/backups` 里名称带 `before-upgrade` 的那份数据库。
+
+每一版改了什么，见 [更新记录](CHANGELOG.md)。
+
+## 开发
+
+先读 [接手须知](docs/00-接手须知.md)。规则看 [实体和操作](docs/01-实体和操作.md)，样子看 [界面设计](docs/02-界面设计.md)，代码怎么分看 [开发计划](docs/03-开发计划.md)。
 
 | 命令 | 用途 |
 |---|---|
-| `npm ci` | 安装依赖 |
-| `npm run build`，再 `npm start` | 打包并启动，地址 http://127.0.0.1:4320 ，样式总览在 `/gallery` |
-| `npm run dev` | 边改边看，地址 http://127.0.0.1:4321/gallery |
-| `npm run import -- ../taskflow/data/sagnex.sqlite` | 从 taskflow 复制数据并逐项核对，结果写进 `data/导入核对表.md`。已有数据时要加 `--replace`，会先备份 |
+| `npm run dev` | 边改边看样式总览，地址 http://127.0.0.1:4321/gallery |
 | `npm run check` | 运行全部检查。浏览器测试用电脑上的 Chrome |
+| `npm run smooth` | 测流畅度，用自己的临时数据 |
+| `npm run demo` | 把模拟数据加进正在 4320 端口运行的程序，会先自动备份 |
 
-改外观只改 `packages/web/src/design`，公用零件在 `packages/web/src/ui`。测试名称要带规则编号，`tools/check-rules.ts` 会核对有没有漏。
-
-加一种操作：在 `packages/domain/src/commands` 写明要提交的内容，在 `packages/server/src/commands` 加一个文件并登记到 `index.ts`。改数据库结构：只在 `storage/migrations.ts` 末尾加一步，不改旧的。数据在 `data` 文件夹，不进版本库，测试不会用到它。
+- 改外观只改 `packages/web/src/design`，公用零件在 `packages/web/src/ui`。
+- 测试名称要带规则编号，`tools/check-rules.ts` 会核对有没有漏。
+- 加一种操作：在 `packages/domain/src/commands` 写明要提交的内容，在 `packages/server/src/commands` 加一个文件并登记到 `index.ts`。要给 agent 用，再加到 `packages/domain/src/agent/tools.ts` 和 `packages/server/src/agent/writes.ts`。
+- 改数据库结构：只在 `storage/migrations.ts` 末尾加一步，不改旧的。
+- 发新版：改全部 `package.json` 里的版本号，写更新记录，检查通过后打标签。

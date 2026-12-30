@@ -205,7 +205,7 @@ export function TimeMap({ cards, tasks, links, look, onLook, onPickCard, handle,
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
-  const size = useSize(root);
+  const size = useSize(root, true);
   const aspect = size && Math.max(ASPECT_STEP, Math.round(size.width / size.height / ASPECT_STEP) * ASPECT_STEP);
   const layout = useMemo(() => (aspect ? layoutTime(cards, aspect) : null), [cards, aspect]);
   const titles = useMemo(() => new Map(tasks.map((task) => [task.id, task.title])), [tasks]);

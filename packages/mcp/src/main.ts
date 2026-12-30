@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { type AgentToolName, agentTools } from "@sagnex/domain/agent";
+import own from "../package.json" with { type: "json" };
 import { askSagnex } from "./sagnex.ts";
 
 const INSTRUCTIONS = `Sagnex 是用户本机的个人计划。结构：卡片 → 任务流 → 有先后的任务。只有任务有截止日期。
@@ -10,7 +11,7 @@ const INSTRUCTIONS = `Sagnex 是用户本机的个人计划。结构：卡片 �
 - 对用户说名称，不说编号。`;
 
 // 标准输出用来和 agent 通话，这个程序里不能用 console.log。
-const server = new McpServer({ name: "sagnex", version: "0.1.0" }, { instructions: INSTRUCTIONS });
+const server = new McpServer({ name: "sagnex", version: own.version }, { instructions: INSTRUCTIONS });
 
 for (const [name, { kind, title, about, input }] of Object.entries(agentTools)) {
   server.registerTool(

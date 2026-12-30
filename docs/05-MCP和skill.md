@@ -71,16 +71,20 @@ agent 能改数据之前先有它。规则见第一份文档的“备份-1 到 �
 
 ## 七、怎么接上
 
-先启动 Sagnex，再接一次就行，以后每次打开 Claude Code 都能用。在 Sagnex 的文件夹里运行：
+先启动 Sagnex。
+
+**在 Sagnex 的文件夹里用**：不用设置。用 Claude Code 打开这个文件夹，它会读到 `.mcp.json` 和 `.claude/skills/sagnex`，第一次会问要不要用 `sagnex`，同意就行。
+
+**在别的文件夹里也能用**：要改你自己的 Claude 设置，只做一次。有 `claude` 命令时，在 Sagnex 的文件夹里依次运行：
 
 ```bash
-claude mcp add --scope user sagnex -- "$(command -v node)" "$PWD/packages/mcp/src/main.ts"
+claude mcp add --scope user sagnex -- bash "$PWD/packages/mcp/start.sh"
 ```
-
-skill 在 `.claude/skills/sagnex`。在 Sagnex 的文件夹里用 Claude Code 时会自动读到；想在别的文件夹里也能用，复制到自己的 skill 文件夹：
 
 ```bash
 mkdir -p ~/.claude/skills && cp -r .claude/skills/sagnex ~/.claude/skills/
 ```
 
-Sagnex 没用 4320 端口时，在 `--scope user` 后面加 `-e SAGNEX_PORT=端口`。不想用了，运行 `claude mcp remove --scope user sagnex`。
+没有 `claude` 命令时，在 Claude 里说“帮我把这个文件夹里的 sagnex MCP 和 skill 加到我自己的设置里”。
+
+Sagnex 没用 4320 端口时，启动前设好 `SAGNEX_PORT`。不想用了，运行 `claude mcp remove --scope user sagnex`。

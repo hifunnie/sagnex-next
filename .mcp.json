@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "sagnex": { "command": "bash", "args": ["packages/mcp/start.sh"] }
+  }
+}
