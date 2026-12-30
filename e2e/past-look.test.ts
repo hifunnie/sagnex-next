@@ -128,6 +128,8 @@ test("过去-10 鼠标停一下显示小卡片，移开收起；点一下固定�
   await expect(small("整体测试")).toHaveCount(0);
 
   await button(page, "播放").click();
+  // 那时还没有的任务不显示（过去-14），等它出现再指上去。
+  await expect(node(page, "写文章页模板")).not.toHaveAccessibleName(/那时还没有/);
   await page.mouse.move(x, y);
   await expect(small("写文章页模板")).toBeVisible();
   const held = await slider(page).inputValue();
@@ -201,6 +203,8 @@ test("过去-10 点任务会暂停播放，只显示截至当时的事，可以�
 
 test("过去-13 只有指着线才弹说明，最多一个，在鼠标旁边；路过不弹，移开就收起", async ({ page }) => {
   const label = page.getByRole("tooltip");
+  // 有一头的卡片没有活跃任务，平时不显示这条线（过去-14）。
+  await button(page, "全貌").click();
   const from = await middle(node(page, "写文章页模板"));
   const to = await middle(node(page, "读《百年孤独》"));
   // 线从一个任务弯到另一个任务，弯得不多。在两张卡片之间、没有任务的一竖条里从上往下找。

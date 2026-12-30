@@ -66,7 +66,7 @@ export function PastSamples() {
           chosen={null}
           near={new Set()}
           mark={{ id: "b", key: String(said) }}
-          future
+          whole
           speed={1}
           jumps={jumps}
           onLook={() => undefined}

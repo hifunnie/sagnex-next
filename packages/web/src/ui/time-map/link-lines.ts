@@ -72,23 +72,32 @@ export function routeLinks({ plots, nodes }: TimeLayout, links: readonly MapLink
 export interface LinkMotion {
   /** 连起来了多少，0 到 1 */
   grown: number;
-  /** 1 是变清楚，-1 是变淡，0 是平时 */
+  /** 1 是变清楚，-1 是变淡，0 是平时，再小就看不见（HIDDEN） */
   look: number;
 }
 
 const GROW_SECONDS = 0.8;
 const LOOK_SPEED = 12;
 const STILL = 0.01;
+const HIDDEN = -1.5;
+
+/** 看得见，才指得着 */
+export const isSeen = ({ look }: LinkMotion) => look > (HIDDEN - 1) / 2;
 
 const touches = ({ id, ends }: MapLink, focus: Focus) => {
   if (focus.type === "link") return id === focus.id;
   return ends.some((end) => (focus.type === "task" ? end.taskId : end.cardId) === focus.id);
 };
 
-/** 过去-13：指向的东西没有软关联时，所有的线都不变。 */
-export function looksOf(lines: readonly LinkLine[], focus: Focus | null): Map<string, number> {
+/** 过去-13：指向的东西没有软关联时，所有的线都不变。过去-14：isShown 不成立的平时不显示，指向它时才显示。 */
+export function looksOf(lines: readonly LinkLine[], focus: Focus | null, isShown: (link: MapLink) => boolean): Map<string, number> {
   const some = focus !== null && lines.some(({ link }) => touches(link, focus));
-  return new Map(lines.map(({ link }) => [link.id, some ? (touches(link, focus) ? 1 : -1) : 0]));
+  const lookOf = (link: MapLink) => {
+    if (some && touches(link, focus)) return 1;
+    if (!isShown(link)) return HIDDEN;
+    return some ? -1 : 0;
+  };
+  return new Map(lines.map(({ link }) => [link.id, lookOf(link)]));
 }
 
 /** 往目标走一点。seconds 为 null 时直接到位。返回还有没有东西在动。 */

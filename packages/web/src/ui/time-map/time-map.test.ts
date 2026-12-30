@@ -2,7 +2,7 @@ import type { PastStatus } from "@sagnex/domain";
 import { describe, expect, it } from "vitest";
 import { fitTo, glide, toScreen, zoomAt } from "./camera";
 import { boundsOf, layoutTime, type MapCard } from "./layout";
-import { looksOf, moveLinks, type LinkMotion, routeLinks } from "./link-lines";
+import { isSeen, looksOf, moveLinks, type LinkMotion, routeLinks } from "./link-lines";
 import { createMotion, jumpTo, type MotionGoal, moveOn } from "./motion";
 
 const link = (pair: string) => ({ from: pair[0] ?? "", to: pair[1] ?? "" });
@@ -76,6 +76,7 @@ describe("过去：软关联", () => {
     { id: "ct", text: "说明", ends: [end("三"), end("四", "k")] as const },
   ];
   const lines = routeLinks(layout, links);
+  const always = () => true;
 
   it("过去-12 连着卡片的停在边缘，连着任务的停在任务上；两条线不重合", () => {
     const awayFrom = (cardId: string, { x, y }: { x: number; y: number }) => Math.min(...layout.plots.find((plot) => plot.id === cardId)!.edge.map((point) => Math.hypot(point.x - x, point.y - y)));
@@ -88,17 +89,28 @@ describe("过去：软关联", () => {
   });
 
   it("过去-13 指向线、卡片、任务时，有关的变清楚，其他变淡；没有有关的就不变", () => {
-    const looks = (type: "task" | "card" | "link", id: string) => [...looksOf(lines, { type, id }).values()];
+    const looks = (type: "task" | "card" | "link", id: string) => [...looksOf(lines, { type, id }, always).values()];
     expect(looks("link", "ct")).toEqual([-1, -1, 1]);
     expect(looks("card", "一")).toEqual([1, 1, -1]);
     expect(looks("task", "k")).toEqual([-1, -1, 1]);
     expect(looks("task", "a")).toEqual([0, 0, 0]);
-    expect([...looksOf(lines, null).values()]).toEqual([0, 0, 0]);
+    expect([...looksOf(lines, null, always).values()]).toEqual([0, 0, 0]);
+  });
+
+  it("过去-14 平时不显示的线，指向它或它的卡片时才显示，也才指得着", () => {
+    const look = (focus: Parameters<typeof looksOf>[1]) => {
+      const motion = new Map<string, LinkMotion>();
+      moveLinks(motion, looksOf(lines, focus, ({ id }) => id !== "ct"), null);
+      return ["cc", "ct"].map((id) => isSeen(motion.get(id)!));
+    };
+    expect(look(null)).toEqual([true, false]);
+    expect(look({ type: "card", id: "四" })).toEqual([true, true]);
+    expect(look({ type: "card", id: "一" })).toEqual([true, false]);
   });
 
   it("动-9 新建立的约 0.8 秒连起来；直接跳过去时已经连好；当时没有的不画", () => {
     const motion = new Map<string, LinkMotion>();
-    const all = looksOf(lines, null);
+    const all = looksOf(lines, null, always);
     moveLinks(motion, all, 0.4);
     expect(motion.get("cc")!.grown).toBeCloseTo(0.5);
     expect(moveLinks(motion, all, 0.5)).toBe(true);

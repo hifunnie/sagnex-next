@@ -124,15 +124,40 @@ test("动-2 停着时，正在做的仍在慢慢呼吸；减少动画时完全�
   expect(await picture(page)).toBe(still);
 });
 
-test("动-6 那时还没有的任务是虚线圆点，可以隐藏", async ({ page }) => {
+test("动-6 过去-14 全貌默认关闭；打开后显示那时还没有的任务，再点一次恢复", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.mouse.move(5, 300);
   await seek(page, "2026-12-01T00:30:00.000Z");
   await expect(node(page, "整体测试")).toHaveAccessibleName("整体测试，那时还没有");
-  await page.waitForTimeout(100);
-  const withFuture = await picture(page);
-  await button(page, "全貌").click();
   await expect(button(page, "全貌")).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(() => picture(page)).not.toBe(withFuture);
+  await page.waitForTimeout(100);
+  const plain = await picture(page);
+  await button(page, "全貌").click();
+  await expect(button(page, "全貌")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => picture(page)).not.toBe(plain);
+  await button(page, "全貌").click();
+  await expect.poll(() => picture(page)).toBe(plain);
+});
+
+test("过去-14 不活跃的任务很淡，鼠标停在它的卡片上恢复清楚，移开又变淡", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.mouse.move(5, 300);
+  const { x, y } = await middle(node(page, "搬过去"));
+  /** 圆圈的边有多深，越小越深 */
+  const darkest = () =>
+    page.locator("canvas").evaluate(
+      (el: HTMLCanvasElement, at) => {
+        const box = el.getBoundingClientRect();
+        const { data } = el.getContext("2d")!.getImageData(at.x - box.left - 9, at.y - box.top - 9, 18, 18);
+        return Math.min(...data.filter((_, index) => index % 4 === 0));
+      },
+      { x, y },
+    );
+  await expect.poll(darkest).toBeGreaterThan(160);
+  await page.mouse.move(x, y + 34);
+  await expect.poll(darkest).toBeLessThan(140);
+  await page.mouse.move(5, 300);
+  await expect.poll(darkest).toBeGreaterThan(160);
 });
 
 test("补-3 本月、近三个月、今年、全部，默认近三个月", async ({ page }) => {

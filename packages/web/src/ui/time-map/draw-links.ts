@@ -10,11 +10,11 @@ function eachLink({ lines, linkMotion, clearOf }: Picture, draw: (line: LinkLine
   for (const line of lines) {
     const now = linkMotion.get(line.link.id);
     const [a, b] = line.link.ends;
-    if (now) draw(line, now, Math.max(0, Math.min(1, clearOf(a.cardId) + clearOf(b.cardId) - 0.3)));
+    if (now && plainOf(now) > 0) draw(line, now, Math.max(0, Math.min(1, clearOf(a.cardId) + clearOf(b.cardId) - 0.3)));
   }
 }
 
-const plainOf = ({ look }: LinkMotion) => PLAIN + (PLAIN - DIM) * Math.min(0, look);
+const plainOf = ({ look }: LinkMotion) => Math.max(0, PLAIN + (PLAIN - DIM) * Math.min(0, look));
 
 /** 动-9：从两端往中间连。 */
 function stroke(pen: Pen, { camera, paint }: Picture, { points }: LinkLine, { grown }: LinkMotion, width: number) {

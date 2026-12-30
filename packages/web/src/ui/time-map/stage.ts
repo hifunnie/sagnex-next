@@ -2,10 +2,10 @@ import { isCalm, readPaint } from "@/design";
 import type { Point, Size } from "../pack";
 import { type Camera, fitTo, glide, toScreen, zoomAt } from "./camera";
 import { drawPicture } from "./draw";
-import { clearIn, goalOf, lightOf, type StageView } from "./goal";
+import { type Attention, attentionOf, cardClear, goalOf, isLinkShown, lightOf, type StageView } from "./goal";
 import { boundsOf } from "./layout";
 import { createMotion, jumpTo, moveOn } from "./motion";
-import { type LinkMotion, looksOf, moveLinks } from "./link-lines";
+import { isSeen, type LinkMotion, looksOf, moveLinks } from "./link-lines";
 import { type Focus, pickAt } from "./pick";
 import type { Pen } from "./picture";
 
@@ -65,6 +65,7 @@ export class Stage {
   readonly #motion = createMotion();
   readonly #links = new Map<string, LinkMotion>();
   readonly #lit = new Map<string, number>();
+  readonly #clear = new Map<string, number>();
   readonly #widths = new Map<string, number>();
   #view: StageView | null = null;
   #shapes: Path2D[] = [];
@@ -140,7 +141,9 @@ export class Stage {
   }
 
   pick(at: Point): Focus | null {
-    return this.#view && pickAt(at, { ...this.#view, widths: this.#widths }, this.#motion, this.#camera);
+    if (!this.#view) return null;
+    const linked = new Set([...this.#links].flatMap(([id, now]) => (isSeen(now) ? [id] : [])));
+    return pickAt(at, { ...this.#view, linked, widths: this.#widths }, this.#motion, this.#camera);
   }
 
   /** 鼠标在哪个任务上，圆点马上变大一点。 */
@@ -150,7 +153,7 @@ export class Stage {
     this.#stale = true;
   }
 
-  /** 过去-13：鼠标停在什么上面，和它有关的线变清楚。 */
+  /** 过去-13、过去-14：鼠标停在什么上面，和它有关的线、它在的卡片变清楚。 */
   look(at: Focus | null): void {
     this.#focus = at;
     this.#stale = true;
@@ -170,35 +173,51 @@ export class Stage {
     if (!this.#heading) this.#aim(next);
   }
 
-  #settle(view: StageView): void {
-    jumpTo(this.#motion, goalOf(view, this.#camera.zoom));
-    this.#moveLinks(view, null);
-    for (const plot of view.layout.plots) this.#lit.set(plot.id, lightOf(plot.ids, view.status));
+  #attention(view: StageView): Attention {
+    const focus = this.#focus;
+    if (focus?.type === "task") return attentionOf(view, view.layout.nodes.get(focus.id)?.cardId ?? null);
+    return attentionOf(view, focus?.type === "card" ? focus.id : null);
   }
 
-  #moveLinks({ lines, linked, speed }: StageView, seconds: number | null): boolean {
-    const shown = lines.filter(({ link }) => linked.has(link.id));
-    return moveLinks(this.#links, looksOf(shown, this.#focus), seconds && seconds * Math.max(1, speed));
+  #settle(view: StageView): void {
+    const attention = this.#attention(view);
+    jumpTo(this.#motion, goalOf(view, attention, this.#camera.zoom));
+    this.#moveLinks(view, attention, null);
+    this.#moveCards(view, attention, null);
+  }
+
+  #moveLinks({ lines, linked, speed }: StageView, attention: Attention, seconds: number | null): boolean {
+    const now = lines.filter(({ link }) => linked.has(link.id));
+    return moveLinks(this.#links, looksOf(now, this.#focus, (link) => isLinkShown(attention, link)), seconds && seconds * Math.max(1, speed));
+  }
+
+  /** 卡片慢慢变亮变淡。seconds 为 null 时直接到位。 */
+  #moveCards(view: StageView, attention: Attention, seconds: number | null): boolean {
+    const part = seconds === null ? 1 : 1 - Math.exp(-seconds * LIGHT_SPEED);
+    let moving = false;
+    for (const { id, ids } of view.layout.plots) {
+      for (const [now, goal] of [[this.#lit, lightOf(ids, view.status)], [this.#clear, cardClear(view, attention, id)]] as const) {
+        const from = now.get(id) ?? 0;
+        if (Math.abs(goal - from) < STILL) continue;
+        now.set(id, from + (goal - from) * part);
+        moving = true;
+      }
+    }
+    return moving;
   }
 
   /** 往目标走一点，返回还有没有东西在动。 */
   #advance(view: StageView, seconds: number): boolean {
-    let moving = moveOn(this.#motion, goalOf(view, this.#camera.zoom), seconds);
-    if (this.#moveLinks(view, seconds)) moving = true;
+    const attention = this.#attention(view);
+    let moving = moveOn(this.#motion, goalOf(view, attention, this.#camera.zoom), seconds);
+    if (this.#moveLinks(view, attention, seconds)) moving = true;
+    if (this.#moveCards(view, attention, seconds)) moving = true;
     if (this.#heading) {
       this.#aim(glide(this.#camera, this.#heading, seconds));
       if (this.#camera === this.#heading) this.#heading = null;
     }
-    for (const { id, ids } of view.layout.plots) {
-      const light = this.#lit.get(id) ?? 0;
-      const goal = lightOf(ids, view.status);
-      // 正在做的一直在呼吸。
-      if (goal === 1) moving = true;
-      if (Math.abs(goal - light) < STILL) continue;
-      this.#lit.set(id, light + (goal - light) * (1 - Math.exp(-seconds * LIGHT_SPEED)));
-      moving = true;
-    }
-    return moving;
+    // 正在做的一直在呼吸。
+    return moving || [...view.status.values()].includes("in_progress");
   }
 
   readonly #frame = (at: number): void => {
@@ -228,7 +247,7 @@ export class Stage {
       glow: this.#glow,
       motion: this.#motion,
       lit: this.#lit,
-      clearOf: (id) => clearIn(view, id),
+      clearOf: (id) => this.#clear.get(id) ?? 0,
       camera: this.#camera,
       size: this.#size,
       ratio: this.#canvas.width / this.#size.width,

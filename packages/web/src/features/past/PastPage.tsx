@@ -69,11 +69,11 @@ function Top({ cards, chosen, scene, taskIds }: { cards: readonly MapCard[]; cho
 }
 
 function Extras({ onFit }: { onFit: () => void }) {
-  const { speed, future } = usePastView();
+  const { speed, whole } = usePastView();
   return (
     <>
       <Segments label="速度" value={String(speed)} options={SPEEDS} onChange={(next) => setPastView({ speed: Number(next) })} />
-      <Button small icon="eye" on={future} data-tip="显示那时还没有的任务" onClick={() => setPastView({ future: !future })}>
+      <Button small icon="eye" on={whole} data-tip="显示清楚所有任务，包括那时还没有的" onClick={() => setPastView({ whole: !whole })}>
         全貌
       </Button>
       <IconButton icon="arrange" label="看全部" onClick={onFit} />
@@ -102,7 +102,7 @@ function useSaid(news: readonly PastNews[], chosen: string | null, start: number
 
 function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly MapCard[] }) {
   const today = useToday();
-  const { range, cardId, speed, future } = usePastView();
+  const { range, cardId, speed, whole } = usePastView();
   const map = useRef<TimeMapHandle>(null);
   const chosen = cards.some((card) => card.id === cardId) ? cardId : null;
   const { times, news, links } = useMemo(() => {
@@ -165,7 +165,7 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
         chosen={chosen}
         near={near}
         mark={saying?.place.task ? { id: saying.place.task.id, key: saying.id } : null}
-        future={future}
+        whole={whole}
         speed={speed}
         jumps={clock.jumps}
         onLook={onLook}
