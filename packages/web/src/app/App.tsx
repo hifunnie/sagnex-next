@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { useRoute } from "@/data/route";
 import { connect, type Loaded, useWorkspaceState } from "@/data/workspace";
-import { setCalm } from "@/design";
+import { setBlur, setCalm } from "@/design";
 import { AllPage } from "@/features/all/AllPage";
 import { CardPage } from "@/features/card/CardPage";
 import { FocusPage } from "@/features/focus/FocusPage";
@@ -22,7 +22,7 @@ function Current({ data }: { data: Loaded | null }) {
   const Main = MAIN_PAGES[route.page];
   return (
     <>
-      <MainBar page={route.page} workspace={data?.workspace ?? null} />
+      <MainBar page={route.page} data={data} />
       {data ? (
         <Main {...data} />
       ) : (
@@ -41,6 +41,8 @@ function Program() {
   useUndoKey();
   const motion = data?.settings.motion;
   useEffect(() => setCalm(motion === "reduce"), [motion]);
+  const blur = data?.settings.blur ?? false;
+  useEffect(() => setBlur(blur), [blur]);
   return (
     <>
       <Current data={data} />

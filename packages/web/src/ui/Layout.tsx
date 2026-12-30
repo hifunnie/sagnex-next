@@ -28,13 +28,13 @@ export function SectionHead({ title, status, count, children }: { title: string;
 /** 卡片网格：每张至少 390 宽，放得下就多排几列。 */
 export const CardGrid = ({ children }: { children: ReactNode }) => <div className={styles.grid}>{children}</div>;
 
-/** 没有内容时的说明。 */
+/** 没有内容时的说明，下面可以放一两个按钮。 */
 export function Blank({ title, about, children }: { title: string; about: string; children?: ReactNode }) {
   return (
     <div className={styles.blank}>
       <h2>{title}</h2>
       <p>{about}</p>
-      {children}
+      {children && <div className={styles.actions}>{children}</div>}
     </div>
   );
 }

@@ -41,7 +41,11 @@
   color: var(--text-main);
 }
 
-.blank button {
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
   margin-top: var(--space-6);
 }
 

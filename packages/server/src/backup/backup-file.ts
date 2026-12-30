@@ -1,4 +1,4 @@
-import { findProblems, Refusal, type Settings, settingsSchema, type Workspace, workspaceSchema } from "@sagnex/domain";
+import { findProblems, Refusal, savedSettingsSchema, type Settings, type Workspace, workspaceSchema } from "@sagnex/domain";
 import { z } from "zod";
 import { checksumOf } from "./checksum.ts";
 
@@ -11,7 +11,7 @@ const fileSchema = headSchema.extend({
   exportedAt: z.iso.datetime(),
   checksum: z.string(),
   workspace: workspaceSchema,
-  settings: settingsSchema,
+  settings: savedSettingsSchema,
 });
 
 /** 导出成一个文件：全部数据、设置，以及检查文件是否损坏用的校验码。 */

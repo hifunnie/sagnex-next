@@ -1,13 +1,13 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test as base } from "@playwright/test";
 import type { Workspace } from "@sagnex/domain";
 import { openStorage } from "../packages/server/src/storage/database.ts";
 import { readWorkspace, replaceWorkspace } from "../packages/server/src/storage/workspace-store.ts";
-import { detailWorkspace, focusWorkspace, NOW } from "./workspace.ts";
+import { detailWorkspace, emptyWorkspace, focusWorkspace, NOW } from "./workspace.ts";
 
 const FIRST_PORT = 4340;
 
@@ -17,9 +17,11 @@ export interface Program {
   stop: () => Promise<void>;
   /** 直接看数据库里存了什么 */
   read: () => Workspace;
+  /** 自动备份的文件名 */
+  backups: () => string[];
 }
 
-const SEEDS = { focus: focusWorkspace, detail: detailWorkspace };
+const SEEDS = { empty: emptyWorkspace, focus: focusWorkspace, detail: detailWorkspace };
 
 /** 每个测试单独启动一份程序，用自己的临时数据，互不影响。 */
 export const test = base.extend<{ program: Program; seed: keyof typeof SEEDS }>({
@@ -56,7 +58,7 @@ export const test = base.extend<{ program: Program; seed: keyof typeof SEEDS }>(
     await page.clock.setFixedTime(NOW);
     const crashes: string[] = [];
     page.on("pageerror", (error) => crashes.push(error.message));
-    await use({ url, start, stop, read });
+    await use({ url, start, stop, read, backups: () => readdirSync(path.join(folder, "backups")) });
     await stop();
     rmSync(folder, { recursive: true, force: true });
     expect(crashes, "页面里不能有没处理的错误").toEqual([]);

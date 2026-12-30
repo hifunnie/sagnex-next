@@ -1,7 +1,10 @@
+import { TAG_COLORS, type TagColor } from "@sagnex/domain";
 import type { ReactNode } from "react";
+import { TAG_COLOR_TEXT } from "@/design";
 import { IconButton } from "./Button";
 import { Icon, type IconName } from "./Icon";
 import { ListPopover, type ListPopoverProps, type ListProps } from "./List";
+import { ColorDot } from "./Marks";
 import styles from "./Picker.module.css";
 import type { TriggerProps } from "./Popover";
 
@@ -54,6 +57,28 @@ export function Picker<T extends string>({ label, value, options, onChange, icon
         <PickButton {...props} label={label} disabled={disabled} {...(icon && { icon })}>
           {options.find((option) => option.value === value)?.text ?? ""}
         </PickButton>
+      )}
+    />
+  );
+}
+
+/** 选标签的颜色，按钮就是现在的颜色。 */
+export function ColorPicker({ label, value, onChange }: { label: string; value: TagColor; onChange: (color: TagColor) => void }) {
+  const items = TAG_COLORS.map((color) => ({
+    id: color,
+    text: TAG_COLOR_TEXT[color],
+    lead: <ColorDot color={color} />,
+    selected: color === value,
+    onChoose: () => onChange(color),
+  }));
+  return (
+    <ListPopover
+      title="颜色"
+      groups={[{ items }]}
+      trigger={(props) => (
+        <button {...props} type="button" className={styles.color} aria-label={label} data-tip="换颜色">
+          <ColorDot color={value} />
+        </button>
       )}
     />
   );

@@ -224,3 +224,12 @@ test("过去-13 只有指着线才弹说明，最多一个，在鼠标旁边；�
   await page.mouse.move(5, 300);
   await expect(label).toHaveCount(0);
 });
+
+test("件-15 点了任务马上按 Esc，小卡片收起后不会又弹出来", async ({ page }) => {
+  const { x, y } = await middle(node(page, "写文章页模板"));
+  await page.mouse.move(5, 300);
+  await page.mouse.click(x, y);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

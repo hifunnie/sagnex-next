@@ -50,19 +50,21 @@ export class CommandError extends Error {
 
 const FIRST_SERVER_ERROR = 500;
 
-/** 提交一个操作。成功时返回撤销用的编号，没有变化时为 null；失败时抛出 CommandError。 */
-export async function runCommand({ name, input }: AnyCommand): Promise<string | null> {
-  const res = await fetch(`/api/commands/${name}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(input),
-  }).catch(() => {
+/** 提交内容给服务。body 是 JSON 文字；失败时抛出 CommandError。 */
+export async function post<T extends object>(path: string, body: string): Promise<T> {
+  const res = await fetch(`/api/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body }).catch(() => {
     throw new CommandError("连不上服务，这次改动还没有保存。", true);
   });
-  const body = (await res.json().catch(() => ({ error: "保存时出错了。" }))) as { undo: string | null } | { error: string };
-  if ("error" in body) throw new CommandError(body.error, res.status >= FIRST_SERVER_ERROR);
+  const answer = (await res.json().catch(() => ({ error: "保存时出错了。" }))) as T | { error: string };
+  if ("error" in answer) throw new CommandError(answer.error, res.status >= FIRST_SERVER_ERROR);
+  return answer;
+}
+
+/** 提交一个操作。返回撤销用的编号，没有变化时为 null。 */
+export async function runCommand({ name, input }: AnyCommand): Promise<string | null> {
+  const { undo } = await post<{ undo: string | null }>(`commands/${name}`, JSON.stringify(input));
   await refresh();
-  return body.undo;
+  return undo;
 }
 
 export const useWorkspaceState = () => useStore(workspaceStore);

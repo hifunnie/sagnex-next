@@ -49,3 +49,17 @@
 .pick[aria-expanded="true"] .arrow {
   transform: rotate(180deg);
 }
+
+.color {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: var(--radius-small);
+  transition: background var(--speed-hover);
+}
+
+.color:hover,
+.color[aria-expanded="true"] {
+  background: var(--bg-sunken);
+}

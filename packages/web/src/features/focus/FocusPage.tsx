@@ -1,14 +1,36 @@
 import { buildFocus, type FocusCardView } from "@sagnex/domain";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { openPage } from "@/data/route";
 import { useToday } from "@/data/use-today";
 import type { Loaded } from "@/data/workspace";
 import { Blank, Button, CardGrid, Page, SectionHead } from "@/ui";
+import { CreateCardDialog } from "../shared/CreateCardDialog";
+import { RestoreButton } from "../shared/RestoreBackup";
 import { DueButton } from "./DueButton";
 import { FocusCardItem } from "./FocusCardItem";
 
+/** 补-5：一张卡片都没有，多半是刚开始用，或者换了电脑。 */
+function FirstUse({ workspace }: Pick<Loaded, "workspace">) {
+  const [creating, setCreating] = useState(false);
+  return (
+    <Page>
+      <Blank title="从第一件事开始" about="一张卡片是一件事或一个主题，里面放要做的任务。正在做的会出现在这一页">
+        <Button kind="primary" icon="plus" onClick={() => setCreating(true)}>
+          新建第一张卡片
+        </Button>
+        <RestoreButton>从备份恢复</RestoreButton>
+      </Blank>
+      {creating && <CreateCardDialog workspace={workspace} onClose={() => setCreating(false)} />}
+    </Page>
+  );
+}
+
 /** 聚焦页：正在做什么，停着什么。只看状态，不改状态（聚焦-12）。 */
-export function FocusPage({ workspace, settings }: Loaded) {
+export function FocusPage(data: Loaded) {
+  return data.workspace.cards.length > 0 ? <Focus {...data} /> : <FirstUse {...data} />;
+}
+
+function Focus({ workspace, settings }: Loaded) {
   const today = useToday();
   const { active, paused } = useMemo(() => buildFocus(workspace), [workspace]);
   const grid = (views: readonly FocusCardView[]) => (

@@ -1,11 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
-import { DEFAULT_SETTINGS, type Settings, settingsSchema } from "@sagnex/domain";
+import { savedSettingsSchema, type Settings } from "@sagnex/domain";
 
-/** 没存过的设置用默认值。 */
 export function readSettings(db: DatabaseSync): Settings {
   const rows = db.prepare("SELECT key, value FROM settings").all();
-  const saved = Object.fromEntries(rows.map(({ key, value }) => [String(key), JSON.parse(String(value))]));
-  return settingsSchema.parse({ ...DEFAULT_SETTINGS, ...saved });
+  return savedSettingsSchema.parse(Object.fromEntries(rows.map(({ key, value }) => [String(key), JSON.parse(String(value))])));
 }
 
 export function writeSettings(db: DatabaseSync, settings: Settings): void {

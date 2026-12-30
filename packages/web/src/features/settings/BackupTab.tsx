@@ -1,0 +1,24 @@
+import { downloadBackup } from "@/data/backup";
+import type { Loaded } from "@/data/workspace";
+import { Button, SettingGroup, SettingRow, showProblem, showToast } from "@/ui";
+import { RestoreButton } from "../shared/RestoreBackup";
+
+const download = () =>
+  downloadBackup().then(
+    (name) => showToast(`已导出 ${name}`),
+    (error: Error) => showProblem(error.message, () => void download()),
+  );
+
+/** 设置-3：导出备份、从备份恢复。 */
+export function BackupTab({ workspace: { cards, streams, tasks } }: Loaded) {
+  return (
+    <SettingGroup>
+      <SettingRow title="导出备份" about={`${cards.length} 张卡片、${streams.length} 条任务流、${tasks.length} 个任务，连同其他全部内容，存成一个文件`}>
+        <Button onClick={() => void download()}>导出</Button>
+      </SettingRow>
+      <SettingRow title="从备份恢复" about="会替换现在的全部内容。先检查文件，给你看前后数量，并自动备份一次">
+        <RestoreButton>选择文件</RestoreButton>
+      </SettingRow>
+    </SettingGroup>
+  );
+}

@@ -1,6 +1,7 @@
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { IconButton } from "./Button";
 import styles from "./Dialog.module.css";
+import { Icon, type IconName } from "./Icon";
 import { createStore } from "@/base/store";
 import { type ListProps, List } from "./List";
 import { closePopovers } from "./Popover";
@@ -21,13 +22,13 @@ interface ModalProps {
   onClose: () => void;
   /** 标题的编号，或者直接写名称 */
   named: { "aria-labelledby": string } | { "aria-label": string };
-  /** 靠上、宽一些，搜索用 */
-  high?: boolean;
+  /** high 靠上、宽一些，搜索用；tabs 高度固定，换页时大小不变 */
+  shape?: "high" | "tabs";
   children: ReactNode;
 }
 
 /** 弹窗的外壳：打开、关闭、Esc 和点外面都在这里。 */
-function Modal({ onClose, named, high, children }: ModalProps) {
+function Modal({ onClose, named, shape, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressed = useRef(false);
   useEscape(true, onClose);
@@ -38,20 +39,20 @@ function Modal({ onClose, named, high, children }: ModalProps) {
     closePopovers();
     el.showModal();
     openDialogs.set([...openDialogs.get(), el]);
-    el.querySelector<HTMLElement>("input, textarea")?.focus();
+    if (shape !== "tabs") el.querySelector<HTMLElement>("input, textarea")?.focus();
     return () => {
       openDialogs.set(openDialogs.get().filter((other) => other !== el));
       // 浏览器会把光标还给打开弹窗之前的位置。
       el.close();
     };
-  }, []);
+  }, [shape]);
 
   return (
     <dialog
       ref={ref}
       className={styles.dialog}
       {...named}
-      data-high={high}
+      data-shape={shape}
       onCancel={(event) => event.preventDefault()}
       // 在里面按下、拖到外面松开，例如选文字，不算点外面。
       onPointerDown={(event) => (pressed.current = event.target === ref.current)}
@@ -79,6 +80,41 @@ export function Dialog({ title, onClose, footer, children }: DialogProps) {
   );
 }
 
+export interface TabDialogProps<T extends string> {
+  /** 整个弹窗的名称。每一页的标题是那一页的名称 */
+  title: string;
+  value: T;
+  tabs: readonly { value: T; text: string; icon: IconName }[];
+  onChange: (value: T) => void;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/** 分成几页的弹窗，左边换页，窄屏时在上面。设置用。 */
+export function TabDialog<T extends string>({ title, value, tabs, onChange, onClose, children }: TabDialogProps<T>) {
+  return (
+    <Modal onClose={onClose} named={{ "aria-label": title }} shape="tabs">
+      <div className={styles.tabs}>
+        <nav aria-label={title}>
+          {tabs.map((tab) => (
+            <button key={tab.value} type="button" aria-current={tab.value === value ? "page" : undefined} onClick={() => onChange(tab.value)}>
+              <Icon name={tab.icon} />
+              {tab.text}
+            </button>
+          ))}
+        </nav>
+        <div className={styles.box}>
+          <header className={styles.head}>
+            <h2>{tabs.find((tab) => tab.value === value)?.text}</h2>
+            <IconButton icon="close" label="关闭" onClick={onClose} />
+          </header>
+          <div className={styles.body}>{children}</div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export interface FinderProps extends Required<Pick<ListProps, "find" | "search">> {
   title: string;
   onClose: () => void;
@@ -87,7 +123,7 @@ export interface FinderProps extends Required<Pick<ListProps, "find" | "search">
 /** 搜索弹窗：上面输入，下面是结果。 */
 export function Finder({ title, onClose, ...list }: FinderProps) {
   return (
-    <Modal onClose={onClose} named={{ "aria-label": title }} high>
+    <Modal onClose={onClose} named={{ "aria-label": title }} shape="high">
       <List {...list} groups={[]} onDone={onClose} onNext={() => undefined} />
     </Modal>
   );

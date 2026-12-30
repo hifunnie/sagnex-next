@@ -16,4 +16,9 @@ const store = createStore<OverviewState>({ filter: PRESETS[0]?.filter ?? NO_FILT
 export const useOverview = () => useStore(store);
 export const setOverview = (change: Partial<OverviewState>) => store.set({ ...store.get(), ...change });
 export const setFilter = (change: Partial<Filter>) => setOverview({ filter: { ...store.get().filter, ...change } });
+/** 标签合并后，正在用的筛选也改用留下的那个。 */
+export function replaceFilterTag(from: string, to: string): void {
+  const { tagIds } = store.get().filter;
+  if (tagIds.includes(from)) setFilter({ tagIds: [...new Set(tagIds.map((id) => (id === from ? to : id)))] });
+}
 export const moveCard = (id: string, to: { x: number; y: number }) => setOverview({ moved: new Map(store.get().moved).set(id, to) });

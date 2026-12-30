@@ -11,6 +11,9 @@ export function setCalm(calm: boolean): void {
   apply();
 }
 
+/** 弹窗后面的页面要不要模糊（设置-4）。和减少动画互不影响。 */
+export const setBlur = (blur: boolean): void => void document.documentElement.toggleAttribute("data-blur", blur);
+
 /** 用画布画的动画没有样式可关，自己来问。 */
 export const isCalm = (): boolean => document.documentElement.hasAttribute("data-calm");
 

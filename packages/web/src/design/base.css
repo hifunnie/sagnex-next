@@ -79,3 +79,8 @@ button:disabled {
   --speed-drawer: 0s;
   --speed-roll: 0s;
 }
+
+/* 设置-4：默认只变暗，免得配置低的电脑卡顿。 */
+:root[data-blur] {
+  --veil-filter: blur(6px);
+}

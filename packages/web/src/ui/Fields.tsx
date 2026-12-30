@@ -92,9 +92,9 @@ export function TextArea({ onSubmit, focused = false, quiet = false, ...props }:
   );
 }
 
-/** 看起来是标题，点一下就能改。用在详情里的名称。 */
-export function InlineTitle(props: Omit<FieldProps, "hideLabel" | "focused">) {
-  const { label, onChange, ...rest } = props;
+/** 看起来是标题，点一下就能改。用在详情里的名称；small 是普通大小的字，用在列表里。 */
+export function InlineTitle(props: Omit<FieldProps, "hideLabel" | "focused"> & { small?: boolean }) {
+  const { label, onChange, small = false, ...rest } = props;
   // 名称只有一行：回车就是写完了，粘贴进来的换行变成空格。
   const clean = (text: string) => text.replace(/\s*\n\s*/g, " ");
   return (
@@ -103,7 +103,7 @@ export function InlineTitle(props: Omit<FieldProps, "hideLabel" | "focused">) {
       aria-label={label}
       rows={1}
       className={styles.inline}
-      data-title
+      data-title={small ? "small" : "large"}
       onChange={(event) => onChange(clean(event.target.value))}
       onKeyDown={(event) => {
         if (event.key !== "Enter" || isComposing(event)) return;

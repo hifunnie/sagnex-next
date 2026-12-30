@@ -5,6 +5,7 @@ import { DetailSamples } from "./DetailSamples";
 import { FindSamples } from "./FindSamples";
 import { FloatingSamples } from "./FloatingSamples";
 import { PastSamples } from "./PastSamples";
+import { SettingSamples } from "./SettingSamples";
 import styles from "./Gallery.module.css";
 
 /** 样-7：样式总览，列出全部公用零件。改了零件先看这一页。 */
@@ -20,6 +21,7 @@ export default function Gallery() {
       <FindSamples />
       <PastSamples />
       <FloatingSamples />
+      <SettingSamples />
       <ControlSamples />
       <BasicSamples />
     </main>

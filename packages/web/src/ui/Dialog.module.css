@@ -14,11 +14,17 @@
   background: var(--bg-floating);
   box-shadow: var(--shadow-floating);
   color: var(--text-main);
+  text-align: left;
 }
 
-.dialog[data-high] {
+.dialog[data-shape="high"] {
   width: min(600px, calc(100vw - 28px));
   margin-top: var(--space-12);
+}
+
+.dialog[data-shape="tabs"] {
+  width: min(860px, calc(100vw - 28px));
+  height: min(620px, 86dvh);
 }
 
 .dialog[open] {
@@ -28,6 +34,7 @@
 
 .dialog::backdrop {
   background: var(--bg-veil);
+  backdrop-filter: var(--veil-filter);
 }
 
 .box {
@@ -35,6 +42,7 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 .head {
@@ -66,6 +74,65 @@
   padding: var(--space-6) var(--space-9);
   border-top: 1px solid var(--line-soft);
   background: var(--bg-subtle);
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tabs > nav {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 190px;
+  padding: var(--space-7) var(--space-5);
+  border-right: 1px solid var(--line-soft);
+  background: var(--bg-subtle);
+}
+
+.tabs > nav button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: var(--height-row);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-small);
+  color: var(--text-soft);
+  font-weight: var(--weight-medium);
+  transition: background var(--speed-hover), color var(--speed-hover);
+}
+
+.tabs > nav button:hover {
+  background: var(--bg-hover);
+}
+
+.tabs > nav button[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+@media (max-width: 720px) {
+  .tabs {
+    flex-direction: column;
+  }
+
+  .tabs > nav {
+    flex-direction: row;
+    width: auto;
+    padding: var(--space-4);
+    border-right: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .tabs > nav button {
+    flex: 1;
+    justify-content: center;
+    padding: 0;
+  }
 }
 
 @keyframes appear {

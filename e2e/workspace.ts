@@ -33,8 +33,10 @@ function addTasks(ws: Workspace, streamId: string, seeds: readonly TaskSeed[], l
   }
 }
 
+export const emptyWorkspace = (): Workspace => ({ cards: [], streams: [], tasks: [], statusEvents: [], hardLinks: [], softLinks: [], notes: [], tags: [], cardTags: [], savedFilters: [] });
+
 export function focusWorkspace(): Workspace {
-  const ws: Workspace = { cards: [], streams: [], tasks: [], statusEvents: [], hardLinks: [], softLinks: [], notes: [], tags: [], cardTags: [], savedFilters: [] };
+  const ws = emptyWorkspace();
   const card = (id: string, title: string, archived = false) => ws.cards.push({ ...made, id, title, description: null, archivedAt: archived ? NOW : null });
   const stream = (id: string, cardId: string, title: string | null) => ws.streams.push({ ...made, id, cardId, title, description: null, archivedAt: null });
   for (const [id, title] of [["blog", "搭建个人博客"], ["move", "搬家整理"], ["trip", "春节去云南"], ["read", "读书计划"]] as const) card(id, title);

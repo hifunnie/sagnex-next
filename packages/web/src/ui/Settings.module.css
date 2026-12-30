@@ -1,0 +1,90 @@
+.title {
+  margin-bottom: var(--space-3);
+  color: var(--text-soft);
+  font-size: var(--size-small);
+}
+
+.group {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 52px;
+  padding: var(--space-4) var(--space-7);
+}
+
+.row[data-wrap] {
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+}
+
+.row + .row {
+  border-top: 1px solid var(--line-soft);
+}
+
+.text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.text small {
+  display: block;
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+}
+
+.note {
+  flex: none;
+  color: var(--text-faint);
+  font-size: var(--size-small);
+}
+
+.empty {
+  padding: var(--space-7);
+  color: var(--text-faint);
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.compare {
+  width: 100%;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  border-spacing: 0;
+  background: var(--bg-surface);
+}
+
+.compare :is(td, th) {
+  padding: var(--space-2) var(--space-7);
+  color: var(--text-soft);
+  font-weight: var(--weight-normal);
+  text-align: right;
+}
+
+.compare th[scope="row"] {
+  text-align: left;
+}
+
+.compare thead th {
+  padding-block: var(--space-4);
+  color: var(--text-main);
+  font-weight: var(--weight-medium);
+}
+
+.compare tbody tr > * {
+  border-top: 1px solid var(--line-soft);
+}
+
+.compare tr[data-changed] > * {
+  color: var(--text-main);
+  font-weight: var(--weight-medium);
+}

@@ -62,7 +62,14 @@ textarea.input {
   field-sizing: content;
 }
 
-.inline[data-title] {
+.inline[data-title="small"] {
+  flex: 1;
+  translate: none;
+  min-width: 0;
+  color: var(--text-main);
+}
+
+.inline[data-title="large"] {
   color: var(--text-main);
   font-size: var(--size-title);
   font-weight: var(--weight-bold);

@@ -19,6 +19,7 @@ export { Overlays } from "./Overlays";
 export * from "./Picker";
 export * from "./Popover";
 export * from "./Player";
+export * from "./Settings";
 export * from "./StatusField";
 export * from "./Stepper";
 export * from "./Task";

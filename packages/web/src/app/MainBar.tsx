@@ -1,9 +1,10 @@
-import type { Workspace } from "@sagnex/domain";
 import { useState } from "react";
 import { type MainPage, openPage } from "@/data/route";
+import type { Loaded } from "@/data/workspace";
 import { openSearch } from "@/features/search/SearchBox";
+import { SettingsDialog } from "@/features/settings/SettingsDialog";
 import { CreateCardDialog } from "@/features/shared/CreateCardDialog";
-import { BarSpace, Brand, Button, IconButton, Nav, SearchButton, showToast, TopBar } from "@/ui";
+import { BarSpace, Brand, Button, IconButton, Nav, SearchButton, TopBar } from "@/ui";
 
 const PAGES: readonly { value: MainPage; text: string }[] = [
   { value: "focus", text: "聚焦" },
@@ -12,19 +13,21 @@ const PAGES: readonly { value: MainPage; text: string }[] = [
 ];
 
 /** 顶-1：左边三个主页面，右边搜索、设置、新建。在这三页里“新建”的是卡片（顶-3）。 */
-export function MainBar({ page, workspace }: { page: MainPage; workspace: Workspace | null }) {
+export function MainBar({ page, data }: { page: MainPage; data: Loaded | null }) {
   const [creating, setCreating] = useState(false);
+  const [setting, setSetting] = useState(false);
   return (
     <TopBar>
       <Brand />
       <Nav value={page} options={PAGES} onChange={(value) => openPage({ page: value })} />
       <BarSpace />
       <SearchButton onClick={openSearch} />
-      <IconButton icon="settings" label="设置" onClick={() => showToast("设置在第 7 阶段做")} />
-      <Button kind="primary" icon="plus" collapse disabled={!workspace} onClick={() => setCreating(true)}>
+      <IconButton icon="settings" label="设置" disabled={!data} onClick={() => setSetting(true)} />
+      <Button kind="primary" icon="plus" collapse disabled={!data} onClick={() => setCreating(true)}>
         新建
       </Button>
-      {creating && workspace && <CreateCardDialog workspace={workspace} onClose={() => setCreating(false)} />}
+      {creating && data && <CreateCardDialog workspace={data.workspace} onClose={() => setCreating(false)} />}
+      {setting && data && <SettingsDialog data={data} onClose={() => setSetting(false)} />}
     </TopBar>
   );
 }

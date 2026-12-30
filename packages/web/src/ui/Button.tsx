@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { type ButtonHTMLAttributes, type ReactNode, useRef } from "react";
 import styles from "./Button.module.css";
 import { Icon, type IconName } from "./Icon";
 
@@ -37,5 +37,33 @@ export function IconButton({ icon, label, ...rest }: IconButtonProps) {
     <button {...rest} type="button" className={styles.iconButton} aria-label={label} data-tip={label}>
       <Icon name={icon} />
     </button>
+  );
+}
+
+export interface FileButtonProps extends Pick<ButtonProps, "kind" | "disabled" | "children"> {
+  /** 只能选哪种文件，例如 .json */
+  accept: string;
+  onPick: (file: File) => void;
+}
+
+/** 选一个文件。点按钮打开电脑的文件选择窗口。 */
+export function FileButton({ accept, onPick, ...button }: FileButtonProps) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <Button {...button} onClick={() => input.current?.click()} />
+      <input
+        ref={input}
+        type="file"
+        hidden
+        accept={accept}
+        onChange={(event) => {
+          const [file] = event.target.files ?? [];
+          // 清空后，再选同一个文件也有反应。
+          event.target.value = "";
+          if (file) onPick(file);
+        }}
+      />
+    </>
   );
 }

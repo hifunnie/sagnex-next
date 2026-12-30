@@ -110,7 +110,7 @@ export const PEEK_MS = 180;
 const LEAVE_MS = 240;
 
 /** 鼠标停留时先显示。已经有固定住的浮层时不打扰。 */
-function usePeek(setState: (next: (now: Openness) => Openness) => void, near: boolean | undefined) {
+function usePeek(setState: (next: (now: Openness) => Openness) => void, near: boolean | undefined, pinned: boolean) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const later = (from: Openness, to: Openness, ms: number) => {
@@ -123,6 +123,10 @@ function usePeek(setState: (next: (now: Openness) => Openness) => void, near: bo
   useEffect(() => {
     if (near !== undefined) follow(near);
   }, [near]);
+  // 已经固定住，之前等着的显示或收起都不算了，免得刚关掉又弹出来。移过去和点击可能同时到，所以放在上面那步后面。
+  useEffect(() => {
+    if (pinned) clearTimeout(timer.current);
+  }, [pinned]);
   return {
     onPointerEnter: (event: PointerOver) => event.pointerType === "mouse" && later("closed", "peek", PEEK_MS),
     onPointerLeave: () => later("peek", "closed", LEAVE_MS),
@@ -142,7 +146,7 @@ export function Popover({ trigger, title, head, side, clear, wide = false, hover
   usePosition(open, { side, clear }, root, panel);
   useOnlyOne(state, root, dismiss);
   useUnsaved(unsaved, root);
-  const peek = usePeek(setState, near);
+  const peek = usePeek(setState, near, pinned);
   const tell = useEffectEvent(() => onState?.(state));
   useEffect(() => tell(), [state]);
   const afterClosed = useEffectEvent(() => onClosed?.());

@@ -16,6 +16,7 @@
   --bg-inverse: #1F2E27;
   --bg-inverse-hover: rgb(255 255 255 / 12%);
   --bg-veil: rgb(24 42 34 / 34%);
+  --veil-filter: none;
   --bg-topbar: rgb(250 251 250 / 92%);
   --bg-track: rgb(60 90 76 / 13%);
 
