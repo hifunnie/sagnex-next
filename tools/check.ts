@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 const JOBS = [
   "tsc -p packages/domain",
   "tsc -p packages/server",
+  "tsc -p packages/mcp",
   "tsc -p packages/web",
   "tsc -p e2e",
   "npm run -s lint",

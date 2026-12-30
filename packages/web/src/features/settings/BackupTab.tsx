@@ -9,7 +9,7 @@ const download = () =>
     (error: Error) => showProblem(error.message, () => void download()),
   );
 
-/** 设置-3：导出备份、从备份恢复。 */
+/** 设置-3：导出备份、从备份恢复，并说明每天的自动备份在哪里。 */
 export function BackupTab({ workspace: { cards, streams, tasks } }: Loaded) {
   return (
     <SettingGroup>
@@ -19,6 +19,7 @@ export function BackupTab({ workspace: { cards, streams, tasks } }: Loaded) {
       <SettingRow title="从备份恢复" about="会替换现在的全部内容。先检查文件，给你看前后数量，并自动备份一次">
         <RestoreButton>选择文件</RestoreButton>
       </SettingRow>
+      <SettingRow title="每天自动备份" about="程序运行时每天备份一次，留最近 30 份，放在数据文件夹的 backups 里" />
     </SettingGroup>
   );
 }

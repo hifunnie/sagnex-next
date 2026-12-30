@@ -4,6 +4,7 @@ import path from "node:path";
 const ALLOWED = {
   domain: [],
   server: ["domain"],
+  mcp: ["domain"],
   "web/design": ["domain"],
   "web/base": [],
   "web/ui": ["web/base", "web/design", "domain"],

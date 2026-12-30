@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
-import { type CheckedInput, commandInputs, type CommandName, findProblems, Refusal, settingsSchema } from "@sagnex/domain";
+import { type CheckedInput, type CommandInput, commandInputs, type CommandName, findProblems, Refusal, settingsSchema, type Workspace } from "@sagnex/domain";
 import { readSettings, writeSettings } from "../storage/settings-store.ts";
 import { inTransaction } from "../storage/transaction.ts";
 import { changesBetween, readWorkspace, reversed, writeChanges } from "../storage/workspace-store.ts";
@@ -28,7 +28,7 @@ import { setArchived } from "./set-archived.ts";
 import { setTaskStatus } from "./set-task-status.ts";
 import { tagCard } from "./tag-card.ts";
 import { undoProblem } from "./undo-check.ts";
-import { type Step, UndoHistory } from "./undo-history.ts";
+import { type Step, UndoHistory, USER } from "./undo-history.ts";
 import { unlinkTasks } from "./unlink-tasks.ts";
 import { updateCard } from "./update-card.ts";
 import { updateNote } from "./update-note.ts";
@@ -78,6 +78,9 @@ export function isCommandName(name: string): name is CommandName {
 /** 撤销这一步用的编号。没有变化时为 null，不用撤销。 */
 type UndoId = string | null;
 
+/** 在一份数据上执行一种操作，返回改好的数据，还不写入。 */
+export type Apply = <N extends WorkspaceCommand>(workspace: Workspace, name: N, input: CommandInput<N>) => Workspace;
+
 /**
  * 返回执行操作的函数 execute。它先检查内容，再在一次事务里执行，最后返回撤销用的编号。
  * 内容不对抛出 ZodError，不符合规则抛出 Refusal，这时数据都不变。
@@ -85,17 +88,23 @@ type UndoId = string | null;
 export function createCommands(db: DatabaseSync) {
   const history = new UndoHistory();
 
-  const change = (name: WorkspaceCommand, input: CheckedInput<WorkspaceCommand>): UndoId => {
+  /** 算出改好的数据，检查没有问题后写入，记成 by 做的一步。 */
+  const change = (by: string, compute: (before: Workspace, apply: Apply) => Workspace): UndoId => {
     const before = readWorkspace(db);
-    // 名称和内容来自同一份定义，这里只是告诉类型检查两者配得上。
-    const run = COMMANDS[name] as RunCommand<WorkspaceCommand>;
-    const { workspace } = run(before, input, { now: new Date().toISOString(), newId: randomUUID });
-    const changes = changesBetween(before, workspace);
+    let time = Date.now();
+    const after = compute(before, (workspace, name, input) => {
+      // 名称和内容来自同一份定义，这里只是告诉类型检查两者配得上。
+      const run = COMMANDS[name] as RunCommand<WorkspaceCommand>;
+      // 连着做几种时每种晚 1 毫秒，页面才会按做的次序排，不会打乱。
+      const context = { now: new Date(time++).toISOString(), newId: randomUUID };
+      return run(workspace, commandInputs[name].parse(input), context).workspace;
+    });
+    const changes = changesBetween(before, after);
     if (changes.length === 0) return null;
-    const problems = findProblems(workspace);
-    if (problems.length > 0) throw new Error(`操作 ${name} 会破坏数据：${problems.join("；")}`);
+    const problems = findProblems(after);
+    if (problems.length > 0) throw new Error(`操作会破坏数据：${problems.join("；")}`);
     writeChanges(db, changes);
-    return history.add({ kind: "workspace", changes });
+    return history.add(by, { kind: "workspace", changes });
   };
 
   const changeSettings = (input: CheckedInput<"change-settings">): UndoId => {
@@ -103,7 +112,7 @@ export function createCommands(db: DatabaseSync) {
     const after = settingsSchema.parse({ ...before, ...input });
     if (isDeepStrictEqual(before, after)) return null;
     writeSettings(db, after);
-    return history.add({ kind: "settings", before, after });
+    return history.add(USER, { kind: "settings", before, after });
   };
 
   /** 把一步的变化改回去。同一处之后又改过时拒绝，不覆盖新内容。 */
@@ -119,8 +128,8 @@ export function createCommands(db: DatabaseSync) {
     }
   };
 
-  const undo = ({ id }: CheckedInput<"undo">): UndoId => {
-    const target = id ?? history.latest();
+  const undo = (by: string, id: string | null): UndoId => {
+    const target = id ?? history.latest(by);
     if (target === null) throw new Refusal("没有可以撤销的操作了。");
     const step = history.get(target);
     if (!step) throw new Refusal("这一步已经不能撤销了。");
@@ -137,11 +146,16 @@ export function createCommands(db: DatabaseSync) {
 
   const execute = (name: CommandName, body: unknown): UndoId =>
     inTransaction(db, () => {
-      if (name === "undo") return undo(commandInputs.undo.parse(body));
+      if (name === "undo") return undo(USER, commandInputs.undo.parse(body).id);
       if (name === "change-settings") return changeSettings(commandInputs["change-settings"].parse(body));
-      return change(name, commandInputs[name].parse(body));
+      return change(USER, (workspace, apply) => apply(workspace, name, body as CommandInput<WorkspaceCommand>));
     });
 
+  /** 把几种操作连成一步来做，要么全部成功，要么全部不变（接口-19）。 */
+  const compose = (by: string, compute: (before: Workspace, apply: Apply) => Workspace): UndoId => inTransaction(db, () => change(by, compute));
+  /** 撤销他自己最近做的一步。 */
+  const undoLatest = (by: string): UndoId => inTransaction(db, () => undo(by, null));
+
   /** 整份数据被替换后，之前的操作都不能再撤销。 */
-  return { execute, forget: () => history.clear() };
+  return { execute, compose, undoLatest, forget: () => history.clear() };
 }

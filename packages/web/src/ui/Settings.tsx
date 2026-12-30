@@ -13,8 +13,8 @@ export function SettingGroup({ title, children }: { title?: string; children: Re
   );
 }
 
-/** 一行设置：左边是名称和说明，右边是可以操作的。窄屏放不下时换到下一行。 */
-export function SettingRow({ title, about, children }: { title: string; about: string; children: ReactNode }) {
+/** 一行设置：左边是名称和说明，右边是可以操作的，只作说明时没有。窄屏放不下时换到下一行。 */
+export function SettingRow({ title, about, children }: { title: string; about: string; children?: ReactNode }) {
   return (
     <div className={styles.row} data-wrap>
       <div className={styles.text}>

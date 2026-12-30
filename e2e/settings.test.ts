@@ -149,7 +149,7 @@ test("设置-3 补-4 导出后再恢复：先并排看数量，点“恢复”�
   await expect(toast(page)).toContainText("原来的内容已自动备份");
   await expect(confirm).toHaveCount(0);
   expect(sorted(program.read())).toEqual(sorted(focusWorkspace()));
-  expect(program.backups()).toEqual([expect.stringContaining("before-import.json")]);
+  expect(program.backups()).toEqual([expect.stringContaining("daily.json"), expect.stringContaining("before-import.json")]);
 });
 
 test("补-4 不是备份的文件说明原因；看数量时又改过，就不恢复", async ({ page, program }) => {

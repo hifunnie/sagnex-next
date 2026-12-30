@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrate } from "./migrate.ts";
@@ -13,8 +13,19 @@ export interface Storage {
   /** 复制一份完整的数据库，返回备份文件的位置 */
   backUp: (reason: string) => string;
   /** 把文字存进备份文件夹，返回文件的位置 */
-  saveFile: (name: string, text: string) => string;
+  saveFile: (name: string, text: string, now?: Date) => string;
+  /** 用 saveFile 以这个名称存过的文件，早的在前 */
+  savedFiles: (name: string) => SavedFile[];
 }
+
+export interface SavedFile {
+  savedAt: Date;
+  remove: () => void;
+}
+
+/** 文件名开头是存的时刻，其中的冒号换成了横线，因为有的系统不允许文件名带冒号。 */
+const stampOf = (time: Date) => time.toISOString().replaceAll(":", "-");
+const timeOf = (stamp: string) => new Date(stamp.replace(/T(\d\d)-(\d\d)-/, "T$1:$2:"));
 
 /** 打开数据库；需要时先备份再升级。 */
 export function openStorage(folder: string, migrations: readonly Migration[] = MIGRATIONS): Storage {
@@ -24,12 +35,17 @@ export function openStorage(folder: string, migrations: readonly Migration[] = M
 
   const file = path.join(folder, "sagnex.sqlite");
   const db = new DatabaseSync(file, { timeout: BUSY_TIMEOUT_MS });
-  const pathFor = (name: string) => path.join(backups, `${new Date().toISOString().replaceAll(":", "-")}-${name}`);
-  const saveFile = (name: string, text: string) => {
-    const target = pathFor(name);
+  const pathFor = (name: string, now = new Date()) => path.join(backups, `${stampOf(now)}-${name}`);
+  const saveFile = (name: string, text: string, now?: Date) => {
+    const target = pathFor(name, now);
     writeFileSync(target, text, { mode: OWNER_ONLY_FILE, flag: "wx" });
     return target;
   };
+  const savedFiles = (name: string) =>
+    readdirSync(backups)
+      .filter((file) => file.endsWith(`Z-${name}`))
+      .toSorted()
+      .map((file) => ({ savedAt: timeOf(file.slice(0, -name.length - 1)), remove: () => rmSync(path.join(backups, file)) }));
   const backUp = (reason: string) => {
     const target = pathFor(`${reason}.sqlite`);
     db.prepare("VACUUM INTO ?").run(target);
@@ -45,5 +61,5 @@ export function openStorage(folder: string, migrations: readonly Migration[] = M
     db.close();
     throw error;
   }
-  return { db, backUp, saveFile };
+  return { db, backUp, saveFile, savedFiles };
 }

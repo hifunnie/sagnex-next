@@ -1,8 +1,10 @@
 import { EventEmitter } from "node:events";
 import { Refusal } from "@sagnex/domain";
+import { isAgentTool } from "@sagnex/domain/agent";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { ZodError } from "zod";
+import { createAgentTools } from "../agent/index.ts";
 import { exportBackup, previewRestore, restoreBackup } from "../backup/restore.ts";
 import { createCommands, isCommandName } from "../commands/index.ts";
 import type { Storage } from "../storage/database.ts";
@@ -11,11 +13,12 @@ import { readWorkspace } from "../storage/workspace-store.ts";
 
 const HEARTBEAT_MS = 30_000;
 
-/** 界面用到的全部接口：读取数据、提交操作、备份恢复、得知数据有变化。 */
+/** 全部接口：读取数据、提交操作、agent 的工具、备份恢复、得知数据有变化。 */
 export function createApi(storage: Storage): Hono {
   const { db } = storage;
   const api = new Hono();
   const commands = createCommands(db);
+  const runTool = createAgentTools(db, commands);
   const changes = new EventEmitter().setMaxListeners(0);
 
   api.get("/health", (c) => c.json({ ok: true }));
@@ -31,6 +34,15 @@ export function createApi(storage: Storage): Hono {
     const undo = commands.execute(name, await c.req.json());
     changes.emit("change");
     return c.json({ undo });
+  });
+
+  // 给 MCP 小程序用的，规则见 docs/05。session 是它这次连接的编号。
+  api.post("/agent/:session/:tool", async (c) => {
+    const tool = c.req.param("tool");
+    if (!isAgentTool(tool)) return c.json({ error: "没有这个工具。" }, 404);
+    const { changed, result } = runTool(`agent ${c.req.param("session")}`, tool, await c.req.json());
+    if (changed) changes.emit("change");
+    return c.json(result);
   });
 
   api.get("/backup", (c) => {
