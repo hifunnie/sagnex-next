@@ -57,10 +57,14 @@ test("顶-3 顶-5 在详情里新建任务，状态只有两种，可以选放�
   expect(ws.hardLinks).toContainEqual(expect.objectContaining({ fromTaskId: "test", toTaskId: made.id }));
 });
 
-test("详情-1 上方是名称、说明、状态、进度、优先级、标签、关联数、备注数", async ({ page, program }) => {
+test("详情-1 上方是名称、说明、状态、进度、优先级、标签、关联数、备注数；只有笔能打开抽屉", async ({ page, program }) => {
   await open(page, program);
   const head = page.getByRole("main").locator("header").first();
-  for (const text of ["搭建个人博客", "进行中", "4/10 完成", "高优", "学习", "关联 2", "备注 0"]) await expect(head.getByText(text, { exact: true })).toBeVisible();
+  for (const text of ["搭建个人博客", "进行中", "4/10 完成", "高优", "学习", "关联 2"]) await expect(head.getByText(text, { exact: true })).toBeVisible();
+  await expect(head.getByText(/^备注/)).toHaveCount(0);
+  await expect(head.getByRole("button")).toHaveCount(1);
+  await head.getByRole("button", { name: "编辑卡片" }).click();
+  for (const title of ["标签", "关联", "备注"]) await expect(drawer(page).getByRole("region", { name: title })).toBeVisible();
 });
 
 test("详情-2 每条任务流一段，没有名称的写“未命名任务流”，能改名、归档", async ({ page, program }) => {
@@ -95,10 +99,10 @@ test("详情-3 任务从左到右按先后排，互相不重叠", async ({ page,
   }
 });
 
-test("详情-4 任务显示状态、高优、截止、备注数、关联数，没有的不显示", async ({ page, program }) => {
+test("详情-4 任务显示说明、状态、高优、截止、备注数、关联数，没有的不显示", async ({ page, program }) => {
   await open(page, program);
   const full = node(page, "写文章页模板");
-  for (const text of ["进行中", "高优", "01-08"]) await expect(full.getByText(text, { exact: true })).toBeVisible();
+  for (const text of ["标题、正文、上一篇", "进行中", "高优", "01-08"]) await expect(full.getByText(text, { exact: true })).toBeVisible();
   await expect(full.getByLabel("备注 2 条")).toBeVisible();
   await expect(full.getByLabel("关联 1 个")).toBeVisible();
   expect((await node(page, "整体测试").innerText()).trim().split(/\s+/)).toEqual(["整体测试", "待开始"]);
@@ -206,6 +210,8 @@ test("详情-13 归档后只能看，所有修改按钮都不显示，只留“�
   expect(names.filter((name) => /新建|添加|编辑|修改|删除|更多|操作|接着|断开|解除|保存|写/.test(name) && !/^写|百年孤独/.test(name))).toEqual([]);
   await expect(drawer(page).getByRole("textbox", { name: "名称" })).toHaveJSProperty("readOnly", true);
   await expect(page.getByRole("textbox", { name: "新备注" })).toHaveCount(0);
+  await button(page, "查看卡片").click();
+  await expect(drawer(page).getByRole("region", { name: "备注" })).toBeVisible();
   await button(page, "恢复这张卡片").click();
   await expect(button(page, "新建任务")).toBeVisible();
 });
@@ -235,10 +241,10 @@ test("补-6 没有任务的任务流有虚线框，点了把任务放进来；�
   expect(program.read().tasks.find((row) => row.title === "发给朋友")!.streamId).toBe("spread");
 });
 
-test("卡片-3 标签-1 在“更多”里连着选标签，也能当场新建", async ({ page, program }) => {
+test("卡片-3 标签-1 在卡片抽屉里连着选标签，也能当场新建", async ({ page, program }) => {
   await open(page, program);
-  await button(page, "更多操作").click();
-  await item(page, "编辑标签").click();
+  await button(page, "编辑卡片").click();
+  await drawer(page).getByRole("button", { name: "编辑标签" }).click();
   await page.getByRole("menuitemcheckbox", { name: "学习" }).click();
   await expect(page.getByRole("menuitemcheckbox", { name: "学习" })).toHaveAttribute("aria-checked", "false");
   await item(page, "新建标签").click();
@@ -259,11 +265,11 @@ test("卡片-8 空卡片可以删除，删除后回到来时的页面", async ({
   expect(program.read().cards.some((row) => row.title === "试一下")).toBe(false);
 });
 
-test("全部-11 详情里的更多操作不重复“添加任务”和“修改名称和说明”", async ({ page, program }) => {
+test("全部-11 详情里的更多操作不重复添加任务、修改名称和说明、编辑标签", async ({ page, program }) => {
   await open(page, program);
   await button(page, "更多操作").click();
-  await expect(item(page, /^编辑标签/)).toBeVisible();
-  await expect(item(page, /添加任务|修改名称和说明/)).toHaveCount(0);
+  await expect(item(page, /^整卡暂停/)).toBeVisible();
+  await expect(item(page, /添加任务|修改名称和说明|编辑标签/)).toHaveCount(0);
 });
 
 test("详情-4 停在任务的状态上显示原因，点它一样打开任务", async ({ page, program }) => {

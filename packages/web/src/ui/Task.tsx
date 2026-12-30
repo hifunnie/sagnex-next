@@ -72,7 +72,7 @@ export function MiniTask({ task: { title, status }, onChoose }: { task: TaskBrie
 }
 
 export interface TaskNodeProps {
-  task: TaskBrief & { priority: Priority; due: Ymd | null; reason: string | null; notes: number; links: number };
+  task: TaskBrief & { priority: Priority; due: Ymd | null; description: string | null; reason: string | null; notes: number; links: number };
   today: Ymd;
   selected?: boolean;
   onOpen: () => void;
@@ -80,15 +80,40 @@ export interface TaskNodeProps {
   plus?: ReactNode;
 }
 
+/** 有几条备注、几个关联，没有的不显示。 */
+function Counts({ notes, links }: Pick<TaskNodeProps["task"], "notes" | "links">) {
+  return (
+    <>
+      {notes > 0 && (
+        <span aria-label={`备注 ${notes} 条`}>
+          <Icon name="note" small />
+          {notes}
+        </span>
+      )}
+      {links > 0 && (
+        <span aria-label={`关联 ${links} 个`}>
+          <Icon name="link" small />
+          {links}
+        </span>
+      )}
+    </>
+  );
+}
+
 /** 详情页先后图里的任务。 */
 export function TaskNode({ task, today, selected = false, onOpen, plus }: TaskNodeProps) {
-  const { title, status, priority, due, reason, notes, links } = task;
+  const { title, status, priority, due, description, reason, notes, links } = task;
   const open = status !== "done";
   return (
-    <div className={styles.task} data-status={status} data-kind="node" data-selected={selected || undefined}>
+    <div className={styles.task} data-status={status} data-kind="node" data-tall={Boolean(description) || undefined} data-selected={selected || undefined}>
       <button type="button" className={styles.title} data-cover onClick={onOpen}>
         {title}
       </button>
+      {description && (
+        <p className={styles.description} data-tip={description} onClick={onOpen}>
+          {description}
+        </p>
+      )}
       <div className={styles.meta}>
         <span className={styles.status} data-tip={reason ?? undefined} onClick={onOpen}>
           <StatusMark status={status} plain />
@@ -97,18 +122,7 @@ export function TaskNode({ task, today, selected = false, onOpen, plus }: TaskNo
         {open && priority === "high" && <span data-tone="danger">高优</span>}
         <span className={styles.space} />
         {open && due && <span data-tone={dueState(due, today)}>{shortDay(due)}</span>}
-        {notes > 0 && (
-          <span aria-label={`备注 ${notes} 条`}>
-            <Icon name="note" small />
-            {notes}
-          </span>
-        )}
-        {links > 0 && (
-          <span aria-label={`关联 ${links} 个`}>
-            <Icon name="link" small />
-            {links}
-          </span>
-        )}
+        <Counts notes={notes} links={links} />
       </div>
       {plus && <span className={styles.plus}>{plus}</span>}
     </div>

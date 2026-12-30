@@ -60,7 +60,7 @@ function LaneMap({ workspace, lane, today, open, showDone, onNewTask, onShowDone
         plus={!locked && <TaskPlus workspace={workspace} taskId={task.id} onNewTask={onNewTask} />}
       />
     );
-    return { id: task.id, content };
+    return { id: task.id, tall: Boolean(task.description), content };
   };
   const nodes = [
     ...shown.tasks.map(nodeOf),

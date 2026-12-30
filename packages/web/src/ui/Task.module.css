@@ -46,6 +46,10 @@
   padding: var(--space-5) var(--space-6) var(--space-4) var(--space-8);
 }
 
+.task[data-kind="node"][data-tall] {
+  height: 94px;
+}
+
 .task[data-kind="node"]:hover {
   box-shadow: var(--shadow-hover);
 }
@@ -95,10 +99,18 @@
 .description {
   height: 20px;
   overflow: hidden;
-  color: var(--text-faint);
+  color: var(--text-about);
   font-size: var(--size-tiny);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.task[data-status="paused"] .description {
+  color: var(--text-about-paused);
+}
+
+.task[data-status="done"] .description {
+  color: var(--text-about-done);
 }
 
 .foot {
@@ -125,6 +137,7 @@
 }
 
 /* 浮在整块可点的名称上面，鼠标停留时才有提示。 */
+.task[data-kind="node"] .description,
 .meta .status[data-tip] {
   position: relative;
   cursor: pointer;
@@ -252,7 +265,7 @@
 /* 骑在右边线上。看不见的时候也不能挡住任务。 */
 .plus {
   position: absolute;
-  top: 24px;
+  top: calc(50% - 13px);
   right: -13px;
   z-index: 2;
   opacity: 0;

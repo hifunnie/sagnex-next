@@ -102,6 +102,7 @@ export function DetailSamples() {
   const [rest, setRest] = useState<(typeof REST)[number]["value"]>("join");
   const tasks = NODES.map((task) => ({
     id: task.id,
+    tall: Boolean(task.description),
     content: <TaskNode task={task} today={TODAY} selected={task.id === picked} onOpen={() => setPicked(task.id)} plus={plus} />,
   }));
   const nodes = [{ id: "fold", folded: true, content: <FoldedTasks count={3} onOpen={say("显示已完成的任务")} /> }, ...tasks];
@@ -109,7 +110,7 @@ export function DetailSamples() {
   const links = first ? [{ from: "fold", to: first.id }, ...others.map(({ id }) => ({ from: first.id, to: id }))] : [];
   return (
     <Section title="详情和抽屉" about="上面是卡片的概况，每条任务流一段；比屏幕宽的只在自己那一段里左右滚动。">
-      <Hero title="搭建个人博客" about="把写过的东西放到自己的网站上" edit={<IconButton icon="edit" label="修改名称和说明" />}>
+      <Hero title="搭建个人博客" about="把写过的东西放到自己的网站上" edit={<IconButton icon="edit" label="编辑卡片" />}>
         <Inline>
           <StatusChip status="in_progress" />
           <Chip>4/10 完成</Chip>

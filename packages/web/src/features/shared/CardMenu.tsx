@@ -11,7 +11,7 @@ import { CreateTagDialog, tagPage } from "./tag-list";
 export interface CardMenuProps {
   workspace: Workspace;
   card: Card;
-  /** 在详情里：外面已有“新建任务”和名称旁的笔，不再重复 */
+  /** 在详情里：外面已有“新建任务”，名称、说明和标签用名称旁的笔改，不再重复 */
   inside?: boolean;
   /** 删除之后去哪里 */
   onRemoved: () => void;
@@ -52,12 +52,12 @@ function OpenCardMenu({ workspace, card, inside = false, onRemoved }: CardMenuPr
   const outside: ListItem[] = [
     { id: "task", text: "添加任务", icon: "plus", onChoose: () => setDialog("task") },
     { id: "edit", text: "修改名称和说明", icon: "edit", onChoose: () => openCard(id, { type: "card", id }, true) },
+    { id: "tags", text: "编辑标签", icon: "tag", next: () => tagPage(workspace, id, () => setDialog("tag")) },
   ];
   const groups: ListGroup[] = [
     {
       items: [
         ...(inside ? [] : outside),
-        { id: "tags", text: "编辑标签", icon: "tag", next: () => tagPage(workspace, id, () => setDialog("tag")) },
         ...pauseItems(workspace, id, () => setDialog("pause")),
       ],
     },

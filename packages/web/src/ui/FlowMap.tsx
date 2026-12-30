@@ -3,6 +3,8 @@ import { type FlowLink, layoutFlow, pathOf } from "./flow-layout";
 import styles from "./FlowMap.module.css";
 
 const TASK = { width: 228, height: 76 };
+/** 有说明的多一行 */
+const TALL = { width: 228, height: 94 };
 const FOLD = { width: 58, height: 30 };
 const GAPS = { x: 52, y: 18 };
 /** 右边多留一点，“+”才不会被截掉。 */
@@ -12,6 +14,8 @@ export interface FlowNode {
   id: string;
   /** 收起来的“✓ 数字” */
   folded?: boolean;
+  /** 任务有说明 */
+  tall?: boolean;
   content: ReactNode;
 }
 
@@ -24,7 +28,7 @@ export interface FlowMapProps {
 /** 一条任务流的先后图。比屏幕宽时只在自己这一段里左右滚动（详情-5）。 */
 export function FlowMap({ nodes, links, selectedId }: FlowMapProps) {
   const root = useRef<HTMLDivElement>(null);
-  const layout = useMemo(() => layoutFlow(nodes.map(({ id, folded }) => ({ id, ...(folded ? FOLD : TASK) })), links, GAPS), [nodes, links]);
+  const layout = useMemo(() => layoutFlow(nodes.map(({ id, folded, tall }) => ({ id, ...(folded ? FOLD : tall ? TALL : TASK) })), links, GAPS), [nodes, links]);
   const folds = new Set(nodes.filter((node) => node.folded).map((node) => node.id));
   const { left, top } = (selectedId !== null && layout.boxes.get(selectedId)) || {};
 
