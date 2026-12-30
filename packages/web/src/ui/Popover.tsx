@@ -23,6 +23,10 @@ export interface PopoverProps {
   wide?: boolean;
   /** 鼠标停在按钮上就先显示，移开收起；点一下固定住 */
   hover?: boolean;
+  /** 鼠标由别处接管时（画布），由它告诉鼠标在不在按钮上 */
+  near?: boolean;
+  /** 收起、先看看、固定住，变化时告诉外面 */
+  onState?: (state: Openness) => void;
   /** 里面有没保存的内容，点外面不关闭 */
   unsaved?: boolean;
   /** 收起之后做什么 */
@@ -32,6 +36,8 @@ export interface PopoverProps {
 
 interface OpenLayer {
   root: HTMLElement;
+  /** 只是停着看看，换到别处时可以直接让开 */
+  peeking: boolean;
   close: () => void;
 }
 
@@ -42,14 +48,14 @@ const layers: OpenLayer[] = [];
 export const closePopovers = () => [...layers].forEach((layer) => layer.close());
 
 /** 件-12：同一时间只开一个浮层。 */
-function useOnlyOne(open: boolean, root: RefObject<HTMLElement | null>, close: () => void) {
+function useOnlyOne(state: Openness, root: RefObject<HTMLElement | null>, close: () => void) {
   useEffect(() => {
-    if (!open || !root.current) return;
-    const layer = { root: root.current, close };
+    if (state === "closed" || !root.current) return;
+    const layer = { root: root.current, peeking: state === "peek", close };
     layers.filter((other) => !other.root.contains(layer.root)).forEach((other) => other.close());
     layers.push(layer);
     return () => void layers.splice(layers.indexOf(layer), 1);
-  }, [open, root, close]);
+  }, [state, root, close]);
 }
 
 function usePosition(open: boolean, side: Side | undefined, root: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>) {
@@ -86,21 +92,25 @@ function focusInside(panel: HTMLElement): void {
 }
 
 /** 收起、鼠标停着时先看看、固定住 */
-type Openness = "closed" | "peek" | "pinned";
+export type Openness = "closed" | "peek" | "pinned";
 const PEEK_MS = 180;
 /** 鼠标从按钮移到浮层要经过一条缝，等一下再收起 */
 const LEAVE_MS = 240;
 
-/** 鼠标停留时先显示。已经开着别的浮层时不打扰。 */
-function usePeek(setState: (next: (now: Openness) => Openness) => void) {
+/** 鼠标停留时先显示。已经有固定住的浮层时不打扰。 */
+function usePeek(setState: (next: (now: Openness) => Openness) => void, near: boolean | undefined) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const later = (from: Openness, to: Openness, ms: number) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      if (to === "closed" || layers.length === 0) setState((now) => (now === from ? to : now));
+      if (to === "closed" || layers.every((layer) => layer.peeking)) setState((now) => (now === from ? to : now));
     }, ms);
   };
+  const follow = useEffectEvent((on: boolean) => (on ? later("closed", "peek", PEEK_MS) : later("peek", "closed", LEAVE_MS)));
+  useEffect(() => {
+    if (near !== undefined) follow(near);
+  }, [near]);
   return {
     onPointerEnter: (event: PointerOver) => event.pointerType === "mouse" && later("closed", "peek", PEEK_MS),
     onPointerLeave: () => later("peek", "closed", LEAVE_MS),
@@ -109,7 +119,7 @@ function usePeek(setState: (next: (now: Openness) => Openness) => void) {
 }
 
 /** 全站唯一的浮层。位置、只开一个、Esc、点外面关闭、关闭后回到原处都在这里。 */
-export function Popover({ trigger, title, head, side, wide = false, hover = false, unsaved = false, onClosed, children }: PopoverProps) {
+export function Popover({ trigger, title, head, side, wide = false, hover = false, near, unsaved = false, onState, onClosed, children }: PopoverProps) {
   const [state, setState] = useState<Openness>("closed");
   const open = state !== "closed";
   const pinned = state === "pinned";
@@ -118,9 +128,11 @@ export function Popover({ trigger, title, head, side, wide = false, hover = fals
   const [dismiss] = useState(() => () => setState("closed"));
   const id = useId();
   usePosition(open, side, root, panel);
-  useOnlyOne(open, root, dismiss);
+  useOnlyOne(state, root, dismiss);
   useUnsaved(unsaved, root);
-  const peek = usePeek(setState);
+  const peek = usePeek(setState, near);
+  const tell = useEffectEvent(() => onState?.(state));
+  useEffect(() => tell(), [state]);
   const afterClosed = useEffectEvent(() => onClosed?.());
   useEffect(() => {
     if (open) return () => afterClosed();
@@ -137,11 +149,11 @@ export function Popover({ trigger, title, head, side, wide = false, hover = fals
   useEffect(() => {
     if (!open) return;
     const onOutside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) dismiss();
+      if (!near && !root.current?.contains(event.target as Node)) dismiss();
     };
     document.addEventListener("pointerdown", onOutside);
     return () => document.removeEventListener("pointerdown", onOutside);
-  }, [open, dismiss]);
+  }, [open, near, dismiss]);
 
   // 换成另一个列表时标题会变，光标也要重新放好。
   useEffect(() => {

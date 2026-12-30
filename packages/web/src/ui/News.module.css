@@ -5,14 +5,11 @@
   height: 90px;
   overflow: hidden;
   border-radius: var(--radius-floating);
-  background: var(--bg-floating);
   text-align: left;
-  transition: box-shadow var(--speed-hover);
 }
 
-.caption:hover,
-.caption[aria-expanded="true"] {
-  box-shadow: var(--shadow-rest);
+.caption:focus-visible {
+  outline-offset: -2px;
 }
 
 .line {
@@ -28,11 +25,11 @@
 }
 
 .line[data-row="1"] {
-  opacity: 0.75;
+  opacity: 0.6;
 }
 
 .line[data-row="2"] {
-  opacity: 0.5;
+  opacity: 0.3;
 }
 
 .line[data-row="3"] {

@@ -6,7 +6,7 @@ import styles from "./Gallery.module.css";
 import { Section } from "./Section";
 
 const END = 100;
-const NAMES = { a: "收集数据", b: "写初稿", c: "做幻灯片", d: "彩排", e: "列出目标" };
+const NAMES = { a: "收集数据", b: "写初稿", c: "做幻灯片", d: "彩排", e: "列出目标", f: "写读后感" };
 const CARDS = [
   {
     id: "past-card",
@@ -16,7 +16,12 @@ const CARDS = [
       { ids: ["e"], links: [] },
     ],
   },
+  { id: "past-books", title: "年度阅读计划", lanes: [{ ids: ["f"], links: [] }] },
 ];
+const LINKS = [
+  { id: "one", text: "明年目标里包含阅读", ends: [{ cardId: "past-card", taskId: "e", name: "列出目标" }, { cardId: "past-books", taskId: null, name: "年度阅读计划" }] as const },
+];
+const LINKED = new Set(["one"]);
 const NEWS: NewsLine[] = [
   { id: "one", day: "12-20", verb: "完成", status: "done", title: "收集数据", text: null },
   { id: "two", day: "12-21", verb: "开始", status: "in_progress", title: "写初稿", text: "数据齐了" },
@@ -32,6 +37,7 @@ const statusOf = (at: number) =>
     ["c", at > 50 ? "in_progress" : "todo"],
     ["d", at > 40 ? "todo" : null],
     ["e", at > 30 ? "paused" : "todo"],
+    ["f", "todo"],
   ]);
 
 /** “过去”用的零件。拖时间条，看各种状态的样子；点播放，看怎么变过去。 */
@@ -56,14 +62,15 @@ export function PastSamples() {
           status={status}
           noted={new Set(["c"])}
           hints={new Map([["past-card", "2/5"]])}
-          links={[]}
+          links={LINKS}
+          linked={LINKED}
           chosen={null}
           near={new Set()}
           mark={{ id: "b", key: String(said) }}
           future
           speed={1}
           jumps={jumps}
-          onOpen={() => undefined}
+          onLook={() => undefined}
         />
       </div>
       <Caption lines={NEWS.slice(0, said + 1)} onOpen={() => undefined}>

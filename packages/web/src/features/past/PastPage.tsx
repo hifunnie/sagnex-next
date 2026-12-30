@@ -16,7 +16,7 @@ import { useMemo, useRef } from "react";
 import { setPastView, usePastView } from "@/data/past-view";
 import { useToday } from "@/data/use-today";
 import { STATUS_TEXT } from "@/design";
-import { Blank, Button, closePopovers, IconButton, type MapCard, Page, Picker, Player, Segments, Tally, TimeMap, type TimeMapHandle, TimeTrack } from "@/ui";
+import { Blank, Button, closePopovers, IconButton, type MapCard, type Openness, Page, Picker, Player, Segments, Tally, TimeMap, type TimeMapHandle, TimeTrack } from "@/ui";
 import { apart, createPace } from "./pace";
 import { mapCards, mapLinks } from "./past-map";
 import { NewsRoll } from "./PastNews";
@@ -138,6 +138,10 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
     clock.toggle();
   };
 
+  const onLook = (id: string, state: Openness) => {
+    if (state === "pinned") clock.pause();
+    clock.hold(id, state === "peek");
+  };
   const goTo = (index: number, panel: Element | null) => {
     clock.seek(moments[index] ?? end);
     const task = said[index]?.place.task;
@@ -153,14 +157,15 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
         status={scene.status}
         noted={scene.noted}
         hints={hintsOf(cards, scene)}
-        links={links.filter((link) => scene.links.has(link.id))}
+        links={links}
+        linked={scene.links}
         chosen={chosen}
         near={near}
         mark={saying?.place.task ? { id: saying.place.task.id, key: saying.id } : null}
         future={future}
         speed={speed}
         jumps={clock.jumps}
-        onOpen={clock.pause}
+        onLook={onLook}
       />
       <Top cards={cards} chosen={chosen} scene={scene} taskIds={taskIds} />
       <div className={styles.bottom}>

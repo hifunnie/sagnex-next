@@ -6,6 +6,8 @@ interface ClockState {
   /** null 是停在最新 */
   at: number | null;
   playing: boolean;
+  /** 鼠标正停在哪个任务上看，这时画面先停住 */
+  held: string | null;
   /** 直接跳到某一刻的次数。播放时慢慢走过去的不算 */
   jumps: number;
 }
@@ -20,6 +22,8 @@ export interface Clock {
   now: () => number;
   toggle: () => void;
   pause: () => void;
+  /** 停在一个任务上看时先停住，移开后接着放（过去-10） */
+  hold: (id: string, on: boolean) => void;
   seek: (at: number) => void;
 }
 
@@ -28,13 +32,14 @@ export const useClockAt = <T extends number | string>({ subscribe, now }: Clock,
 
 /** 播放时间。打开时停在最新；在最新那里点播放，从头开始。快慢由 pace 决定（过去-5）。 */
 export function useClock(start: number, end: number, speed: number, pace: Pace): Clock {
-  const [store] = useState(() => createStore<ClockState>({ at: null, playing: false, jumps: 0 }));
+  const [store] = useState(() => createStore<ClockState>({ at: null, playing: false, held: null, jumps: 0 }));
   const playing = useSyncExternalStore(store.subscribe, () => store.get().playing);
+  const running = useSyncExternalStore(store.subscribe, () => store.get().playing && store.get().held === null);
   const jumps = useSyncExternalStore(store.subscribe, () => store.get().jumps);
   const now = () => Math.min(end, Math.max(start, store.get().at ?? end));
 
   useEffect(() => {
-    if (!playing) return;
+    if (!running) return;
     let last = performance.now();
     let played = pace.secondsAt(Math.max(start, store.get().at ?? end));
     const tick = (time: number) => {
@@ -47,9 +52,9 @@ export function useClock(start: number, end: number, speed: number, pace: Pace):
     };
     let frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [store, playing, start, end, speed, pace]);
+  }, [store, running, start, end, speed, pace]);
 
-  const jump = (at: number, keepPlaying: boolean) => store.set({ at: at >= end ? null : at, playing: keepPlaying, jumps: store.get().jumps + 1 });
+  const jump = (at: number, keepPlaying: boolean) => store.set({ ...store.get(), at: at >= end ? null : at, playing: keepPlaying, jumps: store.get().jumps + 1 });
   return {
     start,
     end,
@@ -63,6 +68,10 @@ export function useClock(start: number, end: number, speed: number, pace: Pace):
       else store.set({ ...state, playing: !state.playing });
     },
     pause: () => store.set({ ...store.get(), playing: false }),
+    hold: (id, on) => {
+      const { held } = store.get();
+      if (on || held === id) store.set({ ...store.get(), held: on ? id : null });
+    },
     seek: (at) => jump(at, false),
   };
 }

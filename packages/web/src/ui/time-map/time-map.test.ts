@@ -2,6 +2,7 @@ import type { PastStatus } from "@sagnex/domain";
 import { describe, expect, it } from "vitest";
 import { fitTo, glide, toScreen, zoomAt } from "./camera";
 import { boundsOf, layoutTime, type MapCard } from "./layout";
+import { looksOf, moveLinks, type LinkMotion, routeLinks } from "./link-lines";
 import { createMotion, jumpTo, type MotionGoal, moveOn } from "./motion";
 
 const link = (pair: string) => ({ from: pair[0] ?? "", to: pair[1] ?? "" });
@@ -63,6 +64,50 @@ describe("过去：位置", () => {
     let moving = near;
     for (let frame = 0; frame < 200; frame += 1) moving = glide(moving, camera, 1 / 60);
     expect(moving).toBe(camera);
+  });
+});
+
+describe("过去：软关联", () => {
+  const layout = layoutTime(CARDS, 1.6);
+  const end = (cardId: string, taskId: string | null = null) => ({ cardId, taskId, name: cardId });
+  const links = [
+    { id: "cc", text: null, ends: [end("一"), end("二")] as const },
+    { id: "cc2", text: null, ends: [end("二"), end("一")] as const },
+    { id: "ct", text: "说明", ends: [end("三"), end("四", "k")] as const },
+  ];
+  const lines = routeLinks(layout, links);
+
+  it("过去-12 连着卡片的停在边缘，连着任务的停在任务上；两条线不重合", () => {
+    const awayFrom = (cardId: string, { x, y }: { x: number; y: number }) => Math.min(...layout.plots.find((plot) => plot.id === cardId)!.edge.map((point) => Math.hypot(point.x - x, point.y - y)));
+    const [one, two, task] = lines.map((line) => line.points);
+    expect(awayFrom("一", one!.at(0)!)).toBeLessThan(25);
+    expect(awayFrom("二", one!.at(-1)!)).toBeLessThan(25);
+    expect(awayFrom("三", task!.at(0)!)).toBeLessThan(25);
+    expect(task!.at(-1)!.x).toBeCloseTo(layout.nodes.get("k")!.x);
+    expect(Math.hypot(one!.at(0)!.x - two!.at(-1)!.x, one!.at(0)!.y - two!.at(-1)!.y)).toBeGreaterThan(8);
+  });
+
+  it("过去-13 指向线、卡片、任务时，有关的变清楚，其他变淡；没有有关的就不变", () => {
+    const looks = (type: "task" | "card" | "link", id: string) => [...looksOf(lines, { type, id }).values()];
+    expect(looks("link", "ct")).toEqual([-1, -1, 1]);
+    expect(looks("card", "一")).toEqual([1, 1, -1]);
+    expect(looks("task", "k")).toEqual([-1, -1, 1]);
+    expect(looks("task", "a")).toEqual([0, 0, 0]);
+    expect([...looksOf(lines, null).values()]).toEqual([0, 0, 0]);
+  });
+
+  it("动-9 新建立的约 0.8 秒连起来；直接跳过去时已经连好；当时没有的不画", () => {
+    const motion = new Map<string, LinkMotion>();
+    const all = looksOf(lines, null);
+    moveLinks(motion, all, 0.4);
+    expect(motion.get("cc")!.grown).toBeCloseTo(0.5);
+    expect(moveLinks(motion, all, 0.5)).toBe(true);
+    expect(motion.get("cc")!.grown).toBe(1);
+    expect(moveLinks(motion, all, 0.1)).toBe(false);
+    moveLinks(motion, new Map(), 0.1);
+    expect(motion.size).toBe(0);
+    moveLinks(motion, all, null);
+    expect(motion.get("cc")).toEqual({ grown: 1, look: 0 });
   });
 });
 

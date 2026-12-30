@@ -1,6 +1,8 @@
 import type { Point } from "../pack";
 import { drawNode } from "./draw-node";
-import { breathOf, type LinkEnd, type Pen, phaseOf, type Picture, shorten } from "./picture";
+import { drawLabels, drawTopLinks, drawUnderLinks } from "./draw-links";
+import { drawPart } from "./draw-part";
+import { breathOf, type Pen, phaseOf, type Picture, shorten } from "./picture";
 
 function drawPlots(pen: Pen, { layout, shapes, lit, clearOf, camera, paint }: Picture) {
   layout.plots.forEach((plot, index) => {
@@ -42,52 +44,6 @@ function drawGlow(pen: Pen, { layout, motion, glow, time }: Picture) {
     pen.globalAlpha = node.glow * node.shown;
     pen.drawImage(glow, at.x - radius, at.y - radius, radius * 2, radius * 2);
   }
-}
-
-function endPoint({ layout }: Picture, { cardId, taskId }: LinkEnd): Point | null {
-  if (taskId) return layout.nodes.get(taskId) ?? null;
-  const box = layout.plots.find((plot) => plot.id === cardId)?.bounds;
-  return box ? { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 } : null;
-}
-
-function drawLinks(pen: Pen, picture: Picture) {
-  const { links, hovered, clearOf, camera, time, paint } = picture;
-  const thin = 1 / camera.zoom;
-  pen.strokeStyle = paint["past-link"];
-  pen.setLineDash([4 * thin, 5 * thin]);
-  for (const { ends } of links) {
-    const [a, b] = ends.map((end) => endPoint(picture, end));
-    if (!a || !b) continue;
-    const strong = hovered !== null && ends.some((end) => end.taskId === hovered);
-    pen.globalAlpha = strong ? 0.9 : 0.35 * Math.min(1, clearOf(ends[0].cardId) + clearOf(ends[1].cardId) - 0.3);
-    pen.lineWidth = (strong ? 1.8 : 1.1) * thin;
-    pen.lineDashOffset = strong && time !== null ? -time * 25 * thin : 0;
-    const [dx, dy] = [b.x - a.x, b.y - a.y];
-    pen.beginPath();
-    pen.moveTo(a.x, a.y);
-    pen.quadraticCurveTo((a.x + b.x) / 2 + dy * 0.12, (a.y + b.y) / 2 - Math.abs(dx) * 0.12, b.x, b.y);
-    pen.stroke();
-  }
-  pen.setLineDash([]);
-  pen.lineDashOffset = 0;
-}
-
-/** 画线的一段，from 和 to 是 0 到 1。返回画到的那一点。 */
-function drawPart(pen: Pen, points: readonly Point[], from: number, to: number): Point {
-  const last = points.length - 1;
-  const at = (part: number): Point => {
-    const index = Math.min(last - 1, Math.floor(part * last));
-    const [a, b] = [points[index] as Point, points[index + 1] as Point];
-    const rest = part * last - index;
-    return { x: a.x + (b.x - a.x) * rest, y: a.y + (b.y - a.y) * rest };
-  };
-  const [start, end] = [at(from), at(to)];
-  pen.beginPath();
-  pen.moveTo(start.x, start.y);
-  for (let index = Math.floor(from * last) + 1; index < to * last; index += 1) pen.lineTo((points[index] as Point).x, (points[index] as Point).y);
-  pen.lineTo(end.x, end.y);
-  pen.stroke();
-  return end;
 }
 
 /** 动-4：墨色流到一半，头上有一滴。 */
@@ -177,13 +133,15 @@ export function drawPicture(pen: Pen, picture: Picture): void {
   pen.setTransform(ratio * camera.zoom, 0, 0, ratio * camera.zoom, ratio * camera.x, ratio * camera.y);
   pen.lineCap = "round";
   pen.lineJoin = "round";
+  drawUnderLinks(pen, picture);
   drawPlots(pen, picture);
   drawGlow(pen, picture);
-  drawLinks(pen, picture);
+  drawTopLinks(pen, picture);
   drawWires(pen, picture);
   // 展开的画在最上面，不会被旁边的圆点盖住。
   const nodes = [...layout.nodes.values()].toSorted((a, b) => (motion.nodes.get(a.id)?.open ?? 0) - (motion.nodes.get(b.id)?.open ?? 0));
   for (const node of nodes) drawNode(pen, picture, node);
   pen.globalAlpha = 1;
   drawTitles(pen, picture);
+  drawLabels(pen, picture);
 }

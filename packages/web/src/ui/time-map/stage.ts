@@ -5,7 +5,9 @@ import { type Camera, fitTo, glide, toScreen, zoomAt } from "./camera";
 import { drawPicture } from "./draw";
 import { boundsOf, type TimeLayout } from "./layout";
 import { createMotion, jumpTo, type MapMark, type MotionGoal, moveOn } from "./motion";
-import type { MapLink, Pen, Picture } from "./picture";
+import { type LinkLine, type LinkMotion, looksOf, moveLinks } from "./link-lines";
+import { type Focus, pickAt } from "./pick";
+import type { Pen } from "./picture";
 
 export interface StageView {
   layout: TimeLayout;
@@ -13,7 +15,9 @@ export interface StageView {
   status: ReadonlyMap<string, PastStatus>;
   noted: ReadonlySet<string>;
   hints: ReadonlyMap<string, string>;
-  links: readonly MapLink[];
+  /** 全部软关联的线，以及当时已经有的是哪些 */
+  lines: readonly LinkLine[];
+  linked: ReadonlySet<string>;
   /** 只看哪张卡片。null 是全部 */
   chosen: string | null;
   /** 和它有关联的卡片 */
@@ -33,9 +37,10 @@ const FUTURE = 0.38;
 const LIGHT_SPEED = 4;
 const STILL = 0.005;
 const MAX_STEP = 0.05;
-const REACH = 20;
 const MAX_RATIO = 2;
 const EDGE = 80;
+/** 下面这么高是字幕和播放条，画面在这里淡出 */
+const UNDER = 200;
 /** 展开的任务有多宽，也算在被挡住里 */
 const COVER_EDGE = 60;
 const GLOW_PIXELS = 256;
@@ -81,22 +86,7 @@ function lightOf(ids: readonly string[], status: StageView["status"]): number {
   return ids.some((id) => status.get(id) === "paused") ? 0.45 : 0;
 }
 
-/** 离这一点最近的任务。展开的胶囊整条都能点。 */
-function nearest(at: Point, { layout }: StageView, motion: Picture["motion"], camera: Camera): string | null {
-  let best: string | null = null;
-  let shortest = REACH;
-  for (const node of layout.nodes.values()) {
-    const now = motion.nodes.get(node.id);
-    if (!now || now.shown < 0.02) continue;
-    const spot = toScreen(camera, node);
-    const half = now.open > 0.5 ? 36 : 0;
-    const away = Math.hypot(Math.max(0, Math.abs(spot.x - at.x) - half), spot.y - at.y);
-    if (away < shortest) [best, shortest] = [node.id, away];
-  }
-  return best;
-}
-
-const inView = ({ x, y }: Point, { width, height }: Size) => x > EDGE && x < width - EDGE && y > EDGE && y < height - EDGE * 2;
+const inView = ({ x, y }: Point, { width, height }: Size) => x > EDGE && x < width - EDGE && y > EDGE && y < height - UNDER;
 
 /** 浮层在画布的哪里。它总是在下面，只看上边和左右。 */
 function within(panel: Element, canvas: Element) {
@@ -115,6 +105,7 @@ export class Stage {
   readonly #paint = readPaint();
   readonly #glow = glowImage(this.#paint["past-glow"]);
   readonly #motion = createMotion();
+  readonly #links = new Map<string, LinkMotion>();
   readonly #lit = new Map<string, number>();
   #view: StageView | null = null;
   #shapes: Path2D[] = [];
@@ -122,7 +113,7 @@ export class Stage {
   #camera: Camera = { zoom: 1, x: 0, y: 0 };
   /** 正在移过去的地方 */
   #heading: Camera | null = null;
-  #hovered: string | null = null;
+  #focus: Focus | null = null;
   #last = performance.now();
   #stale = true;
   #waiting = 0;
@@ -186,13 +177,13 @@ export class Stage {
     this.#look(zoomAt(this.#camera, at, times));
   }
 
-  pick(at: Point): string | null {
-    return this.#view && nearest(at, this.#view, this.#motion, this.#camera);
+  pick(at: Point): Focus | null {
+    return this.#view && pickAt(at, this.#view, this.#motion, this.#camera);
   }
 
-  hover(id: string | null): void {
-    if (id === this.#hovered) return;
-    this.#hovered = id;
+  hover(next: Focus | null): void {
+    if (next?.id === this.#focus?.id && next?.type === this.#focus?.type) return;
+    this.#focus = next;
     this.#stale = true;
   }
 
@@ -212,12 +203,19 @@ export class Stage {
 
   #settle(view: StageView): void {
     jumpTo(this.#motion, goalOf(view));
+    this.#moveLinks(view, null);
     for (const plot of view.layout.plots) this.#lit.set(plot.id, lightOf(plot.ids, view.status));
+  }
+
+  #moveLinks({ lines, linked, speed }: StageView, seconds: number | null): boolean {
+    const shown = lines.filter(({ link }) => linked.has(link.id));
+    return moveLinks(this.#links, looksOf(shown, this.#focus), seconds && seconds * Math.max(1, speed));
   }
 
   /** 往目标走一点，返回还有没有东西在动。 */
   #advance(view: StageView, seconds: number): boolean {
     let moving = moveOn(this.#motion, goalOf(view), seconds);
+    if (this.#moveLinks(view, seconds)) moving = true;
     if (this.#heading) {
       this.#look(glide(this.#camera, this.#heading, seconds));
       if (this.#camera === this.#heading) this.#heading = null;
@@ -245,17 +243,19 @@ export class Stage {
     // 没有变化就不重画，省电。
     if (!moving && !this.#stale) return;
     this.#stale = false;
+    if (calm) this.#moveLinks(view, null);
     this.#draw(view, calm ? null : at / 1000);
   };
 
   #draw(view: StageView, time: number | null): void {
-    const { layout, titles, noted, hints, links } = view;
+    const { layout, titles, noted, hints, lines } = view;
     drawPicture(this.#pen, {
       layout,
       titles,
       noted,
       hints,
-      links,
+      lines,
+      linkMotion: this.#links,
       shapes: this.#shapes,
       glow: this.#glow,
       motion: this.#motion,
@@ -264,7 +264,7 @@ export class Stage {
       camera: this.#camera,
       size: this.#size,
       ratio: this.#canvas.width / this.#size.width,
-      hovered: this.#hovered,
+      hovered: this.#focus?.type === "task" ? this.#focus.id : null,
       time,
       paint: this.#paint,
     });

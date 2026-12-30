@@ -2,18 +2,22 @@ import type { Paint } from "@/design";
 import type { Point, Size } from "../pack";
 import type { Camera } from "./camera";
 import type { TimeLayout } from "./layout";
+import type { LinkLine, LinkMotion } from "./link-lines";
 import type { Motion } from "./motion";
 
 export type Pen = CanvasRenderingContext2D;
 
 export interface MapLink {
   id: string;
-  /** 两端连着哪张卡片、连到哪个任务。没有任务时连到卡片中间 */
+  /** 关联说明 */
+  text: string | null;
+  /** 两端连着哪张卡片、连到哪个任务。没有任务时停在卡片边缘 */
   ends: readonly [LinkEnd, LinkEnd];
 }
 export interface LinkEnd {
   cardId: string;
   taskId: string | null;
+  name: string;
 }
 
 export interface Picture {
@@ -22,7 +26,8 @@ export interface Picture {
   shapes: readonly Path2D[];
   glow: CanvasImageSource;
   motion: Motion;
-  links: readonly MapLink[];
+  lines: readonly LinkLine[];
+  linkMotion: ReadonlyMap<string, LinkMotion>;
   noted: ReadonlySet<string>;
   /** 每个任务的名称 */
   titles: ReadonlyMap<string, string>;

@@ -21,6 +21,17 @@
   cursor: grabbing;
 }
 
+/* 越往下越淡，到字幕那里看不见，字才不会和图叠在一起。 */
+.canvas {
+  mask-image: linear-gradient(to top, transparent 150px, var(--text-main) 200px);
+}
+
+@media (max-width: 720px) {
+  .canvas {
+    mask-image: linear-gradient(to top, transparent 150px, var(--text-main) 185px);
+  }
+}
+
 /* 跟着画面一起移动和缩放。鼠标由画布接管，这里只给键盘和读屏软件用。 */
 .layer {
   position: absolute;

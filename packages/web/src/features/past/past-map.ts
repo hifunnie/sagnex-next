@@ -1,4 +1,4 @@
-import { createPlacer, linkEnds, type Workspace } from "@sagnex/domain";
+import { createPlacer, linkEnds, titleOf, type Workspace } from "@sagnex/domain";
 import type { MapCard, MapLink } from "@/ui";
 
 /** 过去-1：有任务的卡片都在，包括已归档的。先后用现在的（过去-4）。 */
@@ -15,15 +15,16 @@ export function mapCards(ws: Workspace): MapCard[] {
   });
 }
 
-/** 不同卡片之间的软关联。连着任务流的，连到它的第一个任务。 */
+/** 过去-12：不同卡片之间的软关联。只有连着任务时才写 taskId，线才进到卡片里面。 */
 export function mapLinks(ws: Workspace): MapLink[] {
   const placeOf = createPlacer(ws);
   return ws.softLinks.flatMap((link) => {
     const [a, b] = linkEnds(link).map(({ type, id }) => {
-      const cardId = placeOf(type, id)?.card.id;
-      const first = type === "stream" ? ws.tasks.find((task) => task.streamId === id)?.id : id;
-      return cardId ? { cardId, taskId: type === "card" ? null : (first ?? null) } : null;
+      const place = placeOf(type, id);
+      if (!place) return null;
+      const name = type === "card" ? place.card.title : `${place.card.title} · ${titleOf(place)}`;
+      return { cardId: place.card.id, taskId: place.task?.id ?? null, name };
     });
-    return a && b && a.cardId !== b.cardId ? [{ id: link.id, ends: [a, b] as const }] : [];
+    return a && b && a.cardId !== b.cardId ? [{ id: link.id, text: link.description, ends: [a, b] as const }] : [];
   });
 }
