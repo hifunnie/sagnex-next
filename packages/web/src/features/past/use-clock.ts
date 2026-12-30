@@ -54,6 +54,14 @@ export function useClock(start: number, end: number, speed: number, pace: Pace):
     return () => cancelAnimationFrame(frame);
   }, [store, running, start, end, speed, pace]);
 
+  // 几百个任务都拿着这两个，所以始终是同一份。
+  const [holds] = useState(() => ({
+    pause: () => store.set({ ...store.get(), playing: false }),
+    hold: (id: string, on: boolean) => {
+      const { held } = store.get();
+      if (on || held === id) store.set({ ...store.get(), held: on ? id : null });
+    },
+  }));
   const jump = (at: number, keepPlaying: boolean) => store.set({ ...store.get(), at: at >= end ? null : at, playing: keepPlaying, jumps: store.get().jumps + 1 });
   return {
     start,
@@ -67,11 +75,7 @@ export function useClock(start: number, end: number, speed: number, pace: Pace):
       if (!state.playing && now() >= end) jump(start, true);
       else store.set({ ...state, playing: !state.playing });
     },
-    pause: () => store.set({ ...store.get(), playing: false }),
-    hold: (id, on) => {
-      const { held } = store.get();
-      if (on || held === id) store.set({ ...store.get(), held: on ? id : null });
-    },
+    ...holds,
     seek: (at) => jump(at, false),
   };
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { WorkStatus } from "@/design";
 import styles from "./Layout.module.css";
 import { Count, StatusMark } from "./Marks";
+import { useGradual } from "./use-gradual";
 
 /** 页面的内容区，所有页面左右留白一样。reading 用在详情，不排得太宽；beside 表示右边开着抽屉，要让出位置（抽屉-1）。 */
 export function Page({ reading, beside, children }: { reading?: boolean; beside?: boolean; children: ReactNode }) {
@@ -25,8 +26,14 @@ export function SectionHead({ title, status, count, children }: { title: string;
   );
 }
 
+/** 一批画几张卡片，够满一屏 */
+const BATCH = 24;
+
 /** 卡片网格：每张至少 390 宽，放得下就多排几列。 */
-export const CardGrid = ({ children }: { children: ReactNode }) => <div className={styles.grid}>{children}</div>;
+export function CardGrid({ children }: { children: readonly ReactNode[] }) {
+  const count = useGradual(children.length, BATCH);
+  return <div className={styles.grid}>{children.slice(0, count)}</div>;
+}
 
 /** 没有内容时的说明，下面可以放一两个按钮。 */
 export function Blank({ title, about, children }: { title: string; about: string; children?: ReactNode }) {

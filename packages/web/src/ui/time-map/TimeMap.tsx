@@ -1,6 +1,7 @@
-import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, type Ref, useState } from "react";
+import { createContext, type CSSProperties, memo, type PointerEvent, type ReactNode, use, useCallback, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, type Ref, useState } from "react";
 import type { Point } from "../pack";
 import { closePopovers, isPinned, type Openness, PEEK_MS, Popover } from "../Popover";
+import { useGradual } from "../use-gradual";
 import { useSize } from "../use-size";
 import { layoutTime, type MapCard } from "./layout";
 import { routeLinks } from "./link-lines";
@@ -22,15 +23,19 @@ export interface MapTask {
   title: string;
   /** 给读屏软件：当时的状态 */
   about: string;
-  /** 点开的小卡片，打开时才算 */
-  head: () => ReactNode;
-  content: () => ReactNode;
+}
+
+/** 点开的小卡片，打开时才算。 */
+export interface TaskLook {
+  head: (id: string) => ReactNode;
+  content: (id: string) => ReactNode;
 }
 
 export interface TimeMapProps extends Omit<StageView, "layout" | "titles" | "lines"> {
   cards: readonly MapCard[];
   tasks: readonly MapTask[];
   links: readonly MapLink[];
+  look: TaskLook;
   /** 一个任务的小卡片：先看看、固定住，或收起了 */
   onLook: (id: string, state: Openness) => void;
   /** 点了哪张卡片的空白处。null 是点在卡片外面 */
@@ -151,10 +156,51 @@ function useHands(stage: StageRef, { onOver, onPickCard, linger }: HandsOptions)
   };
 }
 
+/** 一批建几个任务按钮 */
+const SPOT_BATCH = 80;
+
+const Look = createContext<TaskLook | null>(null);
+/** 只在小卡片打开时才画，所以内容变了，只有打开的那个跟着变。 */
+const Inside = ({ id, part }: { id: string; part: keyof TaskLook }) => use(Look)?.[part](id);
+
+interface SpotProps extends MapTask, Point {
+  near: boolean;
+  onLook: TimeMapProps["onLook"];
+  onReveal: (id: string) => void;
+}
+
+/** 一个任务看不见的按钮和它的小卡片。任务很多，没变的不重画。 */
+const Spot = memo(function Spot({ id, title, about, x, y, near, onLook, onReveal }: SpotProps) {
+  return (
+    <span className={styles.spot} style={{ left: x, top: y }}>
+      <Popover
+        title={title}
+        head={<Inside id={id} part="head" />}
+        side="center"
+        hover
+        near={near}
+        onState={(state) => onLook(id, state)}
+        trigger={(props) => (
+          <button
+            {...props}
+            type="button"
+            id={buttonId(id)}
+            className={styles.target}
+            aria-label={`${title}，${about}`}
+            onFocus={(event) => event.currentTarget.matches(":focus-visible") && onReveal(id)}
+          />
+        )}
+      >
+        {() => <Inside id={id} part="content" />}
+      </Popover>
+    </span>
+  );
+});
+
 const buttonId = (taskId: string) => `past-${taskId}`;
 
 /** 过去-1 到 过去-3、过去-9：位置固定的进展图。画面在画布上，每个任务另外有一个看不见的按钮，用键盘和读屏软件也能点开。 */
-export function TimeMap({ cards, tasks, links, onLook, onPickCard, handle, ...view }: TimeMapProps) {
+export function TimeMap({ cards, tasks, links, look, onLook, onPickCard, handle, ...view }: TimeMapProps) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -183,6 +229,8 @@ export function TimeMap({ cards, tasks, links, onLook, onPickCard, handle, ...vi
   useEffect(() => void show());
   useImperativeHandle(handle, () => ({ fit: () => stage.current?.fit(), reveal: (id, panel) => stage.current?.reveal(id, panel) }), []);
 
+  const count = useGradual(tasks.length, SPOT_BATCH);
+  const reveal = useCallback((id: string) => stage.current?.reveal(id), []);
   const endLinger = useEffectEvent(() => linger(null));
   useEffect(() => {
     const el = root.current;
@@ -206,35 +254,12 @@ export function TimeMap({ cards, tasks, links, onLook, onPickCard, handle, ...vi
       <canvas ref={canvas} className={styles.canvas} aria-hidden="true" {...hands} />
       {pointed && <LinkLabel link={pointed} x={label.x} y={label.y} />}
       <div ref={layer} className={styles.layer} role="group" aria-label="当时的任务">
-        {tasks.map(({ id, title, about, head, content }) => {
-          const at = layout?.nodes.get(id);
-          return (
-            at && (
-              <span key={id} className={styles.spot} style={{ left: at.x, top: at.y }}>
-                <Popover
-                  title={title}
-                  head={head()}
-                  side="center"
-                  hover
-                  near={over === id}
-                  onState={(state) => onLook(id, state)}
-                  trigger={(props) => (
-                    <button
-                      {...props}
-                      type="button"
-                      id={buttonId(id)}
-                      className={styles.target}
-                      aria-label={`${title}，${about}`}
-                      onFocus={(event) => event.currentTarget.matches(":focus-visible") && stage.current?.reveal(id)}
-                    />
-                  )}
-                >
-                  {content}
-                </Popover>
-              </span>
-            )
-          );
-        })}
+        <Look value={look}>
+          {tasks.slice(0, count).map((task) => {
+            const at = layout?.nodes.get(task.id);
+            return at && <Spot key={task.id} {...task} x={at.x} y={at.y} near={over === task.id} onLook={onLook} onReveal={reveal} />;
+          })}
+        </Look>
       </div>
     </div>
   );

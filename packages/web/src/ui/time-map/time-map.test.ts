@@ -132,6 +132,7 @@ describe("过去：动画", () => {
     wires,
     mark: null,
     speed,
+    breathing: false,
   });
   const start = (from: MotionGoal) => {
     const motion = createMotion();

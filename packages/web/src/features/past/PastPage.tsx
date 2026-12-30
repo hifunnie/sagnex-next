@@ -7,16 +7,18 @@ import {
   type PastRange,
   pastScene,
   type PastScene,
+  type PastStatus,
   pastTimes,
   rangeStart,
+  type Task,
   tallyOf,
   type Workspace,
 } from "@sagnex/domain";
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { setPastView, usePastView } from "@/data/past-view";
 import { useToday } from "@/data/use-today";
 import { STATUS_TEXT } from "@/design";
-import { Blank, Button, closePopovers, IconButton, type MapCard, type Openness, Page, Picker, Player, Segments, Tally, TimeMap, type TimeMapHandle, TimeTrack } from "@/ui";
+import { Blank, Button, closePopovers, IconButton, type MapCard, type Openness, Page, Picker, Player, Segments, Tally, type TaskLook, TimeMap, type TimeMapHandle, TimeTrack } from "@/ui";
 import { apart, createPace } from "./pace";
 import { mapCards, mapLinks } from "./past-map";
 import { NewsRoll } from "./PastNews";
@@ -123,25 +125,29 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
   const taskIds = shown.flatMap((card) => card.lanes.flatMap((lane) => lane.ids));
   const near = useMemo(() => new Set(links.filter(({ ends }) => ends.some((end) => end.cardId === chosen)).flatMap(({ ends }) => ends.map((end) => end.cardId))), [links, chosen]);
   const cardOf = useMemo(() => new Map(cards.flatMap(({ id, lanes }) => lanes.flatMap((lane) => lane.ids.map((task) => [task, id] as const)))), [cards]);
-  const tasks = workspace.tasks.map((task) => {
-    const status = scene.status.get(task.id) ?? null;
-    return {
-      id: task.id,
-      title: task.title,
-      about: status ? STATUS_TEXT[status] : "那时还没有",
-      head: () => <PastTaskHead task={task} status={status} />,
-      content: () => <PastTask workspace={workspace} task={task} status={status} cardId={cardOf.get(task.id) ?? ""} at={at} />,
+  const { tasks, look } = useMemo(() => {
+    const statusOf = (id: string) => scene.status.get(id) ?? null;
+    const rowOf = new Map(workspace.tasks.map((task) => [task.id, task]));
+    const aboutOf = (status: PastStatus) => (status ? STATUS_TEXT[status] : "那时还没有");
+    const parts: TaskLook = {
+      head: (id) => <PastTaskHead task={rowOf.get(id) as Task} status={statusOf(id)} />,
+      content: (id) => <PastTask workspace={workspace} task={rowOf.get(id) as Task} status={statusOf(id)} cardId={cardOf.get(id) ?? ""} at={at} />,
     };
-  });
+    return { tasks: workspace.tasks.map(({ id, title }) => ({ id, title, about: aboutOf(statusOf(id)) })), look: parts };
+  }, [workspace, scene, cardOf, at]);
   const toggle = () => {
     closePopovers();
     clock.toggle();
   };
 
-  const onLook = (id: string, state: Openness) => {
-    if (state === "pinned") clock.pause();
-    clock.hold(id, state === "peek");
-  };
+  const { pause, hold } = clock;
+  const onLook = useCallback(
+    (id: string, state: Openness) => {
+      if (state === "pinned") pause();
+      hold(id, state === "peek");
+    },
+    [pause, hold],
+  );
   const showAll = () => {
     if (chosen) setPastView({ cardId: null });
     else map.current?.fit();
@@ -162,6 +168,7 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
         hints={hintsOf(cards, scene)}
         archived={scene.archived}
         links={links}
+        look={look}
         linked={scene.links}
         chosen={chosen}
         near={near}

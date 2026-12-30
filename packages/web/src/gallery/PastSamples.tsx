@@ -29,6 +29,7 @@ const NEWS: NewsLine[] = [
   { id: "four", day: "12-24", verb: "备注", status: null, title: "做幻灯片", text: "先做最简单的一版，配图以后再加" },
   { id: "five", day: "12-26", verb: "完成", status: "done", title: "写初稿", text: "主管看过了" },
 ];
+const LOOK = { head: (id: string) => NAMES[id as keyof typeof NAMES], content: () => <PopoverBody>截至当时的状态变化和备注</PopoverBody> };
 /** 示例里每一步从哪一刻开始 */
 const statusOf = (at: number) =>
   new Map<string, PastStatus>([
@@ -57,8 +58,9 @@ export function PastSamples() {
           cards={CARDS}
           tasks={Object.entries(NAMES).map(([id, title]) => {
             const now = status.get(id);
-            return { id, title, about: now ? STATUS_TEXT[now] : "那时还没有", head: () => title, content: () => <PopoverBody>截至当时的状态变化和备注</PopoverBody> };
+            return { id, title, about: now ? STATUS_TEXT[now] : "那时还没有" };
           })}
+          look={LOOK}
           status={status}
           hints={new Map([["past-card", "2/5"]])}
           archived={new Set()}

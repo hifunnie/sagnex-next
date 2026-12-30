@@ -41,6 +41,8 @@ export interface MotionGoal {
   mark: MapMark | null;
   /** 播放速度。快放时墨色也流得快一些 */
   speed: number;
+  /** 有正在做的，画面一直在动 */
+  breathing: boolean;
 }
 
 export interface Motion {

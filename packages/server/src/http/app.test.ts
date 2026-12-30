@@ -49,7 +49,11 @@ describe("读取和操作", () => {
       headers: { ...own, origin: "http://127.0.0.1:4320", "content-type": "application/json" },
       body: JSON.stringify(input),
     });
-  const load = async () => (await (await app.request("/api/workspace", { headers: own })).json()) as Loaded;
+  /** 每做一次操作，version 都会变大，比较内容时不看它。 */
+  const load = async () => {
+    const { workspace, settings } = (await (await app.request("/api/workspace", { headers: own })).json()) as Loaded;
+    return { workspace, settings };
+  };
   interface Loaded {
     workspace: ReturnType<typeof sampleWorkspace>;
     settings: { dueDays: number };

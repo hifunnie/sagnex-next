@@ -14,6 +14,14 @@ interface State {
 
 export const workspaceStore = createStore<State>({ data: null, connected: true });
 let latest = 0;
+/** 已经读到，或者正在读的，至少是第几版 */
+let expected = { version: 0, reading: Promise.resolve() };
+
+/** 至少要读到第 version 版。做完一次操作，回答和通知都会说到同一版，只读一遍。 */
+export function refreshTo(version: number): Promise<void> {
+  if (expected.version < version) expected = { version, reading: refresh() };
+  return expected.reading;
+}
 
 /** 重新读取全部数据。同时有几次读取时，只用最后一次的结果。 */
 export async function refresh(): Promise<void> {
@@ -24,6 +32,8 @@ export async function refresh(): Promise<void> {
     const data = (await res.json()) as Loaded;
     if (ticket === latest) workspaceStore.set({ data, connected: true });
   } catch {
+    // 没读到，下次再说到这一版时要重新读。
+    expected = { version: 0, reading: Promise.resolve() };
     if (ticket === latest) workspaceStore.set({ ...workspaceStore.get(), connected: false });
   }
 }
@@ -32,7 +42,7 @@ export async function refresh(): Promise<void> {
 export function connect(): () => void {
   const source = new EventSource("/api/changes");
   source.addEventListener("open", () => void refresh());
-  source.addEventListener("change", () => void refresh());
+  source.addEventListener("change", ({ data }: MessageEvent<string>) => void refreshTo(Number(data)));
   // 浏览器会自动重连，连上后会再次触发 open。
   source.addEventListener("error", () => workspaceStore.set({ ...workspaceStore.get(), connected: false }));
   return () => source.close();
@@ -62,8 +72,8 @@ export async function post<T extends object>(path: string, body: string): Promis
 
 /** 提交一个操作。返回撤销用的编号，没有变化时为 null。 */
 export async function runCommand({ name, input }: AnyCommand): Promise<string | null> {
-  const { undo } = await post<{ undo: string | null }>(`commands/${name}`, JSON.stringify(input));
-  await refresh();
+  const { undo, version } = await post<{ undo: string | null; version: number }>(`commands/${name}`, JSON.stringify(input));
+  await refreshTo(version);
   return undo;
 }
 

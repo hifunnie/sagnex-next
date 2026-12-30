@@ -4,7 +4,7 @@ import { type Camera, fitTo, glide, toScreen, zoomAt } from "./camera";
 import { drawPicture } from "./draw";
 import { type Attention, attentionOf, cardClear, goalOf, isLinkShown, lightOf, type StageView } from "./goal";
 import { boundsOf } from "./layout";
-import { createMotion, jumpTo, moveOn } from "./motion";
+import { createMotion, jumpTo, type MotionGoal, moveOn } from "./motion";
 import { isSeen, type LinkMotion, looksOf, moveLinks } from "./link-lines";
 import { type Focus, pickAt } from "./pick";
 import type { Pen } from "./picture";
@@ -44,6 +44,12 @@ function shapeOf(edge: readonly Point[]): Path2D {
   return path;
 }
 
+function lineThrough(points: readonly Point[]): Path2D {
+  const path = new Path2D();
+  for (const { x, y } of points) path.lineTo(x, y);
+  return path;
+}
+
 const inView = ({ x, y }: Point, { width, height }: Size) => x > EDGE && x < width - EDGE && y > EDGE && y < height - UNDER;
 
 /** 浮层在画布的哪里。它总是在下面，只看上边和左右。 */
@@ -53,6 +59,14 @@ function within(panel: Element, canvas: Element) {
 }
 
 const isUnder = ({ x, y }: Point, { left, right, top }: ReturnType<typeof within>) => x > left - COVER_EDGE && x < right + COVER_EDGE && y > top - COVER_EDGE;
+
+interface Plan {
+  zoom: number;
+  goal: MotionGoal;
+  links: ReadonlyMap<string, number>;
+  /** 每张卡片要多亮、多清楚 */
+  cards: { id: string; light: number; clear: number }[];
+}
 
 /** 画布和它的动画。页面只告诉它现在是什么样，怎么变过去由它自己管。 */
 export class Stage {
@@ -69,6 +83,7 @@ export class Stage {
   readonly #widths = new Map<string, number>();
   #view: StageView | null = null;
   #shapes: Path2D[] = [];
+  #wires: Path2D[] = [];
   #size: Size = { width: 0, height: 0 };
   #camera: Camera = { zoom: 1, x: 0, y: 0 };
   /** 正在移过去的地方 */
@@ -76,6 +91,8 @@ export class Stage {
   #hovered: string | null = null;
   /** 停了一会儿的东西，有关的线变清楚 */
   #focus: Focus | null = null;
+  /** 现在要变成什么样。页面、指着的东西和缩放都没变时一直用同一份，不用每一帧重算 */
+  #plan: Plan | null = null;
   #last = performance.now();
   #stale = true;
   #waiting = 0;
@@ -95,8 +112,12 @@ export class Stage {
     const before = this.#view;
     const moved = before?.layout !== next.layout;
     this.#view = next;
+    this.#plan = null;
     this.#stale = true;
-    if (moved) this.#shapes = next.layout.plots.map((plot) => shapeOf(plot.edge));
+    if (moved) {
+      this.#shapes = next.layout.plots.map((plot) => shapeOf(plot.edge));
+      this.#wires = next.layout.wires.map((wire) => lineThrough(wire.points));
+    }
     if (moved) this.#fit(false);
     else if (before?.chosen !== next.chosen) this.#fit(true);
     // 名称放不放得下要看缩放，所以先摆好画面。
@@ -156,6 +177,7 @@ export class Stage {
   /** 过去-13、过去-14：鼠标停在什么上面，和它有关的线、它在的卡片变清楚。 */
   look(at: Focus | null): void {
     this.#focus = at;
+    this.#plan = null;
     this.#stale = true;
   }
 
@@ -179,25 +201,33 @@ export class Stage {
     return attentionOf(view, focus?.type === "card" ? focus.id : null);
   }
 
-  #settle(view: StageView): void {
+  #planFor(view: StageView): Plan {
+    const { zoom } = this.#camera;
+    if (this.#plan?.zoom === zoom) return this.#plan;
     const attention = this.#attention(view);
-    jumpTo(this.#motion, goalOf(view, attention, this.#camera.zoom));
-    this.#moveLinks(view, attention, null);
-    this.#moveCards(view, attention, null);
+    const now = view.lines.filter(({ link }) => view.linked.has(link.id));
+    this.#plan = {
+      zoom,
+      goal: goalOf(view, attention, zoom),
+      links: looksOf(now, this.#focus, (link) => isLinkShown(attention, link)),
+      cards: view.layout.plots.map((plot) => ({ id: plot.id, light: lightOf(view, attention, plot), clear: cardClear(view, attention, plot.id) })),
+    };
+    return this.#plan;
   }
 
-  #moveLinks({ lines, linked, speed }: StageView, attention: Attention, seconds: number | null): boolean {
-    const now = lines.filter(({ link }) => linked.has(link.id));
-    return moveLinks(this.#links, looksOf(now, this.#focus, (link) => isLinkShown(attention, link)), seconds && seconds * Math.max(1, speed));
+  #settle(view: StageView): void {
+    const { goal, links, cards } = this.#planFor(view);
+    jumpTo(this.#motion, goal);
+    moveLinks(this.#links, links, null);
+    this.#moveCards(cards, null);
   }
 
   /** 卡片慢慢变亮变淡。seconds 为 null 时直接到位。 */
-  #moveCards(view: StageView, attention: Attention, seconds: number | null): boolean {
+  #moveCards(cards: Plan["cards"], seconds: number | null): boolean {
     const part = seconds === null ? 1 : 1 - Math.exp(-seconds * LIGHT_SPEED);
     let moving = false;
-    for (const plot of view.layout.plots) {
-      const { id } = plot;
-      for (const [now, goal] of [[this.#lit, lightOf(view, attention, plot)], [this.#clear, cardClear(view, attention, id)]] as const) {
+    for (const { id, light, clear } of cards) {
+      for (const [now, goal] of [[this.#lit, light], [this.#clear, clear]] as const) {
         const from = now.get(id) ?? 0;
         if (Math.abs(goal - from) < STILL) continue;
         now.set(id, from + (goal - from) * part);
@@ -209,16 +239,16 @@ export class Stage {
 
   /** 往目标走一点，返回还有没有东西在动。 */
   #advance(view: StageView, seconds: number): boolean {
-    const attention = this.#attention(view);
-    let moving = moveOn(this.#motion, goalOf(view, attention, this.#camera.zoom), seconds);
-    if (this.#moveLinks(view, attention, seconds)) moving = true;
-    if (this.#moveCards(view, attention, seconds)) moving = true;
+    const { goal, links, cards } = this.#planFor(view);
+    let moving = moveOn(this.#motion, goal, seconds);
+    if (moveLinks(this.#links, links, seconds * Math.max(1, view.speed))) moving = true;
+    if (this.#moveCards(cards, seconds)) moving = true;
     if (this.#heading) {
       this.#aim(glide(this.#camera, this.#heading, seconds));
       if (this.#camera === this.#heading) this.#heading = null;
     }
     // 正在做的一直在呼吸。
-    return moving || [...view.status.values()].includes("in_progress");
+    return moving || goal.breathing;
   }
 
   readonly #frame = (at: number): void => {
@@ -245,6 +275,7 @@ export class Stage {
       lines,
       linkMotion: this.#links,
       shapes: this.#shapes,
+      wires: this.#wires,
       glow: this.#glow,
       motion: this.#motion,
       lit: this.#lit,

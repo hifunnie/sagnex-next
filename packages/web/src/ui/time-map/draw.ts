@@ -85,12 +85,12 @@ function drawInk(pen: Pen, picture: Picture, points: readonly Point[], index: nu
   pen.globalAlpha = shown * (live ? 0.95 : 0.6);
   pen.strokeStyle = paint[live ? "doing-mark" : "past-trail"];
   pen.lineWidth = (live ? 2.4 : 1.8) / camera.zoom;
-  drawPart(pen, points, 0, 1);
+  pen.stroke(picture.wires[index] as Path2D);
   if (live && time !== null) drawSpark(pen, picture, points, time + index * 1.7, shown);
 }
 
 function drawWires(pen: Pen, picture: Picture) {
-  const { layout, motion, camera, paint } = picture;
+  const { layout, wires, motion, camera, paint } = picture;
   layout.wires.forEach(({ from, to, points }, index) => {
     const [a, b] = [motion.nodes.get(from), motion.nodes.get(to)];
     if (!a || !b) return;
@@ -99,7 +99,7 @@ function drawWires(pen: Pen, picture: Picture) {
     pen.globalAlpha = shown * 0.7;
     pen.strokeStyle = paint["past-wire"];
     pen.lineWidth = 1.3 / camera.zoom;
-    drawPart(pen, points, 0, 1);
+    pen.stroke(wires[index] as Path2D);
     drawInk(pen, picture, points, index, b.status === "in_progress", shown);
   });
 }

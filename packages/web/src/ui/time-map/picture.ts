@@ -24,6 +24,8 @@ export interface Picture {
   layout: TimeLayout;
   /** 每张卡片的底，提前连好，不用每一帧重新算 */
   shapes: readonly Path2D[];
+  /** 每条先后的整条线，次序和 layout.wires 相同，也是提前连好 */
+  wires: readonly Path2D[];
   glow: CanvasImageSource;
   motion: Motion;
   lines: readonly LinkLine[];

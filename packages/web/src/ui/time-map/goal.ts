@@ -83,7 +83,7 @@ export function goalOf(view: StageView, { isActive, isFull, isResting }: Attenti
     return isActive(id) || isFull(cardId) ? clear : QUIET_TASK * clear;
   };
   const isDoing = (id: string) => status.get(id) === "in_progress" && !isResting(layout.nodes.get(id)?.cardId ?? "");
-  return { status, shownOf, named: namedTasks(layout.nodes, isDoing, mark?.id ?? null, zoom), wires: layout.wires, mark, speed };
+  return { status, shownOf, named: namedTasks(layout.nodes, isDoing, mark?.id ?? null, zoom), wires: layout.wires, mark, speed, breathing: [...status.values()].includes("in_progress") };
 }
 
 /** 卡片有多亮：有正在做的最亮，只有暂停的亮一半，已归档的不亮。 */
