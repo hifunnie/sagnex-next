@@ -2,6 +2,7 @@ import { BasicSamples } from "./BasicSamples";
 import { CardSamples } from "./CardSamples";
 import { ControlSamples } from "./ControlSamples";
 import { DetailSamples } from "./DetailSamples";
+import { FindSamples } from "./FindSamples";
 import { FloatingSamples } from "./FloatingSamples";
 import styles from "./Gallery.module.css";
 
@@ -15,6 +16,7 @@ export default function Gallery() {
       </header>
       <CardSamples />
       <DetailSamples />
+      <FindSamples />
       <FloatingSamples />
       <ControlSamples />
       <BasicSamples />

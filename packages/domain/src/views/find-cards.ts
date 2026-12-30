@@ -39,10 +39,3 @@ export function findCards(ws: Workspace, filter: Filter, options: FindOptions): 
     ].every(Boolean);
   });
 }
-
-/** 最早截止的在前，没有日期的在最后（算-6）。 */
-export function sortByDue(ws: Workspace, cards: readonly Card[]): Card[] {
-  const dueOf = earliestDue(ws);
-  const LAST = "9999-12-31";
-  return cards.toSorted((a, b) => (dueOf.get(a.id) ?? LAST).localeCompare(dueOf.get(b.id) ?? LAST));
-}

@@ -2,8 +2,10 @@ import { lazy, Suspense, useEffect } from "react";
 import { useRoute } from "@/data/route";
 import { connect, type Loaded, useWorkspaceState } from "@/data/workspace";
 import { setCalm } from "@/design";
+import { AllPage } from "@/features/all/AllPage";
 import { CardPage } from "@/features/card/CardPage";
 import { FocusPage } from "@/features/focus/FocusPage";
+import { SearchBox } from "@/features/search/SearchBox";
 import { Blank, Overlays, Page } from "@/ui";
 import { LaterPage } from "./Later";
 import { MainBar } from "./MainBar";
@@ -23,7 +25,9 @@ function Current({ data }: { data: Loaded | null }) {
           <Blank title="正在读取" about="马上就好" />
         </Page>
       )}
-      {data && (route.page === "focus" ? <FocusPage {...data} /> : <LaterPage page={route.page} />)}
+      {data && route.page === "focus" && <FocusPage {...data} />}
+      {data && route.page === "all" && <AllPage {...data} />}
+      {route.page === "past" && <LaterPage page={route.page} />}
     </>
   );
 }
@@ -35,7 +39,12 @@ function Program() {
   useUndoKey();
   const motion = data?.settings.motion;
   useEffect(() => setCalm(motion === "reduce"), [motion]);
-  return <Current data={data} />;
+  return (
+    <>
+      <Current data={data} />
+      <SearchBox workspace={data?.workspace ?? null} />
+    </>
+  );
 }
 
 /** 程序的最外层。样式总览只有示例，不读取数据。 */

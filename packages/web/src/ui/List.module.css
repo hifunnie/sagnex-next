@@ -81,6 +81,11 @@
   outline-offset: -2px;
 }
 
+/* 搜索时按回车会打开第一项，先标出来。 */
+.search:focus-within + .rows[data-ready] > .group:first-child > .row:first-of-type:not([aria-disabled="true"]) {
+  background: var(--bg-hover);
+}
+
 .row:hover > svg {
   color: var(--accent);
 }

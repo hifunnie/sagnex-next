@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { place } from "./place";
+import { place, placeClear } from "./place";
 
 const view = { width: 1000, height: 800 };
 const panel = { width: 300, height: 200 };
@@ -31,5 +31,19 @@ describe("件-11 浮层位置", () => {
         }
       }
     }
+  });
+});
+
+describe("关系图-3 停留时的卡片不挡住有关的卡片", () => {
+  const box = (left: number, top: number) => ({ left, top, width: 200, height: 74 });
+  it("默认在右边；右边有相关的卡片时换一边", () => {
+    const from = box(400, 300);
+    expect(placeClear(from, panel, view, [])).toEqual({ left: 606, top: 300 });
+    expect(placeClear(from, panel, view, [box(700, 300)])).toEqual({ left: 94, top: 300 });
+    expect(placeClear(from, panel, view, [box(700, 300), box(100, 300)])).toEqual({ left: 400, top: 380 });
+  });
+
+  it("靠近窗口边时仍在窗口里，也不盖住自己", () => {
+    expect(placeClear(box(780, 700), panel, view, [])).toEqual({ left: 474, top: 592 });
   });
 });

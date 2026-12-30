@@ -31,6 +31,9 @@ interface OpenLayer {
 /** 正在打开的浮层。只有写在另一个浮层里面的，才会叠着打开。 */
 const layers: OpenLayer[] = [];
 
+/** 打开弹窗时，外面的浮层都收起来。 */
+export const closePopovers = () => [...layers].forEach((layer) => layer.close());
+
 /** 件-12：同一时间只开一个浮层。 */
 function useOnlyOne(open: boolean, root: RefObject<HTMLElement | null>, close: () => void) {
   useEffect(() => {

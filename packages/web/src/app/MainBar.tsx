@@ -1,6 +1,7 @@
 import type { Workspace } from "@sagnex/domain";
 import { useState } from "react";
 import { type MainPage, openPage } from "@/data/route";
+import { openSearch } from "@/features/search/SearchBox";
 import { CreateCardDialog } from "@/features/shared/CreateCardDialog";
 import { BarSpace, Brand, Button, IconButton, Nav, SearchButton, showToast, TopBar } from "@/ui";
 
@@ -18,7 +19,7 @@ export function MainBar({ page, workspace }: { page: MainPage; workspace: Worksp
       <Brand />
       <Nav value={page} options={PAGES} onChange={(value) => openPage({ page: value })} />
       <BarSpace />
-      <SearchButton onClick={() => showToast("搜索在第 5 阶段做")} />
+      <SearchButton onClick={openSearch} />
       <IconButton icon="settings" label="设置" onClick={() => showToast("设置在第 7 阶段做")} />
       <Button kind="primary" icon="plus" collapse disabled={!workspace} onClick={() => setCreating(true)}>
         新建

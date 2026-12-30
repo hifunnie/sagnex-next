@@ -82,7 +82,7 @@ test("样-6 页面上的文字都不小于 12", async ({ page }) => {
 });
 
 test("样-7 总览页列出全部公用零件", async ({ page }) => {
-  for (const name of ["卡片", "任务和任务流", "详情和抽屉", "列表、弹窗和提示", "按钮", "选择", "输入", "颜色", "字号", "四种状态", "截止、优先级和标签", "图标"]) {
+  for (const name of ["卡片", "任务和任务流", "详情和抽屉", "查找和关系图", "列表、弹窗和提示", "按钮", "选择", "输入", "颜色", "字号", "四种状态", "截止、优先级和标签", "图标"]) {
     await expect(section(page, name)).toBeVisible();
   }
 });
@@ -270,4 +270,11 @@ test("打开页面没有报错", async ({ page }) => {
   await page.reload();
   await expect(section(page, "图标")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("关系图-2 线的粗细分三档：1 个、2–3 个、4 个以上", async ({ page }) => {
+  const lines = section(page, "查找和关系图").locator("svg[data-weight]");
+  await expect(lines).toHaveCount(4);
+  const widths = await lines.evaluateAll((all) => all.map((el) => getComputedStyle(el).strokeWidth));
+  expect(widths).toEqual(["1.6px", "3px", "5px", "1.6px"]);
 });

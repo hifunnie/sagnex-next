@@ -16,6 +16,11 @@
   color: var(--text-main);
 }
 
+.dialog[data-high] {
+  width: min(600px, calc(100vw - 28px));
+  margin-top: var(--space-12);
+}
+
 .dialog[open] {
   display: flex;
   animation: appear var(--speed-floating) var(--ease);

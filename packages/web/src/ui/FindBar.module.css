@@ -1,0 +1,93 @@
+/* 这一行里的控件比别处高一些。 */
+.bar {
+  --height-control: 42px;
+  --height-small: 38px;
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-bottom: var(--space-7);
+}
+
+.count {
+  margin-bottom: var(--space-6);
+  color: var(--text-soft);
+  font-size: var(--size-small);
+}
+
+.box {
+  --height-control: 34px;
+  --height-small: 28px;
+
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  min-height: 42px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-6);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-faint);
+  transition: border-color var(--speed-hover), box-shadow var(--speed-hover);
+}
+
+.box:has(> input:focus) {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-field);
+}
+
+.box > input {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text-main);
+}
+
+.box > input::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 28px;
+  padding: 0 var(--space-1) 0 var(--space-5);
+  border-radius: var(--radius-small);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: var(--size-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.chip button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-small);
+}
+
+.chip button:hover {
+  background: var(--accent-line);
+}
+
+@media (max-width: 1100px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+
+  .box {
+    flex-basis: 100%;
+    order: -1;
+  }
+}

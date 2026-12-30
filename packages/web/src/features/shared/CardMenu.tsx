@@ -32,8 +32,15 @@ function pauseItems(workspace: Workspace, id: string, onPause: () => void): List
   ];
 }
 
-/** 一张卡片能做的事（全部-11），详情和“全部”用同一份。 */
-export function CardMenu({ workspace, card, onRemoved }: CardMenuProps) {
+/** 一张卡片能做的事（全部-11），详情和“全部”用同一份。已归档的只能恢复（归档-4）。 */
+export function CardMenu(props: CardMenuProps) {
+  const { id, archivedAt } = props.card;
+  if (archivedAt === null) return <OpenCardMenu {...props} />;
+  const restore = () => void perform({ name: "set-archived", input: { type: "card", id, archived: false } }, "卡片已恢复");
+  return <Menu label="更多操作" title="卡片操作" groups={[{ items: [{ id: "restore", text: "恢复这张卡片", icon: "undo", onChoose: restore }] }]} />;
+}
+
+function OpenCardMenu({ workspace, card, onRemoved }: CardMenuProps) {
   const [dialog, setDialog] = useState<"task" | "tag" | "pause" | "remove" | null>(null);
   const { id, title } = card;
   const close = () => setDialog(null);

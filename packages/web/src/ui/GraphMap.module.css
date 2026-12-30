@@ -1,0 +1,152 @@
+.frame {
+  overflow: hidden;
+  margin-bottom: var(--space-10);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.scroll {
+  height: calc(100dvh - 270px);
+  min-height: 420px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: radial-gradient(circle at 1px 1px, var(--line-soft) 1px, transparent 1.4px) 0 0 / 22px 22px var(--bg-subtle);
+  scrollbar-color: var(--line-mid) transparent;
+  scrollbar-width: thin;
+}
+
+.stage {
+  position: relative;
+}
+
+.edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+  stroke: var(--line-strong);
+  transition: opacity var(--speed-hover), stroke var(--speed-hover);
+}
+
+.edge[data-weight="1"] {
+  stroke-width: 1.6;
+}
+
+.edge[data-weight="2"] {
+  stroke-width: 3;
+}
+
+.edge[data-weight="3"] {
+  stroke-width: 5;
+}
+
+.edge[data-look="on"] {
+  stroke: var(--accent);
+}
+
+.edge[data-look="dim"] {
+  opacity: 0.16;
+}
+
+/* 线很细，给它一圈看不见的范围，容易点中。 */
+.edge .reach {
+  cursor: pointer;
+  pointer-events: stroke;
+  stroke: transparent;
+  stroke-width: 20;
+}
+
+.middle {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-round);
+  transform: translate(-50%, -50%);
+}
+
+.node {
+  position: absolute;
+  width: 200px;
+  height: 74px;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity var(--speed-hover);
+  user-select: none;
+}
+
+.node:active {
+  cursor: grabbing;
+}
+
+.node[data-look="dim"] {
+  opacity: 0.32;
+}
+
+.node > article {
+  height: 100%;
+}
+
+.node button {
+  cursor: inherit;
+}
+
+.preview {
+  position: fixed;
+  inset: var(--at-top) auto auto var(--at-left);
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--bg-floating);
+  box-shadow: var(--shadow-floating);
+  color: var(--text-main);
+  animation: appear var(--speed-floating) var(--ease);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-soft);
+  font-size: var(--size-tiny);
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.legend i {
+  width: 22px;
+  height: 1.6px;
+  border-radius: var(--radius-round);
+  background: var(--line-strong);
+}
+
+.legend i[data-weight="2"] {
+  height: 3px;
+}
+
+.legend i[data-weight="3"] {
+  height: 5px;
+}
+
+.legend button {
+  margin-left: auto;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+}

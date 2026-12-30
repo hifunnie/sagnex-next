@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Priority, TaskStatus } from "../model/task.ts";
 import type { Workspace } from "../model/workspace.ts";
 import { sampleWorkspace } from "../testing.ts";
-import { sortByDue } from "../views/find-cards.ts";
+import { NO_FILTER } from "../model/filter.ts";
+import { buildOverview } from "../views/overview.ts";
 import { activityByCard, lastActiveAt } from "./activity.ts";
 import { dueTasks, earliestDue } from "./due-tasks.ts";
 import { summarize, summarizeWorkspace } from "./summary.ts";
@@ -59,9 +60,8 @@ describe("算出来的内容", () => {
   it("算-6 查找卡片时看没做完的任务里最早的日期，没有日期的排最后", () => {
     const ws = withDue({ t1: "2026-12-01", t2: "2027-01-08", t3: "2027-01-03" });
     expect(earliestDue(ws)).toEqual(new Map([["c1", "2027-01-03"]]));
-    const [c1] = ws.cards;
-    const cards = [{ ...c1!, id: "没有日期" }, c1!];
-    expect(sortByDue(ws, cards).map(({ id }) => id)).toEqual(["c1", "没有日期"]);
+    ws.cards.unshift({ ...ws.cards[0]!, id: "没有日期" });
+    expect(buildOverview(ws, NO_FILTER, "due", { today: TODAY, dueDays: 14 }).map(({ card }) => card.id)).toEqual(["c1", "没有日期"]);
     ws.streams[0]!.archivedAt = ARCHIVED;
     expect(earliestDue(ws).size).toBe(0);
   });

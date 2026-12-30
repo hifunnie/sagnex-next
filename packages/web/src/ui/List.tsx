@@ -37,6 +37,8 @@ export interface ListProps {
   groups: readonly ListGroup[] | (() => readonly ListGroup[]);
   /** 件-5：写了就在上方显示搜索框，内容是框里的提示 */
   search?: string;
+  /** 列表要跟着输入的文字重新查时才写，写了就不用 groups 里的 */
+  find?: (query: string) => readonly ListGroup[];
   /** 件-6：可以连着选几项 */
   multiple?: boolean;
   /** 一项都没有时写什么 */
@@ -102,12 +104,11 @@ function Row({ item, multiple, onDone, onNext }: RowActions & { item: ListItem; 
 const USABLE = 'button:not([aria-disabled="true"])';
 
 /** 件-4：全站点开的列表都是这一种。 */
-export function List({ groups, search, multiple = false, empty = "没有找到", onDone, onNext }: ListProps & RowActions) {
+export function List({ groups, find, search, multiple = false, empty = "没有找到", onDone, onNext }: ListProps & RowActions) {
   const [text, setText] = useState("");
   const query = text.trim().toLowerCase();
-  const shown = groupsOf({ groups })
-    .map((group) => ({ ...group, items: query ? group.items.filter((item) => matches(item, query)) : group.items }))
-    .filter((group) => group.items.length > 0);
+  const filtered = () => groupsOf({ groups }).map((group) => ({ ...group, items: query ? group.items.filter((item) => matches(item, query)) : group.items }));
+  const shown = (find ? find(text.trim()) : filtered()).filter((group) => group.items.length > 0);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const typing = event.target instanceof HTMLInputElement;
@@ -125,7 +126,7 @@ export function List({ groups, search, multiple = false, empty = "没有找到",
           <input value={text} onChange={(event) => setText(event.target.value)} placeholder={search} aria-label={search} />
         </div>
       )}
-      <div role="menu" className={styles.rows}>
+      <div role="menu" className={styles.rows} data-ready={query !== "" || undefined}>
         {shown.map((group, index) => (
           <div key={group.title ?? index} role="group" aria-label={group.title} className={styles.group}>
             {group.title && <div className={styles.groupTitle}>{group.title}</div>}
