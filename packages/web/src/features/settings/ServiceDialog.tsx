@@ -80,7 +80,7 @@ export function ServiceDialog({ kind, service, hasPassword, onClose }: ServiceDi
     }
   };
   return (
-    <FormDialog title={service ? `修改“${service.name}”` : `添加${kind.name}`} action="测试并启用" ready={ready} onSubmit={submit} onClose={onClose}>
+    <FormDialog title={service ? `修改“${service.name}”` : `添加“${kind.name}”`} action="测试并启用" ready={ready} onSubmit={submit} onClose={onClose}>
       <TextField label="名称" value={name} onChange={setName} maxLength={40} />
       {kind.fields.map((field) => (
         <FieldInput

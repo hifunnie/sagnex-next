@@ -36,9 +36,11 @@ export const ItemRow = ({ label, children }: { label: string; children: ReactNod
 /** 一行末尾的小字，例如数量。 */
 export const RowNote = ({ children }: { children: ReactNode }) => <span className={styles.note}>{children}</span>;
 
-/** 弹窗里写明哪里没成功，改好之前一直在。 */
+const showWhole = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
+
+/** 弹窗里写明哪里没成功，改好之前一直在。出现时滚到看得见的地方。 */
 export const ProblemNote = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className={styles.problem}>
+  <p ref={showWhole} role="alert" className={styles.problem}>
     {children}
   </p>
 );

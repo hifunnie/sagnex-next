@@ -18,7 +18,7 @@ const test = base.extend<{ disk: string }>({
 
 const box = (page: Page) => page.getByRole("dialog", { name: "设置" });
 const row = (page: Page, name: string) => box(page).getByRole("group", { name, exact: true });
-const form = (page: Page) => page.getByRole("dialog", { name: /添加文件夹|修改/ });
+const form = (page: Page) => page.getByRole("dialog", { name: /添加“文件夹”|修改/ });
 
 async function openTab(page: Page) {
   await page.getByRole("button", { name: /^设置/ }).click();
@@ -53,6 +53,7 @@ test("设置-5 填好、测试通过后启用，马上备份；没通过时说�
   await form(page).getByLabel("再填一遍").fill(PASSWORD);
   await submit.click();
   await expect(form(page).getByRole("alert")).toContainText("找不到这个文件夹");
+  await expect(form(page).getByRole("alert")).toBeInViewport({ ratio: 1 });
   await expect(form(page).getByLabel("文件夹位置")).toHaveValue(path.join(disk, "没有这个"));
   await form(page).getByLabel("文件夹位置").fill(disk);
   await submit.click();

@@ -15,7 +15,8 @@
 启动它的终端要一直开着。找不到 `npm` 时，先运行 `. ~/.nvm/nvm.sh`。
 
 - **数据**在 `data` 文件夹。每天自动备份一次，放在 `data/backups`，留最近 30 份。
-- **换回以前的内容**：设置 → 备份 → 从备份恢复，选 `data/backups` 里以 `.json` 结尾的文件。
+- **再存一份到别处**：设置 → 备份 → 备份服务 → 添加，可以存到 U 盘、坚果云、NAS 或云存储，见 [备份服务](docs/07-备份服务.md)。
+- **换回以前的内容**：设置 → 备份 → 从备份恢复，选一份就行。
 - **让 agent 帮忙看和改计划**：见 [MCP 和 skill](docs/05-MCP和skill.md)。
 
 ### 更新和退回
@@ -40,5 +41,6 @@
 - 改外观只改 `packages/web/src/design`，公用零件在 `packages/web/src/ui`。
 - 测试名称要带规则编号，`tools/check-rules.ts` 会核对有没有漏。
 - 加一种操作：在 `packages/domain/src/commands` 写明要提交的内容，在 `packages/server/src/commands` 加一个文件并登记到 `index.ts`。要给 agent 用，再加到 `packages/domain/src/agent/tools.ts` 和 `packages/server/src/agent/writes.ts`。
+- 加一种备份服务：在 `packages/server/src/backup/services` 写一个文件，登记到 `index.ts`，再加进 `contract.test.ts`。
 - 改数据库结构：只在 `storage/migrations.ts` 末尾加一步，不改旧的。
 - 发新版：改全部 `package.json` 里的版本号，写更新记录，检查通过后打标签。

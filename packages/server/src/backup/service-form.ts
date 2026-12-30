@@ -12,9 +12,9 @@ function keptSecrets(fields: readonly ServiceField[], values: SaveService["value
 export function filledIn(fields: readonly ServiceField[], input: SaveService, before: SavedService | undefined): SavedService["values"] {
   const kept = keptSecrets(fields, input.values, before);
   const entries = fields.map((field) => {
-    const typed = input.values[field.id] ?? "";
-    if (field.kind !== "secret") return [field, typed.trim()] as const;
-    return [field, typed || (kept[field.id] ?? "")] as const;
+    // 密码也去掉两头的空格：复制密钥时常常会带上。
+    const typed = (input.values[field.id] ?? "").trim();
+    return [field, field.kind === "secret" ? typed || (kept[field.id] ?? "") : typed] as const;
   });
   const missing = entries.filter(([field, value]) => field.required && !value).map(([field]) => field);
   if (missing.length > 0) {

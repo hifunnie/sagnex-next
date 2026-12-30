@@ -1,10 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { temporaryFolder } from "../../testing.ts";
+import { S3_KEYS, startS3, startWebdav } from "./fakes.ts";
 import { SERVICE_KINDS } from "./index.ts";
+import { s3Service } from "./s3.ts";
 import type { Place } from "./service.ts";
+import { webdavService } from "./webdav.ts";
 
 /** 一处可以真的存取的地方，和直接看里面有什么的办法。 */
 interface Sample {
@@ -19,6 +22,19 @@ const SAMPLES: Record<string, () => Sample | Promise<Sample>> = {
     mkdirSync(path.join(target, "下一层"));
     const kind = SERVICE_KINDS.find(({ id }) => id === "folder")!;
     return { place: kind.open({ folder: target }, own), drop: (name, content) => writeFileSync(path.join(target, name), content) };
+  },
+  webdav: async () => {
+    const server = await startWebdav();
+    onTestFinished(server.close);
+    const values = { url: `${server.url}/dav`, user: "me", password: "应用密码", folder: "我的 备份/Sagnex" };
+    const prefix = `/dav/${encodeURIComponent("我的 备份")}/Sagnex/`;
+    return { place: webdavService.open(values, ""), drop: (name, content) => void server.files.set(prefix + encodeURIComponent(name), Buffer.from(content)) };
+  },
+  s3: async () => {
+    const server = await startS3();
+    onTestFinished(server.close);
+    const values = { url: server.url, bucket: "my-bucket", folder: "我的 (备份)/Sagnex", hosted: "", ...S3_KEYS };
+    return { place: s3Service.open(values, ""), drop: (name, content) => void server.files.set(`我的 (备份)/Sagnex/${name}`, Buffer.from(content)) };
   },
 };
 
@@ -45,6 +61,8 @@ describe.each(Object.entries(SAMPLES))("备份-5：%s", (_, make) => {
     await place.put("sagnex-a.enc", Buffer.from("新的"), signal);
     expect((await place.get("sagnex-a.enc", signal)).toString()).toBe("新的");
     expect(await names(place)).toHaveLength(2);
+    for (const name of ["sagnex-c", "sagnex-d", "sagnex-e"]) await place.put(name, Buffer.from("1"), signal);
+    expect(await names(place)).toHaveLength(5);
   });
 
   it("只删指定的，删没有的也算成功，别人的文件不动", async () => {
