@@ -7,7 +7,7 @@ const MB = 1_000_000;
 const TODAY = day(100, 12);
 /** 名称就是“第几天-几点”，从新到旧。 */
 const backup = (n: number, hour = 9, change: Partial<StoredBackup> = {}): StoredBackup => ({
-  name: `${n}-${hour}`, savedAt: day(n, hour).toISOString(), own: true, encrypted: true, bytes: MB, pinned: false, ...change,
+  name: `${n}-${hour}`, savedAt: day(n, hour).toISOString(), own: true, encrypted: true, bytes: MB, pinned: false, reason: null, ...change,
 });
 const removed = (backups: StoredBackup[], change: Partial<BackupRules> = {}) => outdated(backups, { ...DEFAULT_BACKUP_RULES, keepAtLeast: 3, ...change }, TODAY);
 
@@ -32,9 +32,10 @@ it("备份-36：至少留几份最优先，空间不够时从最旧的开始删"
   expect(removed(huge, { maxMb: 10 })).toEqual([]);
 });
 
-it("备份-40：“一直保留”的不清理，但算进占用的空间；别的电脑存的不管", () => {
+it("备份-40、备份-44：“一直保留”的不清理，但算进占用的空间；别的电脑存的、恢复前和更新前存的不管", () => {
   const recent = [100, 99, 98].map((n) => backup(n));
   expect(removed([...recent, backup(5, 9, { pinned: true }), backup(4, 9, { own: false }), backup(3)])).toEqual(["3-9"]);
+  expect(removed([...recent, backup(5, 9, { reason: "restore" }), backup(4, 9, { reason: "update" })])).toEqual([]);
   const pinned = backup(90, 9, { pinned: true, bytes: 9 * MB });
   expect(removed([...recent, backup(97), pinned], { maxMb: 10 })).toEqual(["97-9"]);
 });

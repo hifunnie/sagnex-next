@@ -32,11 +32,11 @@ export interface BackupPickerProps {
   onClose: () => void;
 }
 
-/** 设置-6、备份-30：选本机的自动备份、一个启用的服务，或自己选一个文件。 */
+/** 设置-6、备份-30：选这台电脑、一个启用的服务，或自己选一个文件。 */
 export function BackupPicker({ busy, onFile, onPick, onClose }: BackupPickerProps) {
   const [from, setFrom] = useState(LOCAL_BACKUPS);
   const services = useServices()?.services.filter(({ enabled }) => enabled) ?? [];
-  const sources = [{ value: LOCAL_BACKUPS, text: "本机的自动备份" }, ...services.map(({ id, name }) => ({ value: id, text: name }))];
+  const sources = services.map(({ id, name }) => ({ value: id, text: name }));
   return (
     <Dialog
       title="选一份备份"

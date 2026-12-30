@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { type AddService, type BackupServices, type EditService, localDay, REMIND_DAYS, type ServiceRules } from "@sagnex/domain";
-import type { SavedFile } from "../storage/database.ts";
-import { backupName, backupsIn, putChecked, stockOf, tidy, tryOut } from "./deliver.ts";
+import { type AddService, type BackupServices, type EditService, LOCAL_BACKUPS, localDay, Refusal, REMIND_DAYS, type ServiceRules } from "@sagnex/domain";
+import { backupsIn, putChecked, stockOf, tidy, tryOut } from "./deliver.ts";
 import { lock, type LockKey, makeKey } from "./lock.ts";
 import { isDue, nextRetry, type Retry } from "./schedule.ts";
 import { explained, problemOf, ServiceBook } from "./service-book.ts";
@@ -21,7 +20,6 @@ export interface KeeperOptions {
   dataFolder: string;
   /** 现在的全部内容，写成备份文件 */
   makeBackup: () => string;
-  localBackups: () => SavedFile[];
   onChange: () => void;
   kinds?: readonly ServiceKind[];
 }
@@ -32,7 +30,7 @@ function digestOf(text: string, key: LockKey | null): string {
   return createHash("sha256").update(key?.salt ?? "").update(JSON.stringify(content)).digest("hex");
 }
 
-/** 管着全部备份服务：什么时候送、送没送成。已经存好的备份归 shelf 管。 */
+/** 管着“这台电脑”和全部备份服务：什么时候送、送没送成。已经存好的备份归 shelf 管。 */
 export class BackupKeeper {
   readonly shelf: BackupShelf;
   readonly #makeBackup: () => string;
@@ -43,11 +41,11 @@ export class BackupKeeper {
   readonly #running = new Map<string, AbortController>();
   readonly #retries = new Map<string, Retry>();
 
-  constructor({ store, dataFolder, makeBackup, localBackups, onChange, kinds = SERVICE_KINDS }: KeeperOptions) {
+  constructor({ store, dataFolder, makeBackup, onChange, kinds = SERVICE_KINDS }: KeeperOptions) {
     this.#makeBackup = makeBackup;
     this.#onChange = onChange;
     this.#book = new ServiceBook({ store, dataFolder, kinds, onChange });
-    this.shelf = new BackupShelf(this.#book, { localBackups, isBusy: (id) => this.#running.has(id), stop: this.#stop.signal });
+    this.shelf = new BackupShelf(this.#book, { isBusy: (id) => this.#running.has(id), stop: this.#stop.signal });
   }
 
   /** 每分钟看一次有没有该送的（备份-12、备份-15）。返回停下来的方法。 */
@@ -76,13 +74,13 @@ export class BackupKeeper {
     await this.#useKey(checked);
     const id = randomUUID();
     const empty = { lastSuccess: null, problem: null, failedDays: [], last: null, skipped: false, pinned: [], stock: null };
-    this.#book.change({ services: [...this.#book.services, { ...empty, id, kind, name, values, encrypted, rules, enabled: true }] });
+    this.#book.change({ services: [...this.#book.config.services, { ...empty, id, kind, name, values, encrypted, rules, enabled: true }] });
     void this.run(id);
   }
 
   /** 改名称和连接。连接变了要先试一遍，再马上送一次；只改名称不用。 */
   async edit(id: string, { name, values: typed }: EditService): Promise<void> {
-    const before = this.#book.find(id);
+    const before = this.#added(id);
     const { fields } = this.#book.kindOf(before.kind);
     const values = filledIn(fields, typed, before);
     const same = fields.every((field) => values[field.id] === before.values[field.id]);
@@ -96,6 +94,7 @@ export class BackupKeeper {
   /** 备份-34：改备份规则，立即生效。清理要等下次备份成功（备份-37）。 */
   async setRules(id: string, { encrypted, rules, password }: ServiceRules): Promise<void> {
     this.#book.find(id);
+    if (id === LOCAL_BACKUPS && (encrypted || rules.every === "manual")) throw new Refusal("这台电脑上的备份不加密，也不能只手动。");
     await this.#useKey(this.#passwordFor(encrypted, password));
     this.#book.update(id, { encrypted, rules });
   }
@@ -105,15 +104,15 @@ export class BackupKeeper {
   }
 
   turn(id: string, on: boolean): void {
-    this.#cancel(id);
+    this.#cancel(this.#added(id).id);
     this.#book.update(id, { enabled: on, problem: null, failedDays: [] });
     if (on) void this.run(id);
   }
 
   /** 备份-29：只删本机保存的设置和密码，不动那边已有的备份。 */
   remove(id: string): void {
-    this.#cancel(id);
-    this.#book.change({ services: this.#book.services.filter((service) => service.id !== id) });
+    this.#cancel(this.#added(id).id);
+    this.#book.change({ services: this.#book.config.services.filter((service) => service.id !== id) });
   }
 
   /** 备份-23：只对以后的备份有效。 */
@@ -143,20 +142,25 @@ export class BackupKeeper {
   /** 存一份，或者看过以后跳过，再按规则清理。清理没成功不影响这一份，下次再清理。 */
   async #deliver(service: SavedService, now: Date, auto: boolean, stop: AbortSignal): Promise<Pick<SavedService, "last" | "skipped" | "stock">> {
     const { id, encrypted, last } = service;
-    const { device, key: saved } = this.#book.config;
+    const { key: saved } = this.#book.config;
     if (encrypted && !saved) throw new ServiceProblem("wrong", "还没有设备份密码");
     const key = encrypted ? saved : null;
-    const viewer = () => ({ device, pinned: this.#book.find(id).pinned });
     const place = this.#book.open(service);
     const text = this.#makeBackup();
     const digest = digestOf(text, key);
     const maySkip = auto && service.rules.skipSame && last?.digest === digest;
-    const skipped = maySkip && (await backupsIn(place, viewer(), stop)).some(({ name }) => name === last.name);
-    const name = skipped ? last.name : backupName(device, now, encrypted);
+    const skipped = maySkip && (await backupsIn(place, this.#book.viewer(id), stop)).some(({ name }) => name === last.name);
+    const name = skipped ? last.name : this.#book.viewer(id).naming.nameFor(now, encrypted);
     if (!skipped) await putChecked(place, name, Buffer.from(key ? lock(text, key) : text), stop);
     // 规则和“一直保留”可能刚改过，所以清理时再读一遍。
-    const left = await tidy(place, viewer(), (backups) => outdated(backups, this.#book.find(id).rules, now), stop).catch(() => null);
+    const left = await tidy(place, this.#book.viewer(id), (backups) => outdated(backups, this.#book.find(id).rules, now), stop).catch(() => null);
     return { last: { name, digest }, skipped, stock: left ? stockOf(left) : service.stock };
+  }
+
+  /** 用户自己添加的服务。“这台电脑”不能修改连接、停用、移除（备份-42）。 */
+  #added(id: string): SavedService {
+    if (id === LOCAL_BACKUPS) throw new Refusal("这台电脑上的自动备份不能停用或移除。");
+    return this.#book.find(id);
   }
 
   #test(service: Pick<SavedService, "kind" | "values">): Promise<void> {

@@ -1,4 +1,7 @@
-.title {
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: var(--space-3);
   color: var(--text-soft);
   font-size: var(--size-small);

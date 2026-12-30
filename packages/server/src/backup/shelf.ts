@@ -1,5 +1,4 @@
-import { type BackupRules, LOCAL_BACKUPS, type OpenedBackup, Refusal, type StoredBackup } from "@sagnex/domain";
-import type { SavedFile } from "../storage/database.ts";
+import { type BackupRules, type OpenedBackup, Refusal, type StoredBackup } from "@sagnex/domain";
 import { backupsIn, step, stockOf } from "./deliver.ts";
 import { isLocked, unlock } from "./lock.ts";
 import { explained, type ServiceBook } from "./service-book.ts";
@@ -7,7 +6,6 @@ import type { Place } from "./services/service.ts";
 import { outdated } from "./tidy.ts";
 
 export interface ShelfOptions {
-  localBackups: () => SavedFile[];
   isBusy: (id: string) => boolean;
   stop: AbortSignal;
 }
@@ -22,23 +20,16 @@ export class BackupShelf {
     this.#options = options;
   }
 
-  /** 备份-30、备份-38：一个来源里的全部备份，新的在前。 */
-  async list(id: string): Promise<StoredBackup[]> {
-    if (id !== LOCAL_BACKUPS) return explained(() => this.#listed(id, this.#open(id)));
-    const files = this.#options.localBackups().toReversed();
-    return files.map(({ file, savedAt, bytes }) => ({ name: file, savedAt: savedAt.toISOString(), own: true, encrypted: false, bytes, pinned: false }));
+  /** 备份-30、备份-38：一处的全部备份，新的在前。 */
+  list(id: string): Promise<StoredBackup[]> {
+    return explained(() => this.#listed(id, this.#open(id)));
   }
 
   /** 备份-41：一份备份原来的内容，加密的还是加密的。只能取列出来的，这样名称里带路径也没用。 */
-  async read(id: string, name: string): Promise<Buffer> {
-    if (id === LOCAL_BACKUPS) {
-      const file = this.#options.localBackups().find((saved) => saved.file === name);
-      if (!file) throw gone();
-      return Buffer.from(file.read());
-    }
+  read(id: string, name: string): Promise<Buffer> {
     return explained(async () => {
       const place = this.#open(id);
-      if (!(await this.#listed(id, place)).some((backup) => backup.name === name)) throw gone();
+      if (!(await this.#listed(id, place)).some((backup) => backup.name === name)) throw new Refusal("这份备份已经不在了，请重新选择。");
       return step(this.#options.stop, (signal) => place.get(name, signal));
     });
   }
@@ -87,12 +78,10 @@ export class BackupShelf {
 
   /** 看一遍那边有什么，顺便记下一共几份、多大。 */
   async #listed(id: string, place: Place): Promise<StoredBackup[]> {
-    const { pinned, stock } = this.#book.find(id);
-    const backups = await backupsIn(place, { device: this.#book.config.device, pinned }, this.#options.stop);
+    const backups = await backupsIn(place, this.#book.viewer(id), this.#options.stop);
+    const { stock } = this.#book.find(id);
     const now = stockOf(backups);
     if (now.count !== stock?.count || now.bytes !== stock.bytes) this.#book.update(id, { stock: now });
     return backups;
   }
 }
-
-const gone = () => new Refusal("这份备份已经不在了，请重新选择。");

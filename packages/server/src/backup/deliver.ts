@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { BackupStock, StoredBackup } from "@sagnex/domain";
-import { stampOf, timeOf } from "../storage/stamp.ts";
+import type { Naming } from "./names.ts";
 import { PART, type Place, ServiceProblem, type StoredFile } from "./services/service.ts";
 
 const STEP_MS = 30_000;
@@ -20,22 +20,15 @@ export async function step<T>(stop: AbortSignal, work: (signal: AbortSignal) => 
   }
 }
 
-const NAME = /^sagnex-([0-9a-f]{6})-(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z)\.(enc|json)$/;
-
-export const backupName = (device: string, now: Date, encrypted: boolean) => `sagnex-${device}-${stampOf(now)}.${encrypted ? "enc" : "json"}`;
-
-/** 哪台电脑在看，它把哪些标成了“一直保留”。 */
+/** 怎么认这一处的文件，哪些标成了“一直保留”。 */
 export interface Viewer {
-  device: string;
+  naming: Naming;
   pinned: readonly string[];
 }
 
-/** 从文件名看出是什么时候、哪台电脑存的。不是 Sagnex 存的返回 null。 */
-export function backupOf({ name, bytes }: StoredFile, { device, pinned }: Viewer): StoredBackup | null {
-  const [, by, stamp, ending] = NAME.exec(name) ?? [];
-  const savedAt = stamp === undefined ? null : timeOf(stamp);
-  if (!savedAt || Number.isNaN(savedAt.getTime())) return null;
-  return { name, savedAt: savedAt.toISOString(), own: by === device, encrypted: ending === "enc", bytes, pinned: pinned.includes(name) };
+function backupOf({ name, bytes }: StoredFile, { naming, pinned }: Viewer): StoredBackup | null {
+  const named = naming.read(name);
+  return named && { ...named, name, bytes, pinned: pinned.includes(name) };
 }
 
 /** 一个位置里的全部备份，新的在前。 */
@@ -64,7 +57,7 @@ export async function putChecked(place: Place, name: string, content: Buffer, st
 export async function tidy(place: Place, viewer: Viewer, outdated: (backups: readonly StoredBackup[]) => readonly string[], stop: AbortSignal): Promise<StoredBackup[]> {
   const files = await step(stop, (signal) => place.list(signal));
   // 这台电脑同一时间只存一份，所以现在的半截文件都是没用的。
-  const broken = files.filter(({ name }) => name.endsWith(PART) && backupOf({ name: name.slice(0, -PART.length), bytes: null }, viewer)?.own);
+  const broken = files.filter(({ name }) => name.endsWith(PART) && viewer.naming.read(name.slice(0, -PART.length))?.own);
   const backups = backupsAmong(files, viewer);
   const old = new Set(outdated(backups));
   for (const name of [...broken.map((file) => file.name), ...old]) await step(stop, (signal) => place.remove(name, signal));

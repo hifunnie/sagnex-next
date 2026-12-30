@@ -50,11 +50,12 @@ interface FileActionsProps {
   onChanged: () => void;
 }
 
-function FileActions({ service: { id }, backup: { name, own, pinned }, busy, onRestore, onDelete, onChanged }: FileActionsProps) {
+function FileActions({ service: { id }, backup: { name, own, pinned, reason }, busy, onRestore, onDelete, onChanged }: FileActionsProps) {
   const tell = (error: unknown) => showProblem(reasonOf(error));
   return (
     <>
-      {own && <IconButton icon="pin" label={pinned ? "取消一直保留" : "一直保留"} aria-pressed={pinned} onClick={() => void pinBackup(id, name, !pinned).then(onChanged, tell)} />}
+      {/* 恢复前、更新前存的本来就不会自动清理 */}
+      {own && !reason && <IconButton icon="pin" label={pinned ? "取消一直保留" : "一直保留"} aria-pressed={pinned} onClick={() => void pinBackup(id, name, !pinned).then(onChanged, tell)} />}
       <Button small disabled={busy} onClick={onRestore}>
         恢复
       </Button>
@@ -106,7 +107,8 @@ function Files({ service, backups, onChanged }: { service: ServiceView; backups:
   const today = useToday();
   const [chosen, setChosen] = useState<Chosen>(null);
   const [deleting, setDeleting] = useState<ReadonlySet<string> | null>(null);
-  const { busy, pick, dialogs } = useRestore(() => undefined);
+  // 恢复之前会在这台电脑上多存一份，要重新读。
+  const { busy, pick, dialogs } = useRestore(onChanged);
   const shown = useGradual(backups.length, STEP);
   // 选好以后，列表可能变了，只算还在的。
   const still = chosen && new Set(backups.map(({ name }) => name).filter((name) => chosen.has(name)));

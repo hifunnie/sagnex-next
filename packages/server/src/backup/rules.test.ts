@@ -88,17 +88,16 @@ it("备份-35：改了加密或备份密码，算内容变了", async () => {
 });
 
 it("备份-34：每个服务各设各的；1.1.0 存的设置能直接读，用默认的规则", async () => {
-  const { add, keeper, setRules, view } = start();
+  const { add, setRules, view } = start();
   const [first, second] = [await add(), await add({ name: "第二个" })];
   await setRules(first, { every: "week", keepDays: 90 });
   expect(view(first).rules).toMatchObject({ every: "week", keepDays: 90 });
   expect(view(second).rules).toEqual(DEFAULT_BACKUP_RULES);
-  expect(keeper.view().services).toHaveLength(2);
 
   const folder = temporaryFolder();
   const old = { id: "a", kind: "cloud", name: "网盘", enabled: true, encrypted: false, values: { url: "https://a.example", token: "x" }, lastSuccess: null, problem: null, failedDays: [] };
   writeFileSync(path.join(folder, "backup-services.json"), JSON.stringify({ version: 1, device: "abc123", key: null, services: [old] }));
-  expect(start(folder).keeper.view()).toMatchObject({ lost: false, services: [{ name: "网盘", rules: DEFAULT_BACKUP_RULES, stock: null, place: "https://a.example" }] });
+  expect(start(folder).keeper.view()).toMatchObject({ lost: false, services: [{ name: "这台电脑" }, { name: "网盘", rules: DEFAULT_BACKUP_RULES, stock: null, place: "https://a.example" }] });
 });
 
 it("备份-37：改规则不马上删；先算出会多删几份，下次备份成功后才清理", async () => {

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DEFAULT_BACKUP_RULES } from "@sagnex/domain";
 import { sampleWorkspace } from "@sagnex/domain/testing";
@@ -16,27 +16,27 @@ it("备份-4：界面拿到的是服务的自我介绍，要填什么由服务�
   expect(keeper.view().kinds).toEqual([{ id: "cloud", name: "假网盘", about: "测试用", online: true, fields: kind.fields }]);
 });
 
-it("备份-7：没有启用服务时，什么都不做", () => {
-  const { keeper, state, folder } = start();
-  keeper.start()();
+it("备份-7：没有启用服务时，不往外连", async () => {
+  const { keeper, state, settled } = start();
+  keeper.runDue();
+  await settled();
   expect(state.opened).toEqual([]);
-  expect(existsSync(path.join(folder, "backup-services.json"))).toBe(false);
 });
 
 it("备份-12：启用时马上送一次，之后每天一次", async () => {
-  const { add, files, keeper, settled, store } = start();
+  const { add, added, files, keeper, settled, store } = start();
   const id = await add(ALWAYS);
   expect(files.size).toBe(1);
   expect(readBackup([...files.values()][0]!.toString()).workspace).toEqual(sampleWorkspace());
   const config = store.get();
   store.set({ ...config, services: config.services.map((service) => ({ ...service, lastSuccess: day(1).toISOString() })) });
   keeper.runDue(day(1, 23));
-  expect(keeper.view().services[0]!.busy).toBe(false);
+  expect(added()[0]!.busy).toBe(false);
   keeper.runDue(day(2, 0));
   await settled();
   expect(files.size).toBe(2);
   await keeper.run(id, day(2, 1));
-  expect(keeper.view().services[0]!.lastSuccess).toBe(day(2, 1).toISOString());
+  expect(added()[0]!.lastSuccess).toBe(day(2, 1).toISOString());
 });
 
 it("备份-13：同一个服务同时只送一次；一个动作太久没回应就算连不上", async () => {
@@ -164,9 +164,9 @@ it("备份-24：设置单独存，只有自己能读写；读不出来时放在�
   const file = path.join(folder, "backup-services.json");
   expect(statSync(file).mode & 0o777).toBe(0o600);
   expect(readFileSync(file, "utf8")).not.toContain(PASSWORD);
-  expect(start(folder).keeper.view().services).toHaveLength(1);
+  expect(start(folder).added()).toHaveLength(1);
   writeFileSync(file, "{坏了");
-  expect(start(folder).keeper.view()).toMatchObject({ services: [], attention: true, lost: true });
+  expect(start(folder).keeper.view()).toMatchObject({ services: [{ name: "这台电脑" }], attention: true, lost: true });
   expect(readdirSync(folder)).toEqual([expect.stringMatching(/Z-backup-services\.json$/)]);
 });
 
@@ -228,7 +228,7 @@ it("没通过测试时什么都不保存；只能取列出来的备份", async (
   const { add, form, keeper, state } = start();
   state.problem = new ServiceProblem("wrong", "密码不对");
   await expect(keeper.add(form({ encrypted: true, password: PASSWORD }))).rejects.toThrow("存文件时没有成功：密码不对");
-  expect(keeper.view()).toMatchObject({ services: [], hasPassword: false });
+  expect(keeper.view()).toMatchObject({ services: [{ name: "这台电脑" }], hasPassword: false });
   state.problem = null;
   const id = await add();
   await expect(keeper.shelf.fetch(id, "../../etc/passwd", null)).rejects.toThrow("不在了");

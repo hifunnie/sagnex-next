@@ -14,7 +14,7 @@ beforeEach(() => {
   const storage = openStorage(folder);
   replaceWorkspace(storage.db, sampleWorkspace());
   const [store, changes] = [openServiceStore(folder), new EventEmitter()];
-  const keeper = new BackupKeeper({ store, dataFolder: folder, makeBackup: () => "{}", localBackups: () => [], onChange: () => undefined });
+  const keeper = new BackupKeeper({ store, dataFolder: folder, makeBackup: () => "{}", onChange: () => undefined });
   app = createApp({ storage, keeper, changes, port: 4320, webRoot: "./不存在" });
 });
 

@@ -91,7 +91,7 @@ export interface BackupServices {
   lost: boolean;
 }
 
-/** 本机的自动备份，在恢复时和各个服务并列。 */
+/** “这台电脑”，和各个备份服务并列，总在最前面（备份-42）。 */
 export const LOCAL_BACKUPS = "local";
 
 /** 可以用来恢复的一份备份。 */
@@ -103,6 +103,8 @@ export interface StoredBackup {
   bytes: number | null;
   /** 标成了“一直保留”（备份-40） */
   pinned: boolean;
+  /** 恢复前或更新前存的，不自动清理（备份-44）；平时的自动备份和手动备份是 null */
+  reason: "restore" | "update" | null;
 }
 
 /** 打开一份备份的结果。locked：本机的密码打不开，要问用户。 */

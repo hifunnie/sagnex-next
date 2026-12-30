@@ -25,6 +25,9 @@ export function useBackups(from: string, version = ""): Found | null {
   return found?.from === from ? found.result : null;
 }
 
-/** 一份备份的说明：多大、有没有加密、谁存的。 */
-export const describeBackup = ({ own, encrypted, bytes }: StoredBackup) =>
-  [...(bytes === null ? [] : [formatSize(bytes)]), ...(encrypted ? ["已加密"] : []), own ? "这台电脑存的" : "另一台电脑存的"].join(" · ");
+const REASONS = { restore: "恢复前自动存的", update: "更新前自动存的" } as const;
+const whoOf = ({ own, reason }: StoredBackup) => (reason ? REASONS[reason] : own ? "这台电脑存的" : "另一台电脑存的");
+
+/** 一份备份的说明：多大、有没有加密、谁存的或为什么存。 */
+export const describeBackup = (backup: StoredBackup) =>
+  [...(backup.bytes === null ? [] : [formatSize(backup.bytes)]), ...(backup.encrypted ? ["已加密"] : []), whoOf(backup)].join(" · ");

@@ -4,7 +4,7 @@ import { type CheckedBackup, checkBackup, restoreBackup } from "@/data/backup";
 import { fetchBackup, openBackup } from "@/data/services";
 import { useToday } from "@/data/use-today";
 import { formatMoment } from "@/design";
-import { Button, Compare, showProblem, showToast } from "@/ui";
+import { Button, Compare, FileButton, showProblem, showToast } from "@/ui";
 import { BackupPicker } from "./BackupPicker";
 import { FormDialog } from "./FormDialog";
 import { reasonOf, UnlockDialog } from "./PasswordDialog";
@@ -42,7 +42,7 @@ function RestoreDialog({ backup, onClose, onDone }: { backup: CheckedBackup; onC
     <FormDialog title="从备份恢复" action="恢复" kind="danger-fill" onSubmit={submit} onClose={onClose}>
       <p>这份备份是 {formatMoment(exportedAt, today)} 存的。恢复后，现在的全部内容和偏好都换成备份里的，备份服务的设置不变。</p>
       <Compare heads={["现在", "备份里"]} rows={rows} />
-      <p>恢复之前，会先把现在的内容自动备份到程序的 data/backups 文件夹。恢复不能用 Ctrl + Z 撤销，想换回来，就用那份备份再恢复一次。</p>
+      <p>恢复之前，会先把现在的内容自动存一份。恢复不能用 Ctrl + Z 撤销，想换回来，就到“设置 → 备份 → 这台电脑 → 管理”里，恢复写着“恢复前自动存的”那份。</p>
     </FormDialog>
   );
 }
@@ -80,23 +80,36 @@ export function useRestore(onDone: () => void) {
   );
   /** 从一个来源里取一份来恢复 */
   const pick = (from: string, name: string) => start((password) => fetchBackup(from, name, password));
-  return { busy, start, pick, dialogs };
+  /** 用自己手里的一个文件来恢复 */
+  const pickFile = (file: File) => start(async (password) => openBackup(await file.text(), password));
+  return { busy, pick, pickFile, dialogs };
 }
 
-/** 选一份备份来恢复。设置和空的聚焦页都用它。 */
+/** 能选的备份文件：没加密的和加密的 */
+export const BACKUP_FILES = ".json,.enc,application/json";
+
+/** 设置-3：用自己手里的一个文件来恢复。 */
+export function RestoreFileButton() {
+  const { busy, pickFile, dialogs } = useRestore(() => undefined);
+  return (
+    <>
+      <FileButton accept={BACKUP_FILES} disabled={busy} onPick={pickFile}>
+        选择文件
+      </FileButton>
+      {dialogs}
+    </>
+  );
+}
+
+/** 设置-6：一张卡片都没有时，从任何一处选一份备份来恢复。 */
 export function RestoreButton({ children }: { children: string }) {
   const [picking, setPicking] = useState(false);
-  const { busy, start, pick, dialogs } = useRestore(() => setPicking(false));
+  const { busy, pick, pickFile, dialogs } = useRestore(() => setPicking(false));
   return (
     <>
       <Button onClick={() => setPicking(true)}>{children}</Button>
       {picking && (
-        <BackupPicker
-          busy={busy}
-          onFile={(file) => start(async (password) => openBackup(await file.text(), password))}
-          onPick={pick}
-          onClose={() => setPicking(false)}
-        />
+        <BackupPicker busy={busy} onFile={pickFile} onPick={pick} onClose={() => setPicking(false)} />
       )}
       {dialogs}
     </>

@@ -35,6 +35,7 @@ const PATHS = {
   arrange: <path d="M4 9V5h4m8 0h4v4m0 6v4h-4m-8 0H4v-4" />,
   merge: <path d="M5 5c8 0 5 7 14 7M5 19c8 0 5-7 14-7m-3.5-3.5L19 12l-3.5 3.5" />,
   folder: <path d="M4 7.5a2 2 0 0 1 2-2h3.5l2 2.5H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />,
+  computer: (<><rect x="4" y="5" width="16" height="11" rx="2" /><path d="M9 19.5h6M12 16v3.5" /></>),
   cloud: <path d="M7.5 18.5a4 4 0 0 1-.5-7.97 5.2 5.2 0 0 1 10.1-.7A4.3 4.3 0 0 1 16.8 18.5z" />,
   download: <path d="M12 4.5v10.5m0 0-4-4m4 4 4-4M5 19.5h14" />,
   pin: <path d="M9 4.5h6l-1 5.5 3 3.5H7L10 10zM12 13.5v6" />,

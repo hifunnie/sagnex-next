@@ -1,4 +1,4 @@
-import { type BackupRules, KEEP_AT_LEAST, MAX_MB, REMIND_DAYS, type ServiceView } from "@sagnex/domain";
+import { BACKUP_EVERY, type BackupRules, KEEP_AT_LEAST, LOCAL_BACKUPS, MAX_MB, REMIND_DAYS, type ServiceView } from "@sagnex/domain";
 import { useState } from "react";
 import { previewRules, setServiceRules } from "@/data/services";
 import { FormDialog } from "@/features/shared/FormDialog";
@@ -53,7 +53,10 @@ function EncryptDialog({ service: { id, rules }, on, onClose }: { service: Servi
   );
 }
 
-/** 备份-34：这个服务自己的备份规则，改了立即生效。 */
+/** 备份-42：这台电脑不能“只手动”。 */
+const ALWAYS = BACKUP_EVERY.filter((every) => every !== "manual");
+
+/** 备份-34：这一处自己的备份规则，改了立即生效。 */
 export function RulesPage({ service, hasPassword }: { service: ServiceView; hasPassword: boolean }) {
   const { id, encrypted, rules } = service;
   const [busy, setBusy] = useState(false);
@@ -79,10 +82,11 @@ export function RulesPage({ service, hasPassword }: { service: ServiceView; hasP
     else void save({ encrypted: on, rules }).catch((error: unknown) => showProblem(reasonOf(error)));
   };
   const pick = { disabled: busy };
+  const local = id === LOCAL_BACKUPS;
   return (
     <>
       <SettingGroup title="什么时候备份">
-        <EveryRow {...pick} value={rules.every} onChange={(every) => void change({ every })} />
+        <EveryRow {...pick} options={local ? ALWAYS : BACKUP_EVERY} value={rules.every} onChange={(every) => void change({ every })} />
         <SettingRow title="内容没变就跳过" about="自动备份时，和上次一样就不再存一份">
           <Switch label="内容没变就跳过" on={rules.skipSame} onChange={(skipSame) => void change({ skipSame })} />
         </SettingRow>
@@ -91,11 +95,13 @@ export function RulesPage({ service, hasPassword }: { service: ServiceView; hasP
       <SettingGroup title="留哪些">
         <KeepDaysRow {...pick} value={rules.keepDays} onChange={(keepDays) => void change({ keepDays })} />
         <PickRow {...pick} title="至少留几份" about="最近的几份，再旧、再大也不会自动删" value={rules.keepAtLeast} options={KEEP_AT_LEAST} textOf={keepAtLeastText} onChange={(keepAtLeast) => void change({ keepAtLeast })} />
-        <PickRow {...pick} title="最多占多少空间" about="只算这台电脑存的，超过时先删最旧的" value={rules.maxMb} options={MAX_MB} textOf={maxMbText} onChange={(maxMb) => void change({ maxMb })} />
+        <PickRow {...pick} title="最多占多少空间" about={`${local ? "恢复前、更新前存的不算" : "只算这台电脑存的"}，超过时先删最旧的`} value={rules.maxMb} options={MAX_MB} textOf={maxMbText} onChange={(maxMb) => void change({ maxMb })} />
       </SettingGroup>
-      <SettingGroup title="安全">
-        <EncryptRow value={encrypted} onChange={changeEncrypted} />
-      </SettingGroup>
+      {!local && (
+        <SettingGroup title="安全">
+          <EncryptRow value={encrypted} onChange={changeEncrypted} />
+        </SettingGroup>
+      )}
       {tighter && <TighterDialog service={service} next={tighter} onClose={() => setTighter(null)} />}
       {encrypting !== null && <EncryptDialog service={service} on={encrypting} onClose={() => setEncrypting(null)} />}
     </>

@@ -4,11 +4,16 @@ import { TextField } from "./Fields";
 import { Icon, type IconName } from "./Icon";
 import styles from "./Settings.module.css";
 
-/** 一组设置，外面一个框，每项一行。 */
-export function SettingGroup({ title, children }: { title?: string; children: ReactNode }) {
+/** 一组设置，外面一个框，每项一行。action 放在标题右边，对整组起作用，例如“添加”。 */
+export function SettingGroup({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title}>
-      {title && <h3 className={styles.title}>{title}</h3>}
+      {title && (
+        <div className={styles.head}>
+          <h3>{title}</h3>
+          {action}
+        </div>
+      )}
       <div className={styles.group}>{children}</div>
     </section>
   );

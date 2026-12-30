@@ -19,7 +19,7 @@ it("备份-38：从新到旧列出全部备份和大小，不认识的不列；�
   const { files, id, shelf, view } = await ready();
   const backups = await shelf.list(id);
   expect(backups.map(({ savedAt }) => savedAt)).toEqual([day(3), day(2), day(1), new Date("2026-01-01T00:00:00Z")].map((at) => at.toISOString()));
-  expect(backups.at(-1)).toEqual({ name: OTHER, savedAt: "2026-01-01T00:00:00.000Z", own: false, encrypted: true, bytes: 12, pinned: false });
+  expect(backups.at(-1)).toEqual({ name: OTHER, savedAt: "2026-01-01T00:00:00.000Z", own: false, encrypted: true, bytes: 12, pinned: false, reason: null });
   const bytes = [...files].filter(([name]) => name.startsWith("sagnex-")).reduce((sum, [, content]) => sum + content.length, 0);
   expect(view(id).stock).toEqual({ count: 4, bytes });
 });

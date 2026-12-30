@@ -8,17 +8,12 @@ import { stampOf } from "../storage/stamp.ts";
 const FILE = "backup-services.json";
 const VERSION = 1;
 
-const serviceSchema = z.object({
-  id: z.string(),
-  kind: z.string(),
-  name: z.string(),
-  enabled: z.boolean(),
-  encrypted: z.boolean(),
-  values: z.record(z.string(), z.string()),
-  lastSuccess: z.iso.datetime().nullable(),
-  problem: z.object({ reason: z.enum(["wrong", "unreachable", "full", "other"]), text: z.string(), at: z.iso.datetime() }).nullable(),
+/** 一处备份的规则，和到现在为止的情况。 */
+const progress = {
+  lastSuccess: z.iso.datetime().nullable().default(null),
+  problem: z.object({ reason: z.enum(["wrong", "unreachable", "full", "other"]), text: z.string(), at: z.iso.datetime() }).nullable().default(null),
   /** 试过但都没成功的日子，成功后清空 */
-  failedDays: z.array(z.string()),
+  failedDays: z.array(z.string()).default([]),
   // 下面是 1.2.0 加的，都有默认值，这样 1.1.0 存的也能读。
   rules: backupRulesSchema.default(DEFAULT_BACKUP_RULES),
   /** 上次存出去的是哪一份，和它内容的校验码，用来判断变没变（备份-35） */
@@ -28,20 +23,32 @@ const serviceSchema = z.object({
   /** “一直保留”的文件名（备份-40） */
   pinned: z.array(z.string()).default([]),
   stock: z.object({ count: z.int(), bytes: z.number().nullable() }).nullable().default(null),
+};
+const serviceSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  name: z.string(),
+  enabled: z.boolean(),
+  encrypted: z.boolean(),
+  values: z.record(z.string(), z.string()),
+  ...progress,
 });
+const localSchema = z.object(progress);
 const configSchema = z.object({
   version: z.literal(VERSION),
   /** 这台电脑的随机编号，写在备份的文件名里（备份-18） */
   device: z.string().regex(/^[0-9a-f]{6}$/),
   key: z.object({ salt: z.string(), cost: z.int(), key: z.string() }).nullable(),
   services: z.array(serviceSchema),
+  /** 这台电脑上的自动备份，1.3.0 加的 */
+  local: localSchema.default(() => localSchema.parse({})),
 });
 
 export type SavedService = z.infer<typeof serviceSchema>;
 export type ServiceConfig = z.infer<typeof configSchema>;
 
 const DEVICE_BYTES = 3;
-const fresh = (): ServiceConfig => ({ version: VERSION, device: randomBytes(DEVICE_BYTES).toString("hex"), key: null, services: [] });
+const fresh = (): ServiceConfig => ({ version: VERSION, device: randomBytes(DEVICE_BYTES).toString("hex"), key: null, services: [], local: localSchema.parse({}) });
 
 export interface ServiceStore {
   get: () => ServiceConfig;

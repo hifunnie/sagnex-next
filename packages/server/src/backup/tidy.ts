@@ -2,9 +2,9 @@ import { addDays, type BackupRules, localDay, type StoredBackup } from "@sagnex/
 
 const MB = 1_000_000;
 
-/** 备份-17、备份-36：按规则该清理掉哪些，返回文件名。backups 从新到旧。只看这台电脑存的，“一直保留”的不删。 */
+/** 备份-17、备份-36：按规则该清理掉哪些，返回文件名。backups 从新到旧。只看这台电脑自动存的，“一直保留”的不删，恢复前、更新前存的不管。 */
 export function outdated(backups: readonly StoredBackup[], { keepDays, keepAtLeast, maxMb }: BackupRules, now: Date): string[] {
-  const own = backups.filter((backup) => backup.own);
+  const own = backups.filter((backup) => backup.own && !backup.reason);
   const today = localDay(now);
   const oldest = keepDays === null ? null : addDays(today, -keepDays);
   const days = new Set<string>();

@@ -34,8 +34,8 @@ interface RowProps<T> {
 }
 
 // 下面三项，添加和管理时都有（设置-9）。
-export const EveryRow = (props: RowProps<BackupRules["every"]>) => (
-  <PickRow {...props} title="多久备份一次" about="Sagnex 开着才能备份，错过了会在下次打开时补上" options={BACKUP_EVERY} textOf={(every) => EVERY_TEXT[every]} />
+export const EveryRow = ({ options = BACKUP_EVERY, ...props }: RowProps<BackupRules["every"]> & { options?: readonly BackupRules["every"][] }) => (
+  <PickRow {...props} title="多久备份一次" about="Sagnex 开着才能备份，错过了会在下次打开时补上" options={options} textOf={(every) => EVERY_TEXT[every]} />
 );
 export const KeepDaysRow = (props: RowProps<BackupRules["keepDays"]>) => (
   <PickRow {...props} title="留多久" about="今天的都留着，更早的每天只留最后一份" options={KEEP_DAYS} textOf={keepDaysText} />

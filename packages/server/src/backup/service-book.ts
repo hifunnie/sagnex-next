@@ -1,6 +1,11 @@
-import { type BackupServices, Refusal, type ServiceReason, type ServiceView } from "@sagnex/domain";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import { type BackupServices, LOCAL_BACKUPS, Refusal, type ServiceReason, type ServiceView } from "@sagnex/domain";
+import type { Viewer } from "./deliver.ts";
+import { LOCAL_NAMING, sentNaming } from "./names.ts";
 import { nextAfter, type Retry } from "./schedule.ts";
 import type { SavedService, ServiceStore } from "./service-store.ts";
+import { folderPlace } from "./services/folder.ts";
 import { type Place, type ServiceKind, ServiceProblem } from "./services/service.ts";
 
 export const problemOf = (error: unknown): ServiceProblem => {
@@ -35,7 +40,7 @@ export interface Moment {
   retry: Retry | undefined;
 }
 
-/** 保存着的全部备份服务：查找、修改、打开，以及给界面看的样子。 */
+/** 保存着的全部备份服务，“这台电脑”总在最前面：查找、修改、打开，以及给界面看的样子。 */
 export class ServiceBook {
   readonly #options: BookOptions;
 
@@ -48,7 +53,12 @@ export class ServiceBook {
   }
 
   get services(): readonly SavedService[] {
-    return this.config.services;
+    const { local, services } = this.config;
+    return [{ ...local, id: LOCAL_BACKUPS, kind: LOCAL_BACKUPS, name: "这台电脑", enabled: true, encrypted: false, values: {} }, ...services];
+  }
+
+  get #localFolder(): string {
+    return path.join(this.#options.dataFolder, "backups");
   }
 
   find(id: string): SavedService {
@@ -63,7 +73,8 @@ export class ServiceBook {
   }
 
   update(id: string, change: Partial<SavedService>): void {
-    this.change({ services: this.services.map((service) => (service.id === id ? { ...service, ...change } : service)) });
+    if (id === LOCAL_BACKUPS) return this.change({ local: { ...this.config.local, ...change } });
+    this.change({ services: this.config.services.map((service) => (service.id === id ? { ...service, ...change } : service)) });
   }
 
   kindOf(id: string): ServiceKind {
@@ -73,12 +84,20 @@ export class ServiceBook {
   }
 
   open({ kind, values }: Pick<SavedService, "kind" | "values">): Place {
-    return this.kindOf(kind).open(values, this.#options.dataFolder);
+    if (kind !== LOCAL_BACKUPS) return this.kindOf(kind).open(values, this.#options.dataFolder);
+    return folderPlace(async () => {
+      await mkdir(this.#localFolder, { recursive: true, mode: 0o700 });
+      return this.#localFolder;
+    });
+  }
+
+  viewer(id: string): Viewer {
+    return { naming: id === LOCAL_BACKUPS ? LOCAL_NAMING : sentNaming(this.config.device), pinned: this.find(id).pinned };
   }
 
   view(momentOf: (id: string) => Moment): BackupServices {
     const { store, kinds } = this.#options;
-    const lost = store.lost && this.services.length === 0;
+    const lost = store.lost && this.config.services.length === 0;
     return {
       kinds: kinds.map(({ id, name, about, online, fields }) => ({ id, name, about, online, fields })),
       services: this.services.map((service) => this.#viewOf(service, momentOf(service.id))),
@@ -94,7 +113,7 @@ export class ServiceBook {
     const isSecret = (field: string) => !known?.fields.some((other) => other.id === field && other.kind !== "secret");
     return {
       id, kind, name, enabled, encrypted, rules, lastSuccess, skipped, stock, busy,
-      place: known?.placeOf(values) ?? "",
+      place: kind === LOCAL_BACKUPS ? this.#localFolder : (known?.placeOf(values) ?? ""),
       values: Object.fromEntries(Object.entries(values).filter(([field]) => !isSecret(field))),
       savedSecrets: Object.keys(values).filter((field) => isSecret(field) && values[field] !== ""),
       problem: problem && { reason: problem.reason, text: problem.text },

@@ -1,7 +1,6 @@
 import { EventEmitter } from "node:events";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import { DAILY, keepDailyBackups } from "./backup/daily.ts";
 import { BackupKeeper } from "./backup/keeper.ts";
 import { exportBackup } from "./backup/restore.ts";
 import { openServiceStore } from "./backup/service-store.ts";
@@ -37,12 +36,10 @@ const keeper = new BackupKeeper({
   store: openServiceStore(DATA_FOLDER),
   dataFolder: DATA_FOLDER,
   makeBackup: () => exportBackup(storage),
-  localBackups: () => storage.savedFiles(DAILY),
   onChange: () => void changes.emit("services"),
 });
-const stopDaily = keepDailyBackups(storage);
 
-/** 占到端口以后才往外送，不然不小心启动第二份时会重复送。 */
+/** 占到端口以后才开始自动备份，不然不小心启动第二份时会重复。 */
 let stopServices: () => void = () => undefined;
 const server = serve({ fetch: createApp({ storage, keeper, changes, port: PORT, webRoot }).fetch, hostname: HOST, port: PORT }, () => {
   stopServices = keeper.start();
@@ -55,7 +52,6 @@ server.on("error", (error: NodeJS.ErrnoException) => {
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    stopDaily();
     stopServices();
     server.close(() => {
       storage.db.close();

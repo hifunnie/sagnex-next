@@ -31,9 +31,9 @@ async function checkedFolder(folder: string, dataFolder: string): Promise<string
   return target;
 }
 
-function openFolder(folder: string, dataFolder: string): Place {
-  // 文件夹不存在时不新建，不然 U 盘没插时，会悄悄存到本机硬盘上（备份-8）。
-  const inFolder = <T>(work: (folder: string) => Promise<T>) => explained(async () => work(await checkedFolder(folder, dataFolder)));
+/** 存取一个文件夹。每次用之前先问一遍它在哪里，不能用时在 locate 里抛出原因。 */
+export function folderPlace(locate: () => Promise<string>): Place {
+  const inFolder = <T>(work: (folder: string) => Promise<T>) => explained(async () => work(await locate()));
   return {
     put: (name, content, signal) =>
       inFolder(async (target) => {
@@ -86,6 +86,7 @@ export const folderService: ServiceKind = {
   placeOf: ({ folder = "" }) => folder,
   open: ({ folder = "" }, dataFolder) => {
     if (!path.isAbsolute(folder)) throw new ServiceProblem("wrong", "请填写完整的路径，以 / 开头");
-    return openFolder(folder, dataFolder);
+    // 文件夹不存在时不新建，不然 U 盘没插时，会悄悄存到本机硬盘上（备份-8）。
+    return folderPlace(() => checkedFolder(folder, dataFolder));
   },
 };

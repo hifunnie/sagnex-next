@@ -2,7 +2,10 @@ import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { DEFAULT_SETTINGS } from "@sagnex/domain";
+import { makeBackup } from "../packages/server/src/backup/backup-file.ts";
 import { test as base } from "./program.ts";
+import { emptyWorkspace, NOW } from "./workspace.ts";
 
 const PASSWORD = "我的备份密码 2027";
 
@@ -209,24 +212,26 @@ test("备份-32 在管理里直接恢复一份", async ({ page, program, disk })
   await expect(manager(page)).toBeVisible();
 });
 
-test("设置-6 备份-30 备份-32 备份-33 从服务里选一份恢复，先看数量，服务的设置不变", async ({ page, program, disk }) => {
+test("设置-6 备份-30 备份-32 备份-33 清空以后，聚焦页能选这台电脑、服务或文件来恢复，服务的设置不变", async ({ page, program, disk }) => {
   await add(page, disk);
   const before = program.read().notes.length;
-  const data = { id: "x", targetType: "card", targetId: "trip", content: "后来写的" };
-  await page.request.post(`${program.url}/api/commands/add-note`, { data, headers: { origin: program.url } });
-  await box(page).getByRole("button", { name: "选一份备份" }).click();
+  const buffer = Buffer.from(makeBackup(emptyWorkspace(), DEFAULT_SETTINGS, NOW));
+  await page.locator('input[type="file"]').setInputFiles({ name: "空的.json", mimeType: "application/json", buffer });
+  await page.getByRole("dialog", { name: "从备份恢复" }).getByRole("button", { name: "恢复", exact: true }).click();
+  await expect.poll(() => program.read().notes.length).toBe(0);
+  await page.reload();
+  await page.getByRole("button", { name: "从备份恢复" }).click();
   const picker = page.getByRole("dialog", { name: "选一份备份" });
-  await expect(picker.getByText("这台电脑存的")).toHaveCount(1);
+  await expect(picker.getByText("恢复前自动存的")).toBeVisible();
+  await expect(picker.getByRole("button", { name: "从文件选择" })).toBeVisible();
   await picker.getByRole("button", { name: "从哪里恢复" }).click();
   await page.getByRole("menuitemradio", { name: "文件夹" }).click();
   await expect(picker.getByText("已加密 · 这台电脑存的")).toBeVisible();
   await picker.getByRole("button", { name: "选这份" }).click();
-  const confirm = page.getByRole("dialog", { name: "从备份恢复" });
-  await expect(confirm.getByRole("row", { name: `备注 ${before + 1} ${before}`, exact: true })).toBeVisible();
-  await confirm.getByRole("button", { name: "恢复", exact: true }).click();
+  await page.getByRole("dialog", { name: "从备份恢复" }).getByRole("button", { name: "恢复", exact: true }).click();
   await expect(picker).toHaveCount(0);
   expect(program.read().notes).toHaveLength(before);
-  expect(program.backups().some((name) => name.endsWith("before-import.json"))).toBe(true);
+  await openTab(page);
   await expect(row(page, "文件夹")).toContainText("已备份");
 });
 
@@ -237,7 +242,6 @@ test("备份-22 备份-31 换过密码后，旧的备份要填旧密码，填错
   for (const label of ["备份密码", "再填一遍"]) await change.getByLabel(label).fill("一个全新的备份密码");
   await change.getByRole("button", { name: "修改" }).click();
   await expect(change).toHaveCount(0);
-  await box(page).getByRole("button", { name: "选一份备份" }).click();
   await page.locator('input[type="file"]').setInputFiles(path.join(disk, readdirSync(disk)[0]!));
   const unlock = page.getByRole("dialog", { name: "打开加密的备份" });
   await unlock.getByLabel("备份密码").fill("不对的密码");

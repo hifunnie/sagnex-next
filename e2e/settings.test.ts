@@ -138,7 +138,6 @@ test("设置-3 补-4 导出后再恢复：先并排看数量，点“恢复”�
 
   await box(page).getByRole("button", { name: "备份", exact: true }).click();
   const pick = async () => {
-    await box(page).getByRole("button", { name: "选一份备份" }).click();
     await page.locator('input[type="file"]').setInputFiles(file);
   };
   await pick();
@@ -158,7 +157,6 @@ test("设置-3 补-4 导出后再恢复：先并排看数量，点“恢复”�
 
 test("补-4 不是备份的文件说明原因；看数量时又改过，就不恢复", async ({ page, program }) => {
   await open(page, "备份");
-  await box(page).getByRole("button", { name: "选一份备份" }).click();
   const input = page.locator('input[type="file"]');
   await input.setInputFiles({ name: "别的.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(problem(page)).toContainText("不是 Sagnex 的备份文件");
