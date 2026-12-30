@@ -21,6 +21,7 @@ export * from "./rules/summary.ts";
 export * from "./rules/tag-name.ts";
 export * from "./rules/tags.ts";
 export * from "./views/find-cards.ts";
+export * from "./views/past.ts";
 export * from "./views/past-news.ts";
 export * from "./views/search.ts";
 export * from "./views/focus.ts";

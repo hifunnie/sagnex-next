@@ -1,4 +1,4 @@
-import { type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "./Button";
 import { layoutGraph } from "./graph-layout";
 import { arrange, settle } from "./graph-settle";
@@ -6,6 +6,7 @@ import styles from "./GraphMap.module.css";
 import { type ListGroup, ListPopover } from "./List";
 import type { Point, Size } from "./pack";
 import { placeClear } from "./place";
+import { useSize } from "./use-size";
 
 const CARD = { width: 200, height: 74 };
 const GAP = { width: 56, height: 52 };
@@ -44,20 +45,6 @@ export interface GraphMapProps {
 /** 关系图-2：1 个、2–3 个、4 个以上。 */
 const weightOf = (count: number) => (count > 3 ? 3 : count > 1 ? 2 : 1);
 const WEIGHTS = ["1 个关联", "2–3 个", "4 个以上"];
-
-function useSize(ref: RefObject<HTMLElement | null>): Size | null {
-  const [size, setSize] = useState<Size | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
-    measure();
-    const resized = new ResizeObserver(measure);
-    resized.observe(el);
-    return () => resized.disconnect();
-  }, [ref]);
-  return size;
-}
 
 function pathBetween(a: Point, b: Point): { d: string; middle: Point } {
   const [from, to] = [a, b].map(({ x, y }) => ({ x: x + CARD.width / 2, y: y + CARD.height / 2 })) as [Point, Point];
@@ -113,7 +100,7 @@ function Preview({ anchor, children }: { anchor: Element; children: ReactNode })
     const el = ref.current;
     if (!el) return;
     el.showPopover();
-    const view = { width: document.documentElement.clientWidth, height: window.innerHeight };
+    const view = { width: document.body.clientWidth, height: window.innerHeight };
     const related = [...(anchor.parentElement?.querySelectorAll('[data-look="on"]:not(svg)') ?? [])].filter((other) => other !== anchor);
     const keep = related.map((other) => other.getBoundingClientRect());
     const at = placeClear(anchor.getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, view, keep);

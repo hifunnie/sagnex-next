@@ -67,7 +67,7 @@ function Tip() {
       if (!anchor.isConnected || anchor.getAttribute("aria-expanded") === "true") return;
       el.textContent = anchor.dataset["tip"] ?? "";
       el.showPopover();
-      const view = { width: document.documentElement.clientWidth, height: window.innerHeight };
+      const view = { width: document.body.clientWidth, height: window.innerHeight };
       const at = place(anchor.getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, view, "center");
       el.style.setProperty("--at-left", `${at.left}px`);
       el.style.setProperty("--at-top", `${at.top}px`);

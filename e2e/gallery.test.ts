@@ -198,12 +198,13 @@ for (const width of [390, 768, 1280, 1920]) {
     expect(count).toBeGreaterThan(10);
     for (let index = 0; index < count; index += 1) {
       const trigger = triggers.nth(index);
-      await trigger.click();
+      // “过去”的图由画布接收鼠标，点在那个位置就行。
+      await trigger.click({ force: (await trigger.getAttribute("id"))?.startsWith("past-") ?? false });
       const box = await page.locator("[popover][role=dialog]:popover-open").boundingBox();
       if (!box) throw new Error("没有打开浮层");
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.x + box.width).toBeLessThanOrEqual(await page.evaluate(() => document.body.clientWidth));
       expect(box.y + box.height).toBeLessThanOrEqual(700);
       await page.keyboard.press("Escape");
     }

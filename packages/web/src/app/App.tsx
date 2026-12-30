@@ -5,29 +5,31 @@ import { setCalm } from "@/design";
 import { AllPage } from "@/features/all/AllPage";
 import { CardPage } from "@/features/card/CardPage";
 import { FocusPage } from "@/features/focus/FocusPage";
+import { PastPage } from "@/features/past/PastPage";
 import { SearchBox } from "@/features/search/SearchBox";
 import { Blank, Overlays, Page } from "@/ui";
-import { LaterPage } from "./Later";
 import { MainBar } from "./MainBar";
 import { useConnectionMessage, useUndoKey } from "./use-messages";
 
 const Gallery = lazy(() => import("@/gallery/Gallery"));
 
+const MAIN_PAGES = { focus: FocusPage, all: AllPage, past: PastPage };
+
 function Current({ data }: { data: Loaded | null }) {
   const route = useRoute();
   if (route.page === "gallery") return null;
   if (route.page === "card") return data && <CardPage key={route.cardId} workspace={data.workspace} route={route} />;
+  const Main = MAIN_PAGES[route.page];
   return (
     <>
       <MainBar page={route.page} workspace={data?.workspace ?? null} />
-      {!data && (
+      {data ? (
+        <Main {...data} />
+      ) : (
         <Page>
           <Blank title="正在读取" about="马上就好" />
         </Page>
       )}
-      {data && route.page === "focus" && <FocusPage {...data} />}
-      {data && route.page === "all" && <AllPage {...data} />}
-      {route.page === "past" && <LaterPage page={route.page} />}
     </>
   );
 }

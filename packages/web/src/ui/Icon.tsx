@@ -20,6 +20,7 @@ const PATHS = {
   archive: (<><rect x="4" y="4.5" width="16" height="4.5" rx="1.5" /><path d="M5.5 9v10h13V9M10 13h4" /></>),
   trash: <path d="M5 7h14M10 7V4.5h4V7m-7.5 0 1 12.5h9l1-12.5" />,
   tag: (<><path d="M4 5v6.5l8.5 8.5 7-7L11 4.5H4.5z" /><path d="M8 8.5h.01" strokeWidth="2.6" /></>),
+  play: <path d="M8.5 5.8v12.4a.9.9 0 0 0 1.4.8l9-6.200a1 1 0 0 0 0-1.600l-9-6.200a.9.9 0 0 0-1.400.800z" fill="currentColor" />,
   pause: <path d="M9 6v12M15 6v12" strokeWidth="2.4" />,
   calendar: (<><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10.5h16M8.5 3.5v4m7-4v4" /></>),
   star: <path d="m12 4 2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z" />,

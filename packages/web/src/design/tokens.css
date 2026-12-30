@@ -78,6 +78,17 @@
   --task-paused-bg: #FFFCF6;
   --task-done-bg: #F4F7F5;
 
+  /* “过去”的墨迹：做完的圆点、底的边和影子、还没走到的线、走过的墨色、流过的亮光、底下的光、关联、备注 */
+  --past-done: #60A88A;
+  --past-edge: #9DBDAE;
+  --past-shade: #14503C;
+  --past-wire: #AFC2B9;
+  --past-trail: #6FAE93;
+  --past-flow: #7FDDB5;
+  --past-glow: #26966A;
+  --past-link: #3C6E86;
+  --past-note: #E2A33B;
+
   /* 标签的 8 种颜色 */
   --tag-emerald-ink: #0F6546;
   --tag-emerald-soft: #E0F1E8;

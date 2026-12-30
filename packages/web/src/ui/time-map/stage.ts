@@ -1,0 +1,254 @@
+import type { PastStatus } from "@sagnex/domain";
+import { isCalm, readPaint } from "@/design";
+import type { Point, Size } from "../pack";
+import { type Camera, fitTo, glide, toScreen, zoomAt } from "./camera";
+import { drawPicture } from "./draw";
+import { boundsOf, type TimeLayout } from "./layout";
+import { createMotion, jumpTo, type MotionGoal, moveOn } from "./motion";
+import type { MapLink, Pen, Picture } from "./picture";
+
+export interface StageView {
+  layout: TimeLayout;
+  titles: ReadonlyMap<string, string>;
+  status: ReadonlyMap<string, PastStatus>;
+  noted: ReadonlySet<string>;
+  hints: ReadonlyMap<string, string>;
+  links: readonly MapLink[];
+  /** 只看哪张卡片。null 是全部 */
+  chosen: string | null;
+  /** 和它有关联的卡片 */
+  near: ReadonlySet<string>;
+  /** 显示那时还没有的任务 */
+  future: boolean;
+  speed: number;
+  /** 拖动时间或从头播放时加一，画面直接变过去 */
+  jumps: number;
+}
+
+const NEAR = 0.45;
+const FAR = 0.12;
+const FUTURE = 0.38;
+const LIGHT_SPEED = 4;
+const STILL = 0.005;
+const MAX_STEP = 0.05;
+const REACH = 20;
+const MAX_RATIO = 2;
+const EDGE = 80;
+const GLOW_PIXELS = 256;
+
+/** 提前画好一团光，之后只要贴上去。 */
+function glowImage(color: string): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = GLOW_PIXELS;
+  const pen = canvas.getContext("2d") as Pen;
+  const half = GLOW_PIXELS / 2;
+  const light = pen.createRadialGradient(half, half, 0, half, half, half);
+  // 颜色后面的两位是透明度。
+  for (const [at, alpha] of [[0, "45"], [0.5, "1a"], [1, "00"]] as const) light.addColorStop(at, `${color}${alpha}`);
+  pen.fillStyle = light;
+  pen.fillRect(0, 0, GLOW_PIXELS, GLOW_PIXELS);
+  return canvas;
+}
+
+/** 几个点连成一圈，每个点当作弯曲的中心，边就是圆滑的。 */
+function shapeOf(edge: readonly Point[]): Path2D {
+  const path = new Path2D();
+  const middle = (a: Point, b: Point) => [(a.x + b.x) / 2, (a.y + b.y) / 2] as const;
+  path.moveTo(...middle(edge.at(-1) as Point, edge[0] as Point));
+  edge.forEach((point, index) => path.quadraticCurveTo(point.x, point.y, ...middle(point, edge[(index + 1) % edge.length] as Point)));
+  path.closePath();
+  return path;
+}
+
+const clearIn = ({ chosen, near }: StageView, cardId: string) => {
+  if (chosen === null || chosen === cardId) return 1;
+  return near.has(cardId) ? NEAR : FAR;
+};
+
+function goalOf(view: StageView): MotionGoal {
+  const { layout, status, future, speed } = view;
+  const shownOf = (id: string, now: PastStatus) => (now ? 1 : future ? FUTURE : 0) * clearIn(view, layout.nodes.get(id)?.cardId ?? "");
+  return { status, shownOf, wires: layout.wires, speed };
+}
+
+/** 卡片有多亮：有正在做的最亮，只有暂停的亮一半。 */
+function lightOf(ids: readonly string[], status: StageView["status"]): number {
+  if (ids.some((id) => status.get(id) === "in_progress")) return 1;
+  return ids.some((id) => status.get(id) === "paused") ? 0.45 : 0;
+}
+
+/** 离这一点最近的任务。展开的胶囊整条都能点。 */
+function nearest(at: Point, { layout }: StageView, motion: Picture["motion"], camera: Camera): string | null {
+  let best: string | null = null;
+  let shortest = REACH;
+  for (const node of layout.nodes.values()) {
+    const now = motion.nodes.get(node.id);
+    if (!now || now.shown < 0.02) continue;
+    const spot = toScreen(camera, node);
+    const half = now.open > 0.5 ? 36 : 0;
+    const away = Math.hypot(Math.max(0, Math.abs(spot.x - at.x) - half), spot.y - at.y);
+    if (away < shortest) [best, shortest] = [node.id, away];
+  }
+  return best;
+}
+
+/** 画布和它的动画。页面只告诉它现在是什么样，怎么变过去由它自己管。 */
+export class Stage {
+  readonly #canvas: HTMLCanvasElement;
+  /** 盖在画布上、跟着一起移动的按钮层 */
+  readonly #layer: HTMLElement;
+  readonly #pen: Pen;
+  readonly #paint = readPaint();
+  readonly #glow = glowImage(this.#paint["past-glow"]);
+  readonly #motion = createMotion();
+  readonly #lit = new Map<string, number>();
+  #view: StageView | null = null;
+  #shapes: Path2D[] = [];
+  #size: Size = { width: 0, height: 0 };
+  #camera: Camera = { zoom: 1, x: 0, y: 0 };
+  /** 正在移过去的地方 */
+  #heading: Camera | null = null;
+  #hovered: string | null = null;
+  #last = performance.now();
+  #stale = true;
+  #waiting = 0;
+
+  constructor(canvas: HTMLCanvasElement, layer: HTMLElement) {
+    this.#canvas = canvas;
+    this.#layer = layer;
+    this.#pen = canvas.getContext("2d") as Pen;
+    this.#waiting = requestAnimationFrame(this.#frame);
+  }
+
+  stop(): void {
+    cancelAnimationFrame(this.#waiting);
+  }
+
+  show(next: StageView): void {
+    const before = this.#view;
+    const moved = before?.layout !== next.layout;
+    this.#view = next;
+    this.#stale = true;
+    if (moved) this.#shapes = next.layout.plots.map((plot) => shapeOf(plot.edge));
+    if (moved || before?.jumps !== next.jumps || isCalm()) this.#settle(next);
+    if (moved) this.#fit(false);
+    else if (before?.chosen !== next.chosen) this.#fit(true);
+  }
+
+  resize(next: Size): void {
+    this.#size = next;
+    const ratio = Math.min(MAX_RATIO, window.devicePixelRatio || 1);
+    this.#canvas.width = Math.round(next.width * ratio);
+    this.#canvas.height = Math.round(next.height * ratio);
+    this.#fit(false);
+  }
+
+  /** 看全部，或者看选中的那张卡片。 */
+  fit(): void {
+    this.#fit(true);
+  }
+
+  /** 让这个任务出现在画面里。 */
+  reveal(id: string): void {
+    const node = this.#view?.layout.nodes.get(id);
+    if (!node) return;
+    const { width, height } = this.#size;
+    const { x, y } = toScreen(this.#camera, node);
+    if (x > EDGE && x < width - EDGE && y > EDGE && y < height - EDGE * 2) return;
+    this.drag(width / 2 - x, height / 2 - y);
+  }
+
+  drag(dx: number, dy: number): void {
+    this.#heading = null;
+    this.#look({ ...this.#camera, x: this.#camera.x + dx, y: this.#camera.y + dy });
+  }
+
+  zoom(at: Point, times: number): void {
+    this.#heading = null;
+    this.#look(zoomAt(this.#camera, at, times));
+  }
+
+  pick(at: Point): string | null {
+    return this.#view && nearest(at, this.#view, this.#motion, this.#camera);
+  }
+
+  hover(id: string | null): void {
+    if (id === this.#hovered) return;
+    this.#hovered = id;
+    this.#stale = true;
+  }
+
+  #look(camera: Camera): void {
+    this.#camera = camera;
+    this.#stale = true;
+    this.#layer.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})`;
+    this.#layer.style.setProperty("--at-shrink", String(1 / camera.zoom));
+  }
+
+  #fit(smooth: boolean): void {
+    if (!this.#view || this.#size.width === 0 || this.#view.layout.plots.length === 0) return;
+    const next = fitTo(boundsOf(this.#view.layout, this.#view.chosen), this.#size);
+    this.#heading = smooth && !isCalm() ? next : null;
+    if (!this.#heading) this.#look(next);
+  }
+
+  #settle(view: StageView): void {
+    jumpTo(this.#motion, goalOf(view));
+    for (const plot of view.layout.plots) this.#lit.set(plot.id, lightOf(plot.ids, view.status));
+  }
+
+  /** 往目标走一点，返回还有没有东西在动。 */
+  #advance(view: StageView, seconds: number): boolean {
+    let moving = moveOn(this.#motion, goalOf(view), seconds);
+    if (this.#heading) {
+      this.#look(glide(this.#camera, this.#heading, seconds));
+      if (this.#camera === this.#heading) this.#heading = null;
+    }
+    for (const { id, ids } of view.layout.plots) {
+      const light = this.#lit.get(id) ?? 0;
+      const goal = lightOf(ids, view.status);
+      // 正在做的一直在呼吸。
+      if (goal === 1) moving = true;
+      if (Math.abs(goal - light) < STILL) continue;
+      this.#lit.set(id, light + (goal - light) * (1 - Math.exp(-seconds * LIGHT_SPEED)));
+      moving = true;
+    }
+    return moving;
+  }
+
+  readonly #frame = (at: number): void => {
+    this.#waiting = requestAnimationFrame(this.#frame);
+    const seconds = Math.min(MAX_STEP, (at - this.#last) / 1000);
+    this.#last = at;
+    const view = this.#view;
+    if (!view || this.#size.width === 0) return;
+    const calm = isCalm();
+    const moving = !calm && this.#advance(view, seconds);
+    // 没有变化就不重画，省电。
+    if (!moving && !this.#stale) return;
+    this.#stale = false;
+    this.#draw(view, calm ? null : at / 1000);
+  };
+
+  #draw(view: StageView, time: number | null): void {
+    const { layout, titles, noted, hints, links } = view;
+    drawPicture(this.#pen, {
+      layout,
+      titles,
+      noted,
+      hints,
+      links,
+      shapes: this.#shapes,
+      glow: this.#glow,
+      motion: this.#motion,
+      lit: this.#lit,
+      clearOf: (id) => clearIn(view, id),
+      camera: this.#camera,
+      size: this.#size,
+      ratio: this.#canvas.width / this.#size.width,
+      hovered: this.#hovered,
+      time,
+      paint: this.#paint,
+    });
+  }
+}

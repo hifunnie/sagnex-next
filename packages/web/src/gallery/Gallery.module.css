@@ -92,3 +92,9 @@
     padding: var(--space-6);
   }
 }
+
+.past {
+  position: relative;
+  width: 100%;
+  height: 440px;
+}

@@ -11,6 +11,9 @@ export function setCalm(calm: boolean): void {
   apply();
 }
 
+/** 用画布画的动画没有样式可关，自己来问。 */
+export const isCalm = (): boolean => document.documentElement.hasAttribute("data-calm");
+
 /** 程序启动时调用一次。 */
 export function watchMotion(): void {
   system.addEventListener("change", apply);

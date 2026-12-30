@@ -22,6 +22,8 @@ export interface NoteListProps {
   today: Ymd;
   /** 每条备注右上角的按钮 */
   actions?: (note: NoteInfo) => ReactNode;
+  /** 放在别的内容中间，自己不留白、不滚动 */
+  bare?: boolean;
 }
 
 /** 正在写的一条备注。由页面保管和保存。 */
@@ -37,10 +39,10 @@ export interface NoteWriter {
 const isFilled = ({ text }: NoteWriter) => (text ?? "").trim() !== "";
 
 /** 已有的备注，先时间后内容，新的在前。改过的写“已修改”（备注-2）。 */
-export function NoteList({ notes, today, actions }: NoteListProps) {
+export function NoteList({ notes, today, actions, bare = false }: NoteListProps) {
   if (notes.length === 0) return <p className={styles.empty}>还没有备注</p>;
   return (
-    <ul className={styles.notes}>
+    <ul className={styles.notes} data-bare={bare || undefined}>
       {notes.map((note) => (
         <li key={note.id}>
           <header>
@@ -92,13 +94,13 @@ export function NotesBox({ writer, ...list }: NoteListProps & { writer: NoteWrit
   return (
     <div className={styles.box}>
       {writer.text !== null && <Composer writer={writer} />}
-      {(list.notes.length > 0 || writer.text === null) && <NoteList {...list} />}
+      {(list.notes.length > 0 || writer.text === null) && <NoteList {...list} bare />}
     </div>
   );
 }
 
 /** 备注按钮：鼠标停着就能看，点一下固定住，点“写备注”才能写（聚焦-12）。还没有备注时，点按钮就直接写。 */
-export function NotesPopover({ notes, today, writer }: Omit<NoteListProps, "actions"> & { writer: NoteWriter }) {
+export function NotesPopover({ notes, today, writer }: Pick<NoteListProps, "notes" | "today"> & { writer: NoteWriter }) {
   const writing = writer.text !== null;
   return (
     <Popover

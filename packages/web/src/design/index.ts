@@ -4,4 +4,5 @@ import "./status.css";
 
 export * from "./format";
 export * from "./labels";
-export { setCalm, watchMotion } from "./motion";
+export { isCalm, setCalm, watchMotion } from "./motion";
+export * from "./paint";

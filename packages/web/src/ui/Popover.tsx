@@ -58,7 +58,7 @@ function usePosition(open: boolean, side: Side | undefined, root: RefObject<HTML
     const anchor = root.current?.querySelector("button");
     if (!open || !el || !anchor) return;
     const update = () => {
-      const view = { width: document.documentElement.clientWidth, height: window.innerHeight };
+      const view = { width: document.body.clientWidth, height: window.innerHeight };
       const { left, top } = place(anchor.getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, view, side);
       el.style.setProperty("--at-left", `${left}px`);
       el.style.setProperty("--at-top", `${top}px`);
@@ -160,3 +160,11 @@ export function Popover({ trigger, title, head, side, wide = false, hover = fals
     </span>
   );
 }
+
+/** 浮层里不是列表的内容：四周留白，太长时自己滚动。foot 固定在最下面。 */
+export const PopoverBody = ({ children, foot }: { children: ReactNode; foot?: ReactNode }) => (
+  <>
+    <div className={styles.body}>{children}</div>
+    {foot && <div className={styles.foot}>{foot}</div>}
+  </>
+);

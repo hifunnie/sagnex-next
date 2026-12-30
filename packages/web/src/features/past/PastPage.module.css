@@ -1,0 +1,51 @@
+.page {
+  position: fixed;
+  inset: var(--height-topbar) 0 0;
+  overflow: clip;
+}
+
+.top {
+  position: absolute;
+  top: 14px;
+  right: 24px;
+  left: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  pointer-events: none;
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+.space {
+  flex: 1;
+}
+
+.bottom {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  display: grid;
+  gap: var(--space-5);
+  width: min(900px, 100% - 32px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.bottom > :last-child {
+  pointer-events: auto;
+}
+
+@media (max-width: 720px) {
+  .top {
+    right: 14px;
+    left: 14px;
+  }
+
+  .space {
+    display: none;
+  }
+}

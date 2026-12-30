@@ -54,20 +54,20 @@
   min-height: 22px;
 }
 
-/* 抽屉里跟着抽屉一起滚动。左边一条细线，不做成框，免得像输入框。 */
-.box .notes {
+/* 跟着外面的内容一起滚动。左边一条细线，不做成框，免得像输入框。 */
+.notes[data-bare] {
   max-height: none;
   padding: 0;
   overflow: visible;
 }
 
-.box .notes li {
+.notes[data-bare] li {
   padding: 0 0 0 var(--space-6);
   border: 0;
   border-left: 2px solid var(--line-mid);
 }
 
-.box .notes li + li {
+.notes[data-bare] li + li {
   margin-top: var(--space-6);
 }
 
