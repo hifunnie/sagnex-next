@@ -1,4 +1,3 @@
-import type { PastStatus } from "@sagnex/domain";
 import type { MapNode } from "./layout";
 
 /*
@@ -26,8 +25,8 @@ export function nameRoom({ beside, inside }: MapNode, zoom: number, isNamed: (id
 export const spokenRoom = (x: number, width: number) => Math.max(MIN_NAME, Math.min(MAX_NAME, (Math.min(x, width - x) - SCREEN_EDGE) * 2 - CAPSULE_ROOM));
 
 /** 正在进行的，放得下就写名称；字幕正说到的总是写。 */
-export function namedTasks(nodes: ReadonlyMap<string, MapNode>, status: ReadonlyMap<string, PastStatus>, spoken: string | null, zoom: number): Set<string> {
-  const wants = (id: string) => id === spoken || status.get(id) === "in_progress";
+export function namedTasks(nodes: ReadonlyMap<string, MapNode>, isDoing: (id: string) => boolean, spoken: string | null, zoom: number): Set<string> {
+  const wants = (id: string) => id === spoken || isDoing(id);
   const fits = (node: MapNode) => node.apart * zoom >= CAPSULE_HEIGHT + ROW_SPACE && nameRoom(node, zoom, wants) >= MIN_NAME;
   return new Set([...nodes.values()].filter((node) => node.id === spoken || (wants(node.id) && fits(node))).map((node) => node.id));
 }

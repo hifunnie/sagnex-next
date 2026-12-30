@@ -195,8 +195,9 @@ export class Stage {
   #moveCards(view: StageView, attention: Attention, seconds: number | null): boolean {
     const part = seconds === null ? 1 : 1 - Math.exp(-seconds * LIGHT_SPEED);
     let moving = false;
-    for (const { id, ids } of view.layout.plots) {
-      for (const [now, goal] of [[this.#lit, lightOf(ids, view.status)], [this.#clear, cardClear(view, attention, id)]] as const) {
+    for (const plot of view.layout.plots) {
+      const { id } = plot;
+      for (const [now, goal] of [[this.#lit, lightOf(view, attention, plot)], [this.#clear, cardClear(view, attention, id)]] as const) {
         const from = now.get(id) ?? 0;
         if (Math.abs(goal - from) < STILL) continue;
         now.set(id, from + (goal - from) * part);

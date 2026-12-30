@@ -61,6 +61,7 @@ export function PastSamples() {
           })}
           status={status}
           hints={new Map([["past-card", "2/5"]])}
+          archived={new Set()}
           links={LINKS}
           linked={LINKED}
           chosen={null}

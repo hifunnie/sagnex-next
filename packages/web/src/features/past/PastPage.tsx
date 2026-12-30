@@ -160,6 +160,7 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
         tasks={tasks}
         status={scene.status}
         hints={hintsOf(cards, scene)}
+        archived={scene.archived}
         links={links}
         linked={scene.links}
         chosen={chosen}

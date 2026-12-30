@@ -1,5 +1,5 @@
 import type { PastStatus } from "@sagnex/domain";
-import type { TimeLayout } from "./layout";
+import type { MapPlot, TimeLayout } from "./layout";
 import type { LinkLine } from "./link-lines";
 import type { MapMark, MotionGoal } from "./motion";
 import { namedTasks } from "./names";
@@ -11,6 +11,8 @@ export interface StageView {
   titles: ReadonlyMap<string, string>;
   status: ReadonlyMap<string, PastStatus>;
   hints: ReadonlyMap<string, string>;
+  /** 当时已归档的卡片 */
+  archived: ReadonlySet<string>;
   /** 全部软关联的线，以及当时已经有的是哪些 */
   lines: readonly LinkLine[];
   linked: ReadonlySet<string>;
@@ -36,20 +38,27 @@ const QUIET_CARD = 0.6;
 
 /** 某一刻，哪些卡片要清楚地画。 */
 export interface Attention {
-  /** 任务是不是活跃：正在进行、已暂停，或者字幕正说到 */
+  /** 任务是不是活跃：正在进行、已暂停，或者字幕正说到。已归档的卡片里只有字幕正说到的算 */
   isActive: (taskId: string) => boolean;
   /** 有活跃任务的卡片 */
   active: ReadonlySet<string>;
   /** 里面的任务全部清楚：打开了全貌、只看这张，或者鼠标停在上面 */
   isFull: (cardId: string) => boolean;
+  /** 已经归档，也没有要看它 */
+  isResting: (cardId: string) => boolean;
 }
 
-export function attentionOf({ layout, status, mark, whole, chosen }: StageView, focused: string | null): Attention {
-  const isActive = (id: string) => id === mark?.id || status.get(id) === "in_progress" || status.get(id) === "paused";
+export function attentionOf({ layout, status, archived, mark, whole, chosen }: StageView, focused: string | null): Attention {
+  const isFull = (cardId: string) => whole || cardId === chosen || cardId === focused;
+  const isActive = (id: string) => {
+    if (id === mark?.id) return true;
+    return !archived.has(layout.nodes.get(id)?.cardId ?? "") && (status.get(id) === "in_progress" || status.get(id) === "paused");
+  };
   return {
     isActive,
     active: new Set(layout.plots.filter((plot) => plot.ids.some(isActive)).map((plot) => plot.id)),
-    isFull: (cardId) => whole || cardId === chosen || cardId === focused,
+    isFull,
+    isResting: (cardId) => archived.has(cardId) && !isFull(cardId),
   };
 }
 
@@ -65,7 +74,7 @@ export const cardClear = (view: StageView, { active, isFull }: Attention, cardId
 /** 软关联平时显不显示：两边都有活跃任务，或者有一边全部清楚。 */
 export const isLinkShown = ({ active, isFull }: Attention, { ends }: MapLink) => ends.every((end) => active.has(end.cardId)) || ends.some((end) => isFull(end.cardId));
 
-export function goalOf(view: StageView, { isActive, isFull }: Attention, zoom: number): MotionGoal {
+export function goalOf(view: StageView, { isActive, isFull, isResting }: Attention, zoom: number): MotionGoal {
   const { layout, status, mark, whole, speed } = view;
   const shownOf = (id: string, now: PastStatus) => {
     const cardId = layout.nodes.get(id)?.cardId ?? "";
@@ -73,11 +82,13 @@ export function goalOf(view: StageView, { isActive, isFull }: Attention, zoom: n
     if (!now) return whole ? FUTURE * clear : 0;
     return isActive(id) || isFull(cardId) ? clear : QUIET_TASK * clear;
   };
-  return { status, shownOf, named: namedTasks(layout.nodes, status, mark?.id ?? null, zoom), wires: layout.wires, mark, speed };
+  const isDoing = (id: string) => status.get(id) === "in_progress" && !isResting(layout.nodes.get(id)?.cardId ?? "");
+  return { status, shownOf, named: namedTasks(layout.nodes, isDoing, mark?.id ?? null, zoom), wires: layout.wires, mark, speed };
 }
 
-/** 卡片有多亮：有正在做的最亮，只有暂停的亮一半。 */
-export function lightOf(ids: readonly string[], status: StageView["status"]): number {
+/** 卡片有多亮：有正在做的最亮，只有暂停的亮一半，已归档的不亮。 */
+export function lightOf({ status }: StageView, { isResting }: Attention, { id: cardId, ids }: MapPlot): number {
+  if (isResting(cardId)) return 0;
   if (ids.some((id) => status.get(id) === "in_progress")) return 1;
   return ids.some((id) => status.get(id) === "paused") ? 0.45 : 0;
 }

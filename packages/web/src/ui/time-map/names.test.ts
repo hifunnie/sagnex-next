@@ -6,7 +6,7 @@ import { namedTasks, spokenRoom } from "./names";
 const chain = (...ids: string[]) => ({ ids, links: ids.slice(1).map((to, index) => ({ from: ids[index] ?? "", to })) });
 const { nodes, plots } = layoutTime([{ id: "card", title: "card", lanes: [chain("a", "b", "c"), chain("d", "e")] }], 1.6);
 const doing = (...ids: string[]) => new Map<string, PastStatus>(ids.map((id) => [id, "in_progress"]));
-const named = (status: ReadonlyMap<string, PastStatus>, zoom: number, spoken: string | null = null) => [...namedTasks(nodes, status, spoken, zoom)].toSorted();
+const named = (status: ReadonlyMap<string, PastStatus>, zoom: number, spoken: string | null = null) => [...namedTasks(nodes, (id) => status.get(id) === "in_progress", spoken, zoom)].toSorted();
 
 describe("过去：名称", () => {
   it("过去-3 放得下才写名称，缩小后只剩圆点；没在进行的不写", () => {
