@@ -157,7 +157,7 @@ function useHands(stage: StageRef, { onOver, onPickCard, linger }: HandsOptions)
 }
 
 /** 一批建几个任务按钮 */
-const SPOT_BATCH = 80;
+const SPOT_BATCH = 30;
 
 const Look = createContext<TaskLook | null>(null);
 /** 只在小卡片打开时才画，所以内容变了，只有打开的那个跟着变。 */

@@ -1,4 +1,5 @@
 import type { Scope } from "@sagnex/domain";
+import { setReturning } from "@/base/returning";
 import { createStore, useStore } from "@/base/store";
 
 export interface Target {
@@ -38,12 +39,16 @@ const read = () => routeOf(window.location.pathname, window.location.search);
 const depth = () => (window.history.state as { depth?: number } | null)?.depth ?? 0;
 
 const store = createStore<Route>(read());
-window.addEventListener("popstate", () => store.set(read()));
+window.addEventListener("popstate", () => {
+  setReturning(true);
+  store.set(read());
+});
 
 /** 打开另一个页面，可以用浏览器的后退键返回。 */
 export function openPage(route: Route): void {
   if (addressOf(route) === addressOf(store.get())) return;
   window.history.pushState({ depth: depth() + 1 }, "", addressOf(route));
+  setReturning(false);
   store.set(route);
   window.scrollTo(0, 0);
 }

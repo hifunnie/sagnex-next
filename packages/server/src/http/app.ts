@@ -5,6 +5,7 @@ import { secureHeaders } from "hono/secure-headers";
 import type { Storage } from "../storage/database.ts";
 import { createApi } from "./api.ts";
 import { guard } from "./guard.ts";
+import { buildOf, cachePages } from "./pages.ts";
 
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
 
@@ -30,9 +31,10 @@ export function createApp({ storage, port, webRoot }: AppOptions): Hono {
   app.use(guard(port));
   app.use(bodyLimit({ maxSize: MAX_BODY_BYTES }));
 
-  app.route("/api", createApi(storage));
+  app.route("/api", createApi(storage, buildOf(webRoot)));
   app.all("/api/*", (c) => c.json({ error: "NOT_FOUND" }, 404));
 
+  app.use(cachePages);
   app.use(serveStatic({ root: webRoot }));
   app.get("*", serveStatic({ root: webRoot, path: "index.html" }));
   return app;

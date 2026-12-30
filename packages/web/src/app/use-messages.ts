@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { setReporter, undoStep } from "@/data/perform";
 import { refresh, useWorkspaceState } from "@/data/workspace";
-import { hideToast, showProblem, showToast } from "@/ui";
+import { hasUnsaved, hideToast, showProblem, showToast } from "@/ui";
 
 setReporter(({ text, problem, undo, retry }) => void (problem ? showProblem(text, retry) : showToast(text, undo)));
 
@@ -13,6 +13,22 @@ export function useConnectionMessage(): void {
     const id = showProblem("连不上服务，看到的可能不是最新内容。", () => void refresh());
     return () => hideToast(id);
   }, [connected]);
+}
+
+const LOOK_AGAIN_MS = 1000;
+
+/** 程序更新后，旧页面自动重新打开；有没保存的内容时，等保存或取消以后（补-10）。 */
+export function useLatestPage(): void {
+  const { outdated } = useWorkspaceState();
+  useEffect(() => {
+    if (!outdated) return;
+    const reopen = () => {
+      if (!hasUnsaved()) window.location.reload();
+    };
+    reopen();
+    const timer = setInterval(reopen, LOOK_AGAIN_MS);
+    return () => clearInterval(timer);
+  }, [outdated]);
 }
 
 const TYPING = "input, textarea, [contenteditable]";

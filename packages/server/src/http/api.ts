@@ -14,7 +14,7 @@ import { createBackupApi } from "./backup-api.ts";
 const HEARTBEAT_MS = 30_000;
 
 /** 全部接口：读取数据、提交操作、agent 的工具、备份恢复、得知数据有变化。 */
-export function createApi(storage: Storage): Hono {
+export function createApi(storage: Storage, build: string): Hono {
   const { db } = storage;
   const api = new Hono();
   const commands = createCommands(db);
@@ -66,7 +66,7 @@ export function createApi(storage: Storage): Hono {
       changes.on("change", send);
       stream.onAbort(() => void changes.off("change", send));
       while (!stream.aborted) {
-        await stream.writeSSE({ event: "heartbeat", data: "" });
+        await stream.writeSSE({ event: "heartbeat", data: build });
         await stream.sleep(HEARTBEAT_MS);
       }
     }),

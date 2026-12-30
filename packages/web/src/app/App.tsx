@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { useRoute } from "@/data/route";
+import { addressOf, useRoute } from "@/data/route";
 import { connect, type Loaded, useWorkspaceState } from "@/data/workspace";
 import { setBlur, setCalm } from "@/design";
 import { AllPage } from "@/features/all/AllPage";
@@ -8,8 +8,9 @@ import { FocusPage } from "@/features/focus/FocusPage";
 import { PastPage } from "@/features/past/PastPage";
 import { SearchBox } from "@/features/search/SearchBox";
 import { Blank, Overlays, Page } from "@/ui";
+import { Crash } from "./Crash";
 import { MainBar } from "./MainBar";
-import { useConnectionMessage, useUndoKey } from "./use-messages";
+import { useConnectionMessage, useLatestPage, useUndoKey } from "./use-messages";
 
 const Gallery = lazy(() => import("@/gallery/Gallery"));
 
@@ -34,10 +35,21 @@ function Current({ data }: { data: Loaded | null }) {
   );
 }
 
+const PAGE_NAMES = { focus: null, all: "全部", past: "过去", gallery: "样式总览" };
+
+/** 补-11：浏览器标签上写明是哪一页、哪张卡片。 */
+function Title({ data }: { data: Loaded | null }) {
+  const route = useRoute();
+  const name = route.page === "card" ? data?.workspace.cards.find((card) => card.id === route.cardId)?.title : PAGE_NAMES[route.page];
+  return <title>{name ? `${name} · Sagnex` : "Sagnex"}</title>;
+}
+
 function Program() {
   const { data } = useWorkspaceState();
   useEffect(connect, []);
   useConnectionMessage();
+  useLatestPage();
+  const place = addressOf(useRoute());
   useUndoKey();
   const motion = data?.settings.motion;
   useEffect(() => setCalm(motion === "reduce"), [motion]);
@@ -45,7 +57,10 @@ function Program() {
   useEffect(() => setBlur(blur), [blur]);
   return (
     <>
-      <Current data={data} />
+      <Title data={data} />
+      <Crash place={place}>
+        <Current data={data} />
+      </Crash>
       <SearchBox workspace={data?.workspace ?? null} />
     </>
   );

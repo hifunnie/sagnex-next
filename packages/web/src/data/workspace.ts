@@ -10,9 +10,11 @@ interface State {
   /** 还没读到时为 null */
   data: Loaded | null;
   connected: boolean;
+  /** 程序已经更新，这个页面还是旧的（补-10） */
+  outdated: boolean;
 }
 
-export const workspaceStore = createStore<State>({ data: null, connected: true });
+export const workspaceStore = createStore<State>({ data: null, connected: true, outdated: false });
 let latest = 0;
 /** 已经读到，或者正在读的，至少是第几版 */
 let expected = { version: 0, reading: Promise.resolve() };
@@ -30,7 +32,7 @@ export async function refresh(): Promise<void> {
     const res = await fetch("/api/workspace");
     if (!res.ok) throw new Error(`读取失败：${res.status}`);
     const data = (await res.json()) as Loaded;
-    if (ticket === latest) workspaceStore.set({ data, connected: true });
+    if (ticket === latest) workspaceStore.set({ ...workspaceStore.get(), data, connected: true });
   } catch {
     // 没读到，下次再说到这一版时要重新读。
     expected = { version: 0, reading: Promise.resolve() };
@@ -43,6 +45,11 @@ export function connect(): () => void {
   const source = new EventSource("/api/changes");
   source.addEventListener("open", () => void refresh());
   source.addEventListener("change", ({ data }: MessageEvent<string>) => void refreshTo(Number(data)));
+  let build: string | null = null;
+  source.addEventListener("heartbeat", ({ data }: MessageEvent<string>) => {
+    build ??= data;
+    if (build !== data) workspaceStore.set({ ...workspaceStore.get(), outdated: true });
+  });
   // 浏览器会自动重连，连上后会再次触发 open。
   source.addEventListener("error", () => workspaceStore.set({ ...workspaceStore.get(), connected: false }));
   return () => source.close();
