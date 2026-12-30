@@ -47,7 +47,7 @@ describe("聚焦", () => {
   it("聚焦-8 原因取最近一次变化的，那次没写就不显示更早的", () => {
     const ws = sampleWorkspace();
     expect(latestReason(ws, "t2")).toBe("等数据");
-    ws.statusEvents.push({ ...ws.statusEvents[2]!, id: "e9", seq: 2, fromStatus: "paused", toStatus: "in_progress", desc: null });
+    ws.statusEvents = [...ws.statusEvents, { ...ws.statusEvents[2]!, id: "e9", seq: 2, fromStatus: "paused", toStatus: "in_progress", desc: null }];
     expect(latestReason(ws, "t2")).toBeNull();
     expect(latestReason(ws, "t3")).toBeNull();
   });

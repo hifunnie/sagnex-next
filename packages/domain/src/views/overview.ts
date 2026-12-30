@@ -5,6 +5,7 @@ import { activityByCard, lastActiveAt } from "../rules/activity.ts";
 import { dueTasks, earliestDue } from "../rules/due-tasks.ts";
 import type { DueState, Ymd } from "../rules/due.ts";
 import { createPlacer } from "../rules/place.ts";
+import { rowsWhere } from "../rules/rows.ts";
 import { linkEnds } from "../rules/soft-links.ts";
 import { type Summary, summarizeWorkspace } from "../rules/summary.ts";
 import { tagsOf } from "../rules/tags.ts";
@@ -72,7 +73,7 @@ function describeCards(ws: Workspace, cards: readonly Card[], keyword: string, t
       card,
       summary: summaries.get(card.id) as Summary,
       tags: tagsOf(ws, card.id),
-      streams: ws.streams.filter((stream) => stream.cardId === card.id && stream.archivedAt === null).length,
+      streams: rowsWhere(ws.streams, "cardId", card.id).filter((stream) => stream.archivedAt === null).length,
       links: links.get(card.id) ?? 0,
       lastActiveAt: lastActiveAt(card, times.get(card.id)),
       hit: hit && hit.kind !== "card" ? hit : null,

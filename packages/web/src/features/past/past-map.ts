@@ -1,14 +1,12 @@
-import { createPlacer, linkEnds, titleOf, type Workspace } from "@sagnex/domain";
+import { createPlacer, linkEnds, rowsWhere, titleOf, type Workspace } from "@sagnex/domain";
 import type { MapCard, MapLink } from "@/ui";
 
 /** 过去-1：有任务的卡片都在，包括已归档的。先后用现在的（过去-4）。 */
 export function mapCards(ws: Workspace): MapCard[] {
-  const tasksOf = Map.groupBy(ws.tasks, (task) => task.streamId);
-  const streamsOf = Map.groupBy(ws.streams, (stream) => stream.cardId);
   return ws.cards.flatMap(({ id, title }) => {
-    const lanes = (streamsOf.get(id) ?? []).flatMap((stream) => {
-      const ids = (tasksOf.get(stream.id) ?? []).map((task) => task.id);
-      const links = ws.hardLinks.filter((link) => ids.includes(link.toTaskId)).map(({ fromTaskId, toTaskId }) => ({ from: fromTaskId, to: toTaskId }));
+    const lanes = rowsWhere(ws.streams, "cardId", id).flatMap((stream) => {
+      const ids = rowsWhere(ws.tasks, "streamId", stream.id).map((task) => task.id);
+      const links = ids.flatMap((task) => rowsWhere(ws.hardLinks, "toTaskId", task)).map(({ fromTaskId, toTaskId }) => ({ from: fromTaskId, to: toTaskId }));
       return ids.length > 0 ? [{ ids, links }] : [];
     });
     return lanes.length > 0 ? [{ id, title, lanes }] : [];

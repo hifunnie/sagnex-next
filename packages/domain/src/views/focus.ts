@@ -1,6 +1,7 @@
 import type { Card, Stream, Tag, Task, Workspace } from "../model/workspace.ts";
 import { activityByCard, lastActiveAt } from "../rules/activity.ts";
 import { byCreation, sortByOrder } from "../rules/order.ts";
+import { rowsWhere } from "../rules/rows.ts";
 import { type Summary, summarizeWorkspace } from "../rules/summary.ts";
 import { tagsOf } from "../rules/tags.ts";
 
@@ -29,9 +30,9 @@ const STATUS_RANK = { in_progress: 0, paused: 1, todo: 2, done: 3, empty: 4 };
 
 /** 一条任务流里能聚焦的任务，按先后排，进行中的在前。 */
 function focusable(ws: Workspace, streamId: string): Task[] {
-  const all = ws.tasks.filter((task) => task.streamId === streamId);
-  const ids = new Set(all.map((task) => task.id));
-  const ordered = sortByOrder(all, ws.hardLinks.filter((link) => ids.has(link.toTaskId)));
+  const all = rowsWhere(ws.tasks, "streamId", streamId);
+  if (!all.some((task) => task.status === "in_progress" || task.status === "paused")) return [];
+  const ordered = sortByOrder(all, all.flatMap((task) => rowsWhere(ws.hardLinks, "toTaskId", task.id)));
   return [...ordered.filter((task) => task.status === "in_progress"), ...ordered.filter((task) => task.status === "paused")];
 }
 
@@ -41,8 +42,8 @@ export function buildFocus(ws: Workspace): FocusView {
   const times = activityByCard(ws);
   const summaryOf = (rows: Map<string, Summary>, id: string) => rows.get(id) as Summary;
   const streamsOf = (cardId: string) =>
-    ws.streams
-      .filter((stream) => stream.cardId === cardId && stream.archivedAt === null)
+    rowsWhere(ws.streams, "cardId", cardId)
+      .filter((stream) => stream.archivedAt === null)
       .map((stream) => ({ stream, summary: summaryOf(summaries.streams, stream.id), tasks: focusable(ws, stream.id) }))
       .filter(({ tasks }) => tasks.length > 0)
       .toSorted((a, b) => STATUS_RANK[a.summary.status] - STATUS_RANK[b.summary.status] || byCreation(a.stream, b.stream));
@@ -63,11 +64,11 @@ export function buildFocus(ws: Workspace): FocusView {
 /** 一个任务紧挨着的前后任务，进行中的在前。 */
 export function neighborsOf(ws: Pick<Workspace, "tasks" | "hardLinks">, taskId: string): { before: Task[]; after: Task[] } {
   const pick = (ids: readonly string[]) =>
-    ws.tasks
-      .filter((task) => ids.includes(task.id))
+    ids
+      .flatMap((id) => rowsWhere(ws.tasks, "id", id))
       .toSorted((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || byCreation(a, b));
   return {
-    before: pick(ws.hardLinks.filter((link) => link.toTaskId === taskId).map((link) => link.fromTaskId)),
-    after: pick(ws.hardLinks.filter((link) => link.fromTaskId === taskId).map((link) => link.toTaskId)),
+    before: pick(rowsWhere(ws.hardLinks, "toTaskId", taskId).map((link) => link.fromTaskId)),
+    after: pick(rowsWhere(ws.hardLinks, "fromTaskId", taskId).map((link) => link.toTaskId)),
   };
 }

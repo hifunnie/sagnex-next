@@ -30,6 +30,8 @@ export function buildToday(ws: Workspace, today: Ymd, dueDays: number) {
   const blocked = new Set(ws.hardLinks.filter((link) => !doneIds.has(link.fromTaskId)).map((link) => link.toTaskId));
   const open = ws.tasks.filter((task) => placeOf("task", task.id)?.archived === false);
 
+  const startable = Map.groupBy(open.filter((task) => task.status === "todo" && !blocked.has(task.id)), (task) => placeOf("task", task.id)?.card.id);
+
   const brief = (task: Task) => {
     const place = placeOf("task", task.id);
     return { id: task.id, title: task.title, card: place?.card.title, stream: place?.stream?.title, dueAt: task.dueAt, priority: task.priority };
@@ -42,7 +44,7 @@ export function buildToday(ws: Workspace, today: Ymd, dueDays: number) {
     tags: tags.map((tag) => tag.name),
     progress: `${summary.done}/${summary.total}`,
     doing: streams.flatMap(({ tasks }) => tasks.filter((task) => task.status === "in_progress").map(inside)),
-    canStart: open.filter((task) => task.status === "todo" && !blocked.has(task.id) && placeOf("task", task.id)?.card === card).map(inside),
+    canStart: (startable.get(card.id) ?? []).map(inside),
   });
   const quietDays = (task: Task) => daysBetween(localDay(new Date(touched(task))), today);
   const finishedOn = (task: Task) => (task.completedAt ? localDay(new Date(task.completedAt)) : "");

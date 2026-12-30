@@ -1,5 +1,6 @@
 import type { Card, HardLink, Stream, Tag, Task, Workspace } from "../model/workspace.ts";
 import { byCreation, hasLoop, sortByOrder } from "../rules/order.ts";
+import { rowsWhere } from "../rules/rows.ts";
 import { type Summary, summarize } from "../rules/summary.ts";
 import { tagsOf } from "../rules/tags.ts";
 
@@ -27,13 +28,11 @@ export interface CardDetail {
 export function buildCardDetail(ws: Workspace, cardId: string): CardDetail | null {
   const card = ws.cards.find((row) => row.id === cardId);
   if (!card) return null;
-  const all = ws.streams
-    .filter((row) => row.cardId === cardId)
+  const all = rowsWhere(ws.streams, "cardId", cardId)
     .toSorted(byCreation)
     .map((stream) => {
-      const tasks = ws.tasks.filter((task) => task.streamId === stream.id);
-      const ids = new Set(tasks.map((task) => task.id));
-      const links = ws.hardLinks.filter((link) => ids.has(link.toTaskId));
+      const tasks = rowsWhere(ws.tasks, "streamId", stream.id);
+      const links = tasks.flatMap((task) => rowsWhere(ws.hardLinks, "toTaskId", task.id));
       return { stream, summary: summarize(tasks), tasks: sortByOrder(tasks, links), links };
     });
   const open = all.filter(({ stream }) => stream.archivedAt === null);

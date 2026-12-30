@@ -15,6 +15,7 @@ export * from "./rules/pause.ts";
 export * from "./rules/place.ts";
 export * from "./rules/refusal.ts";
 export * from "./rules/removal.ts";
+export * from "./rules/rows.ts";
 export * from "./rules/soft-links.ts";
 export * from "./rules/streams.ts";
 export * from "./rules/summary.ts";
