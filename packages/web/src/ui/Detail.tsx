@@ -64,7 +64,7 @@ export function EmptySlot({ children, onClick }: { children: string; onClick: ()
   );
 }
 
-/** 任务右边的“+”，鼠标经过任务或用键盘走到时出现（详情-10）。 */
+/** 任务右边的“+”，鼠标经过任务或用键盘走到时出现，触屏上一直在（详情-10、部署-21）。 */
 export function PlusButton(props: TriggerProps) {
   return (
     <button {...props} type="button" className={styles.plus} aria-label="接着做什么">

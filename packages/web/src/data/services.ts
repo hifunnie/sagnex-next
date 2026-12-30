@@ -1,7 +1,8 @@
 import type { AddService, BackupRules, BackupServices, EditService, OpenedBackup, ServiceRules, StoredBackup } from "@sagnex/domain";
 import { createStore, useStore } from "@/base/store";
 import { saveAs } from "./backup";
-import { CommandError, onEvent, post } from "./workspace";
+import { onEvent } from "./live";
+import { CommandError, post } from "./workspace";
 
 /** 还没读到时为 null。 */
 const store = createStore<BackupServices | null>(null);

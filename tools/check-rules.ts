@@ -4,7 +4,7 @@ import path from "node:path";
 /** 核对：已经做完的阶段里，每条规则都要有名称带着它编号的测试。 */
 
 /** 每做完一个阶段，把它加进来。 */
-const DONE_STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const DONE_STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -28,7 +28,7 @@ const firstDoc = Array.from(
 /** 开发计划把第一份文档的全部规则排在这个阶段。 */
 const RULES_STAGE = 2;
 
-const wanted = Array.from(table.matchAll(/^\| (\d) \| (.+) \|$/gm))
+const wanted = Array.from(table.matchAll(/^\| (\d+) \| (.+) \|$/gm))
   .filter((row) => DONE_STAGES.includes(Number(row[1])))
   .flatMap((row) => (Number(row[1]) === RULES_STAGE ? firstDoc : idsIn(row[2] ?? "")));
 

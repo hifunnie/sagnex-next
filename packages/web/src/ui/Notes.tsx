@@ -136,7 +136,7 @@ export function NotesPopover({ notes, today, writer }: Pick<NoteListProps, "note
         <div className={styles.panel}>
           {writing && (
             <div className={styles.write}>
-              <Input writer={writer} placeholder="随手记一句，Ctrl + 回车保存" />
+              <Input writer={writer} placeholder={matchMedia("(hover: none)").matches ? "随手记一句" : "随手记一句，Ctrl + 回车保存"} />
             </div>
           )}
           {(notes.length > 0 || !writing) && <NoteList notes={notes} today={today} />}

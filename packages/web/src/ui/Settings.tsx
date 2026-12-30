@@ -44,7 +44,7 @@ export function SettingRow({ title, about, tag, note, lead, problem = false, chi
         {note && <small>{note}</small>}
         {about && <small data-problem={problem || undefined}>{about}</small>}
       </div>
-      {children}
+      {children && <div className={styles.side}>{children}</div>}
     </div>
   );
 }

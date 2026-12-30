@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect } from "react";
+import { connect } from "@/data/live";
 import { addressOf, useRoute } from "@/data/route";
-import { connect, type Loaded, useWorkspaceState } from "@/data/workspace";
+import { type Loaded, useWorkspaceState } from "@/data/workspace";
 import { setBlur, setCalm } from "@/design";
 import { AllPage } from "@/features/all/AllPage";
 import { CardPage } from "@/features/card/CardPage";
 import { FocusPage } from "@/features/focus/FocusPage";
 import { PastPage } from "@/features/past/PastPage";
 import { SearchBox } from "@/features/search/SearchBox";
-import { Blank, Overlays, Page } from "@/ui";
+import { Blank, Button, Overlays, Page } from "@/ui";
 import { Crash } from "./Crash";
 import { MainBar } from "./MainBar";
 import { useConnectionMessage, useLatestPage, useUndoKey } from "./use-messages";
@@ -44,8 +45,19 @@ function Title({ data }: { data: Loaded | null }) {
   return <title>{name ? `${name} · Sagnex` : "Sagnex"}</title>;
 }
 
+/** 部署-7：不能进来时，只说明原因和怎么办。 */
+const Refused = ({ reason }: { reason: string }) => (
+  <Page>
+    <Blank title="打不开 Sagnex" about={reason}>
+      <Button kind="primary" onClick={() => window.location.reload()}>
+        重新打开
+      </Button>
+    </Blank>
+  </Page>
+);
+
 function Program() {
-  const { data } = useWorkspaceState();
+  const { data, refused } = useWorkspaceState();
   useEffect(connect, []);
   useConnectionMessage();
   useLatestPage();
@@ -55,6 +67,7 @@ function Program() {
   useEffect(() => setCalm(motion === "reduce"), [motion]);
   const blur = data?.settings.blur ?? false;
   useEffect(() => setBlur(blur), [blur]);
+  if (refused !== null) return <Refused reason={refused} />;
   return (
     <>
       <Title data={data} />

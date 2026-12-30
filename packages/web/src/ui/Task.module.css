@@ -278,3 +278,15 @@
   opacity: 1;
   transform: none;
 }
+
+/* 触屏没有“鼠标经过”，一直看得到（部署-21）。小一点，不挡说明。 */
+@media (hover: none) {
+  .plus {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+
+  .task[data-kind="node"] .description {
+    margin-right: var(--space-3);
+  }
+}

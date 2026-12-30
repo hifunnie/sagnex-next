@@ -6,6 +6,7 @@ import { useSize } from "../use-size";
 import { layoutTime, type MapCard } from "./layout";
 import { routeLinks } from "./link-lines";
 import type { Focus } from "./pick";
+import { Pinch } from "./pinch";
 import type { MapLink } from "./picture";
 import { Stage } from "./stage";
 import type { StageView } from "./goal";
@@ -94,7 +95,7 @@ interface HandsOptions {
   linger: ReturnType<typeof useLinger>["linger"];
 }
 
-/** 在画布上按住拖动、点任务和卡片、停在任务上。 */
+/** 在画布上按住拖动、两个手指缩放、点任务和卡片、停在任务上。 */
 function useHands(stage: StageRef, { onOver, onPickCard, linger }: HandsOptions) {
   const leave = () => {
     stage.current?.hover(null);
@@ -115,6 +116,7 @@ function useHands(stage: StageRef, { onOver, onPickCard, linger }: HandsOptions)
     // 有固定住的小卡片或列表时，这一下只是收起它。
     else if (focus?.type !== "link" && !closing) onPickCard(focus?.id ?? null);
   };
+  const [pinch] = useState(() => new Pinch());
   const start = useRef<(Point & { moved: boolean; closing: boolean }) | null>(null);
   const spot = ({ currentTarget, clientX, clientY }: PointerEvent<HTMLElement>): Point => {
     const box = currentTarget.getBoundingClientRect();
@@ -123,11 +125,20 @@ function useHands(stage: StageRef, { onOver, onPickCard, linger }: HandsOptions)
   return {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.button !== 0) return;
-      start.current = { ...spot(event), moved: false, closing: isPinned() };
+      pinch.down(event.pointerId, spot(event));
+      // 第二个手指按下以后，就不再是拖动或点一下了。
+      start.current = pinch.active ? null : { ...spot(event), moved: false, closing: isPinned() };
+      if (pinch.active) closePopovers();
       event.currentTarget.setPointerCapture(event.pointerId);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const at = spot(event);
+      const two = pinch.move(event.pointerId, at);
+      if (two) {
+        stage.current?.drag(two.by.x, two.by.y);
+        stage.current?.zoom(two.at, two.times);
+        return;
+      }
       const from = start.current;
       if (!from) {
         event.currentTarget.dataset["over"] = point(at);
@@ -143,13 +154,15 @@ function useHands(stage: StageRef, { onOver, onPickCard, linger }: HandsOptions)
       event.currentTarget.toggleAttribute("data-dragging", true);
     },
     onPointerUp: (event: PointerEvent<HTMLElement>) => {
+      pinch.up(event.pointerId);
       const from = start.current;
       start.current = null;
       event.currentTarget.toggleAttribute("data-dragging", false);
       if (!from || from.moved) return;
       press(stage.current?.pick(from) ?? null, from.closing);
     },
-    onPointerCancel: () => {
+    onPointerCancel: ({ pointerId }: PointerEvent<HTMLElement>) => {
+      pinch.up(pointerId);
       start.current = null;
     },
     onPointerLeave: leave,

@@ -108,3 +108,12 @@
 .plus:hover {
   background: var(--accent-deep);
 }
+
+/* 触屏上一直看得到，所以用浅的，不抢任务名称（部署-21）。 */
+@media (hover: none) {
+  .plus {
+    border: 1px solid var(--accent-line);
+    background: var(--bg-surface);
+    color: var(--accent);
+  }
+}

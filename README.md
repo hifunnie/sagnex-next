@@ -2,7 +2,7 @@
 
 自己电脑上用的个人计划。一张卡片是一件事，里面有几条任务流，每条流里是有先后的任务。
 
-只在本机运行，别的电脑访问不到，数据都在这台电脑上。
+默认只在本机运行，别的电脑访问不到，数据都在这台电脑上。想在手机或别的电脑上用自己的这一份，见 [部署](docs/08-部署.md)。
 
 ## 使用
 
@@ -12,7 +12,7 @@
 | 启动 | `npm start`，再打开 http://127.0.0.1:4320 |
 | 停止 | 在启动它的终端里按 Ctrl + C |
 
-启动它的终端要一直开着。找不到 `npm` 时，先运行 `. ~/.nvm/nvm.sh`。
+启动它的终端要一直开着。想开机自动启动，运行 `npm run autostart`，按提示做。找不到 `npm` 时，先运行 `. ~/.nvm/nvm.sh`。
 
 - **数据**在 `data` 文件夹。每天自动备份，放在 `data/backups`，默认留 30 天，在设置 → 备份 → 这台电脑 → 管理里可以改。
 - **再存一份到别处**：设置 → 备份 → 自动备份 → 添加，可以存到 U 盘、坚果云、NAS 或云存储，见 [备份服务](docs/07-备份服务.md)。
@@ -41,6 +41,7 @@
 - 改外观只改 `packages/web/src/design`，公用零件在 `packages/web/src/ui`。
 - 测试名称要带规则编号，`tools/check-rules.ts` 会核对有没有漏。
 - 加一种操作：在 `packages/domain/src/commands` 写明要提交的内容，在 `packages/server/src/commands` 加一个文件并登记到 `index.ts`。要给 agent 用，再加到 `packages/domain/src/agent/tools.ts` 和 `packages/server/src/agent/writes.ts`。
+- 加一种登录方式：在 `packages/server/src/access` 写一个文件，登记到 `index.ts`，再加进 `contract.test.ts`。
 - 加一种备份服务：在 `packages/server/src/backup/services` 写一个文件，登记到 `index.ts`，再加进 `contract.test.ts`。
 - 改数据库结构：只在 `storage/migrations.ts` 末尾加一步，不改旧的。
 - 发新版：改全部 `package.json` 里的版本号，写更新记录，检查通过后打标签。

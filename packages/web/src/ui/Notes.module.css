@@ -93,3 +93,10 @@
   color: var(--text-faint);
   font-size: var(--size-tiny);
 }
+
+/* 触屏上没有 Ctrl 键，不提示（部署-21）。 */
+@media (hover: none) {
+  .send small {
+    visibility: hidden;
+  }
+}

@@ -1,6 +1,8 @@
 import { EventEmitter } from "node:events";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
+import { describeAccess, readAccess } from "./access/index.ts";
+import { SetupProblem } from "./access/login.ts";
 import { BackupKeeper } from "./backup/keeper.ts";
 import { exportBackup } from "./backup/restore.ts";
 import { openServiceStore } from "./backup/service-store.ts";
@@ -11,16 +13,27 @@ import { openStorage } from "./storage/database.ts";
 
 // 固定只监听本机，不提供对外开放的设置。
 const HOST = "127.0.0.1";
-const PORT = Number(process.env["SAGNEX_PORT"] ?? 4320);
+/** 要人来改才能启动。自动启动看到它就不再重试（部署-19） */
+const NEEDS_FIXING = 78;
 
 /** 启动不了时只说原因，不显示一大段程序内部的文字。 */
-function stop(reason: string): never {
+function stop(reason: string, code = 1): never {
   console.error(`Sagnex 没有启动：${reason}`);
-  process.exit(1);
+  process.exit(code);
 }
 
 const webRoot = fileURLToPath(new URL("../../web/dist", import.meta.url));
-if (!buildOf(webRoot)) stop("还没有打包界面，请先运行 npm run build。");
+if (!buildOf(webRoot)) stop("还没有打包界面，请先运行 npm run build。", NEEDS_FIXING);
+
+function whoCanOpen() {
+  try {
+    return readAccess(process.env);
+  } catch (error) {
+    if (error instanceof SetupProblem) return stop(`${error.message}。`, NEEDS_FIXING);
+    throw error;
+  }
+}
+const access = whoCanOpen();
 
 /** 先打开数据库：需要升级时，在开始接受请求之前完成。 */
 function open() {
@@ -41,13 +54,13 @@ const keeper = new BackupKeeper({
 
 /** 占到端口以后才开始自动备份，不然不小心启动第二份时会重复。 */
 let stopServices: () => void = () => undefined;
-const server = serve({ fetch: createApp({ storage, keeper, changes, port: PORT, webRoot }).fetch, hostname: HOST, port: PORT }, () => {
+const server = serve({ fetch: createApp({ storage, keeper, changes, access, webRoot }).fetch, hostname: HOST, port: access.port }, () => {
   stopServices = keeper.start();
-  console.log(`Sagnex 已启动：http://${HOST}:${PORT}`);
+  console.log(describeAccess(access));
 });
 
 server.on("error", (error: NodeJS.ErrnoException) => {
-  stop(error.code === "EADDRINUSE" ? `端口 ${PORT} 已被占用，可能已经启动了一份。` : error.message);
+  stop(error.code === "EADDRINUSE" ? `端口 ${access.port} 已被占用，可能已经启动了一份。` : error.message);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { sampleWorkspace } from "@sagnex/domain/testing";
 import { beforeEach, describe, expect, it } from "vitest";
+import { readAccess } from "../access/index.ts";
 import { BackupKeeper } from "../backup/keeper.ts";
 import { openServiceStore } from "../backup/service-store.ts";
 import { openStorage } from "../storage/database.ts";
@@ -15,7 +16,7 @@ beforeEach(() => {
   replaceWorkspace(storage.db, sampleWorkspace());
   const [store, changes] = [openServiceStore(folder), new EventEmitter()];
   const keeper = new BackupKeeper({ store, dataFolder: folder, makeBackup: () => "{}", onChange: () => undefined });
-  app = createApp({ storage, keeper, changes, port: 4320, webRoot: "./不存在" });
+  app = createApp({ storage, keeper, changes, access: readAccess({}), webRoot: "./不存在" });
 });
 
 const own = { host: "127.0.0.1:4320" };
