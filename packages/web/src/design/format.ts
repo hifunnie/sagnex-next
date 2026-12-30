@@ -11,10 +11,13 @@ export function formatDue(due: Ymd, today: Ymd, done = false): string {
   return `${shortDay(due)} 截止`;
 }
 
+/** 12-30，不是今年的带上年份。 */
+export const formatDay = (day: Ymd, today: Ymd): string => (day.slice(0, 4) === today.slice(0, 4) ? shortDay(day) : day);
+
 /** 一个时刻：12-30 14:05。不是今年的带上年份。 */
 export function formatMoment(at: string, today: Ymd): string {
   const time = new Date(at);
   const day = localDay(time);
   const clock = [time.getHours(), time.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
-  return `${day.slice(0, 4) === today.slice(0, 4) ? shortDay(day) : day} ${clock}`;
+  return `${formatDay(day, today)} ${clock}`;
 }

@@ -10,9 +10,9 @@ const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2.4;
 const MAX_FIT = 1.35;
 /** 上面让出时间范围，下面让出字幕和播放条 */
-const ROOM = { side: 24, top: 66, bottom: 142 };
+const ROOM = { side: 24, top: 66, bottom: 196 };
 /** 窄屏时上面有两行，也不缩得太小：先看最上面的，其余的拖过去看 */
-const NARROW = { below: 720, side: 8, top: 108, zoom: 0.62 };
+const NARROW = { below: 720, side: 8, top: 108, bottom: 170, zoom: 0.62 };
 const GLIDE_SPEED = 7;
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -22,8 +22,8 @@ export const toScreen = ({ zoom, x, y }: Camera, point: Point): Point => ({ x: p
 /** 让这一块正好放进窗口。 */
 export function fitTo({ left, top, right, bottom }: Bounds, { width, height }: Size): Camera {
   const narrow = width < NARROW.below;
-  const { side, top: above } = narrow ? NARROW : ROOM;
-  const free = { width: width - side * 2, height: height - above - ROOM.bottom };
+  const { side, top: above, bottom: under } = narrow ? NARROW : ROOM;
+  const free = { width: width - side * 2, height: height - above - under };
   const zoom = clamp(Math.min(free.width / (right - left), free.height / (bottom - top)), narrow ? NARROW.zoom : MIN_ZOOM, MAX_FIT);
   const spare = Math.max(0, free.height - (bottom - top) * zoom);
   return { zoom, x: width / 2 - ((left + right) / 2) * zoom, y: above + spare / 2 - top * zoom };

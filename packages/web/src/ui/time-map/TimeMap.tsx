@@ -9,6 +9,8 @@ import styles from "./TimeMap.module.css";
 export interface TimeMapHandle {
   /** 看全部，或者看选中的那张卡片 */
   fit: () => void;
+  /** 让这个任务看得见，不被 panel 挡住 */
+  reveal: (id: string, panel: Element | null) => void;
 }
 
 export interface MapTask {
@@ -103,7 +105,7 @@ export function TimeMap({ cards, tasks, onOpen, handle, ...view }: TimeMapProps)
   const show = useEffectEvent(() => layout && stage.current?.show({ ...view, layout, titles }));
   // 每次有变化都告诉画布；画布自己比较，没变的不会重算。
   useEffect(() => void show());
-  useImperativeHandle(handle, () => ({ fit: () => stage.current?.fit() }), []);
+  useImperativeHandle(handle, () => ({ fit: () => stage.current?.fit(), reveal: (id, panel) => stage.current?.reveal(id, panel) }), []);
 
   useEffect(() => {
     const el = root.current;

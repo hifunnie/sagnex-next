@@ -1,0 +1,126 @@
+/* 一行 26，上下各留一点。高度固定，下面的播放条不会跳。 */
+.caption {
+  position: relative;
+  width: min(560px, 100vw - 32px);
+  height: 90px;
+  overflow: hidden;
+  border-radius: var(--radius-floating);
+  background: var(--bg-floating);
+  text-align: left;
+  transition: box-shadow var(--speed-hover);
+}
+
+.caption:hover,
+.caption[aria-expanded="true"] {
+  box-shadow: var(--shadow-rest);
+}
+
+.line {
+  position: absolute;
+  inset: auto var(--space-7) var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: 26px;
+  transform: translateY(calc(var(--at-row) * -100%));
+  animation: rise var(--speed-roll) var(--ease);
+  transition: transform var(--speed-roll) var(--ease), opacity var(--speed-roll);
+}
+
+.line[data-row="1"] {
+  opacity: 0.75;
+}
+
+.line[data-row="2"] {
+  opacity: 0.5;
+}
+
+.line[data-row="3"] {
+  opacity: 0;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.day,
+.verb {
+  flex: none;
+}
+
+.day {
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+}
+
+.verb {
+  color: var(--st-ink, var(--text-soft));
+}
+
+.title,
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 地方不够时只缩短后面的原因，名称太长才缩短。 */
+.title {
+  flex: none;
+  max-width: 60%;
+  color: var(--text-main);
+}
+
+.text {
+  color: var(--text-soft);
+}
+
+.list {
+  position: relative;
+  width: 380px;
+  max-width: 100%;
+  max-height: 300px;
+  margin: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.list button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  height: var(--height-row);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-small);
+  text-align: left;
+}
+
+.list button:hover {
+  background: var(--bg-subtle);
+}
+
+.list button[aria-current="true"] {
+  background: var(--accent-soft);
+}
+
+.list button[data-later] .title,
+.list button[data-later] .verb {
+  color: var(--text-faint);
+  font-weight: var(--weight-normal);
+}
+
+@media (max-width: 720px) {
+  .caption {
+    height: 64px;
+  }
+
+  .line[data-row="2"] {
+    opacity: 0;
+  }
+}

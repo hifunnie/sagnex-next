@@ -129,6 +129,21 @@ function drawNote(pen: Pen, { paint }: Picture, width: number, shown: number) {
   pen.stroke();
 }
 
+/** 动-8：一圈光，从外面收拢到任务边上；说到下一件时散开。 */
+function drawMark(pen: Pen, { paint }: Picture, { marked, shown, paused }: NodeMotion, width: number) {
+  if (marked < 0.02) return;
+  const grow = 5 + 11 * (1 - marked);
+  const [across, down] = width > 0 ? [width, CAPSULE_HEIGHT] : [DOT_SIZE, DOT_SIZE];
+  pen.strokeStyle = paint[paused > 0.5 ? "paused-mark" : "past-glow"];
+  for (const [line, strength] of [[7, 0.16], [2, 0.8]] as const) {
+    pen.globalAlpha = shown * marked * strength;
+    pen.lineWidth = line;
+    pen.beginPath();
+    pen.roundRect(-across / 2 - grow, -down / 2 - grow, across + grow * 2, down + grow * 2, down / 2 + grow);
+    pen.stroke();
+  }
+}
+
 /** 一个任务。大小不跟着缩放变，缩得再小也点得到。 */
 export function drawNode(pen: Pen, picture: Picture, node: MapNode): void {
   const now = picture.motion.nodes.get(node.id);
@@ -145,6 +160,7 @@ export function drawNode(pen: Pen, picture: Picture, node: MapNode): void {
   if (now.open > 0.04) width = drawCapsule(pen, picture, node, now, picture.titles.get(node.id) ?? "");
   else if (now.status === null) drawFuture(pen, picture, hovered);
   else drawDot(pen, picture, now, hovered);
+  drawMark(pen, picture, now, now.open > 0.5 ? width : 0);
   if (picture.noted.has(node.id)) drawNote(pen, picture, now.open > 0.5 ? width : 0, now.shown);
   pen.restore();
 }

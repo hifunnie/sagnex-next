@@ -1,8 +1,6 @@
 import {
-  captionAt,
   localDay,
   PAST_RANGES,
-  type PastCaption,
   type PastNews,
   pastMarks,
   pastNews,
@@ -18,8 +16,10 @@ import { useMemo, useRef } from "react";
 import { setPastView, usePastView } from "@/data/past-view";
 import { useToday } from "@/data/use-today";
 import { STATUS_TEXT } from "@/design";
-import { Blank, Button, Caption, closePopovers, IconButton, type MapCard, Page, Picker, Player, Segments, Tally, TimeMap, type TimeMapHandle, TimeTrack } from "@/ui";
+import { Blank, Button, closePopovers, IconButton, type MapCard, Page, Picker, Player, Segments, Tally, TimeMap, type TimeMapHandle, TimeTrack } from "@/ui";
+import { apart, createPace } from "./pace";
 import { mapCards, mapLinks } from "./past-map";
+import { NewsRoll } from "./PastNews";
 import styles from "./PastPage.module.css";
 import { PastTask, PastTaskHead } from "./PastTask";
 import { type Clock, useClock, useClockAt } from "./use-clock";
@@ -32,20 +32,6 @@ const EVERY_CARD = "";
 const dayStart = (at: number) => new Date(at).setHours(0, 0, 0, 0);
 const startOf = (day: string) => new Date(`${day}T00:00`).getTime();
 const NOON_MS = 43_200_000;
-
-const VERBS = { done: "完成", in_progress: "开始", paused: "暂停", todo: "改回待开始" } as const;
-
-/** 过去-8：当天最重要的一件事。 */
-function News({ caption, idle }: { caption: PastCaption | null; idle: boolean }) {
-  if (!caption) return <Caption text={idle ? "这天没有在做的事" : null} />;
-  const { place, status, text } = caption.main;
-  const title = place.task?.title ?? place.stream?.title ?? place.card.title;
-  return (
-    <Caption verb={status ? VERBS[status] : "备注"} status={status} title={title} text={text}>
-      {caption.count > 1 && `等 ${caption.count} 项`}
-    </Caption>
-  );
-}
 
 function Track({ clock, news }: { clock: Clock; news: readonly PastNews[] }) {
   const at = useClockAt(clock, (now) => now);
@@ -105,6 +91,15 @@ function hintsOf(cards: readonly MapCard[], scene: PastScene): Map<string, strin
   );
 }
 
+/** 这段时间里要说的事，每件在哪一刻出现，播放时哪里快哪里慢。 */
+function useSaid(news: readonly PastNews[], chosen: string | null, start: number, end: number) {
+  return useMemo(() => {
+    const said = news.filter((row) => Date.parse(row.at) >= start && Date.parse(row.at) <= end && (!chosen || row.place.card.id === chosen));
+    const moments = apart(said.map((row) => Date.parse(row.at)));
+    return { said, moments, pace: createPace(moments, start, end) };
+  }, [news, chosen, start, end]);
+}
+
 function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly MapCard[] }) {
   const today = useToday();
   const { range, cardId, speed, future } = usePastView();
@@ -115,14 +110,17 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
     return { times: moments, news: pastNews(workspace), links: mapLinks(workspace) };
   }, [workspace]);
   const start = startOf(rangeStart(range, today, localDay(new Date(times[0] ?? 0))));
-  const clock = useClock(start, new Date(startOf(today)).setHours(24, 0, 0, 0) - 1, speed);
+  const end = new Date(startOf(today)).setHours(24, 0, 0, 0) - 1;
+  const { said, moments, pace } = useSaid(news, chosen, start, end);
+  const clock = useClock(start, end, speed, pace);
+  const current = useClockAt(clock, (now) => moments.findLastIndex((time) => time <= now));
+  const saying = said[current];
   // 只在有事发生或换了一天时才变，画面据此更新。
   const moment = useClockAt(clock, (now) => Math.max(dayStart(now), times.findLast((time) => time <= now) ?? 0));
   const at = new Date(moment).toISOString();
   const scene = useMemo(() => pastScene(workspace, at), [workspace, at]);
   const shown = useMemo(() => cards.filter((card) => !chosen || card.id === chosen), [cards, chosen]);
   const taskIds = shown.flatMap((card) => card.lanes.flatMap((lane) => lane.ids));
-  const caption = captionAt(chosen ? news.filter((row) => row.place.card.id === chosen) : news, at);
   const near = useMemo(() => new Set(links.filter(({ ends }) => ends.some((end) => end.cardId === chosen)).flatMap(({ ends }) => ends.map((end) => end.cardId))), [links, chosen]);
   const cardOf = useMemo(() => new Map(cards.flatMap(({ id, lanes }) => lanes.flatMap((lane) => lane.ids.map((task) => [task, id] as const)))), [cards]);
   const tasks = workspace.tasks.map((task) => {
@@ -140,6 +138,12 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
     clock.toggle();
   };
 
+  const goTo = (index: number, panel: Element | null) => {
+    clock.seek(moments[index] ?? end);
+    const task = said[index]?.place.task;
+    if (task) map.current?.reveal(task.id, panel);
+  };
+
   return (
     <main className={styles.page}>
       <TimeMap
@@ -152,6 +156,7 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
         links={links.filter((link) => scene.links.has(link.id))}
         chosen={chosen}
         near={near}
+        mark={saying?.place.task ? { id: saying.place.task.id, key: saying.id } : null}
         future={future}
         speed={speed}
         jumps={clock.jumps}
@@ -159,7 +164,7 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
       />
       <Top cards={cards} chosen={chosen} scene={scene} taskIds={taskIds} />
       <div className={styles.bottom}>
-        <News caption={caption} idle={tallyOf(scene, taskIds).in_progress === 0} />
+        <NewsRoll news={said} current={current} today={today} onOpen={clock.pause} onChoose={goTo} />
         <Player playing={clock.playing} onToggle={toggle} date={localDay(new Date(moment))} track={<Track clock={clock} news={news} />}>
           <Extras onFit={() => map.current?.fit()} />
         </Player>

@@ -63,27 +63,6 @@ export function Player({ playing, onToggle, track, date, children }: { playing: 
   );
 }
 
-export interface CaptionProps {
-  /** 例如“完成”。没有事情时不写 */
-  verb?: string;
-  status?: WorkStatus | null;
-  title?: string;
-  /** 原因、备注，或没有事情时的说明 */
-  text?: string | null;
-}
-
-/** 过去-8：时间条上方的一行字幕。 */
-export function Caption({ verb, status, title, text, children }: CaptionProps & { children?: ReactNode }) {
-  return (
-    <p className={styles.caption}>
-      {verb && <b data-status={status ?? undefined}>{verb}</b>}
-      {title && <b className={styles.title}>{title}</b>}
-      {text && <span className={styles.text}>{text}</span>}
-      {children && <span>{children}</span>}
-    </p>
-  );
-}
-
 /** 几种状态各有多少。 */
 export function Tally({ items }: { items: readonly { status: WorkStatus; text: string }[] }) {
   return (

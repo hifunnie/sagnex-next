@@ -77,4 +77,5 @@ button:disabled {
   --speed-hover: 0s;
   --speed-floating: 0s;
   --speed-drawer: 0s;
+  --speed-roll: 0s;
 }

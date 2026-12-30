@@ -12,6 +12,7 @@ export * from "./Icon";
 export * from "./List";
 export * from "./Layout";
 export * from "./Marks";
+export * from "./News";
 export * from "./Notes";
 export * from "./OverviewCard";
 export { Overlays } from "./Overlays";

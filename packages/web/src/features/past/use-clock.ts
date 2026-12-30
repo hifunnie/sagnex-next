@@ -1,9 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createStore } from "@/base/store";
-
-const DAY_MS = 86_400_000;
-/** 过去-5：1 倍速时每秒走几天 */
-const DAYS_PER_SECOND = 2.2;
+import type { Pace } from "./pace";
 
 interface ClockState {
   /** null 是停在最新 */
@@ -29,8 +26,8 @@ export interface Clock {
 /** 时间每一帧都在走，只在 select 的结果变了时才更新组件。 */
 export const useClockAt = <T extends number | string>({ subscribe, now }: Clock, select: (at: number) => T): T => useSyncExternalStore(subscribe, () => select(now()));
 
-/** 播放时间。打开时停在最新；在最新那里点播放，从头开始。 */
-export function useClock(start: number, end: number, speed: number): Clock {
+/** 播放时间。打开时停在最新；在最新那里点播放，从头开始。快慢由 pace 决定（过去-5）。 */
+export function useClock(start: number, end: number, speed: number, pace: Pace): Clock {
   const [store] = useState(() => createStore<ClockState>({ at: null, playing: false, jumps: 0 }));
   const playing = useSyncExternalStore(store.subscribe, () => store.get().playing);
   const jumps = useSyncExternalStore(store.subscribe, () => store.get().jumps);
@@ -39,17 +36,18 @@ export function useClock(start: number, end: number, speed: number): Clock {
   useEffect(() => {
     if (!playing) return;
     let last = performance.now();
+    let played = pace.secondsAt(Math.max(start, store.get().at ?? end));
     const tick = (time: number) => {
       const state = store.get();
-      const next = Math.max(start, state.at ?? end) + ((time - last) / 1000) * DAYS_PER_SECOND * DAY_MS * speed;
+      played += ((time - last) / 1000) * speed;
       last = time;
-      if (next >= end) return store.set({ ...state, at: null, playing: false });
-      store.set({ ...state, at: next });
+      if (played >= pace.total) return store.set({ ...state, at: null, playing: false });
+      store.set({ ...state, at: pace.timeAt(played) });
       frame = requestAnimationFrame(tick);
     };
     let frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [store, playing, start, end, speed]);
+  }, [store, playing, start, end, speed, pace]);
 
   const jump = (at: number, keepPlaying: boolean) => store.set({ at: at >= end ? null : at, playing: keepPlaying, jumps: store.get().jumps + 1 });
   return {

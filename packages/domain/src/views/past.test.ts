@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleWorkspace } from "../testing.ts";
-import { captionAt, pastMarks, pastNews } from "./past-news.ts";
+import { pastMarks, pastNews } from "./past-news.ts";
 import { pastScene, pastTimes, rangeStart, tallyOf, taskUntil } from "./past.ts";
 
 const at = (day: number, hour = 4) => `2026-12-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00:00.000Z`;
@@ -39,20 +39,16 @@ describe("过去", () => {
     expect(tallyOf(scene, ["t1", "t4"])).toEqual({ todo: 0, in_progress: 0, paused: 0, done: 1, total: 1 });
   });
 
-  it("过去-8 字幕先说完成，再说开始或暂停，最后是备注；还没发生的不算", () => {
-    const ws = sampleWorkspace();
-    ws.statusEvents[2]!.occurredAt = at(3, 3);
-    ws.notes.push({ ...ws.notes[0]!, id: "n2", createdAt: at(4, 2) });
-    const news = pastNews(ws);
-    const said = (time: string) => {
-      const caption = captionAt(news, time);
-      return caption && [caption.main.place.task?.id, caption.main.status, caption.count];
-    };
-    expect(said(at(1))).toBeNull();
-    expect(said(at(2))).toEqual(["t1", "in_progress", 2]);
-    expect(said(at(3))).toEqual(["t1", "done", 2]);
-    expect(said(at(3, 2))).toEqual(["t1", "done", 1]);
-    expect(said(at(4))).toEqual(["t2", null, 1]);
+  it("过去-8 每件事一条，从早到晚，写着哪个任务、改成什么、原因或备注", () => {
+    const news = pastNews(sampleWorkspace());
+    expect(news.map((row) => [row.day, row.place.task?.id, row.status])).toEqual([
+      ["2026-12-02", "t1", "in_progress"],
+      ["2026-12-02", "t2", null],
+      ["2026-12-03", "t1", "done"],
+      ["2026-12-03", "t2", "paused"],
+    ]);
+    expect(news.at(-1)?.text).toBe("等数据");
+    expect(new Set(news.map((row) => row.id)).size).toBe(4);
   });
 
   it("过去-7 时间条下的小点：完成或暂停，同一天都有时算完成", () => {

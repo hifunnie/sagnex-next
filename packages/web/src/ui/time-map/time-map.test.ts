@@ -52,7 +52,7 @@ describe("过去：位置", () => {
     const camera = fitTo(boundsOf(layout, null), size);
     const { left, top, right, bottom } = boundsOf(layout, null);
     expect(toScreen(camera, { x: left, y: top }).x).toBeGreaterThanOrEqual(23.9);
-    expect(toScreen(camera, { x: right, y: bottom }).y).toBeLessThanOrEqual(844 - 141.9);
+    expect(toScreen(camera, { x: right, y: bottom }).y).toBeLessThanOrEqual(844 - 195.9);
     const phone = fitTo(boundsOf(layout, null), { width: 375, height: 400 });
     expect(phone.zoom).toBeGreaterThan(0.6);
     expect(toScreen(phone, { x: left, y: top }).y).toBeCloseTo(108);
@@ -68,7 +68,7 @@ describe("过去：位置", () => {
 
 describe("过去：动画", () => {
   const wires = [{ from: "a", to: "b", points: [] }];
-  const goal = (a: PastStatus, b: PastStatus, speed = 1): MotionGoal => ({ status: new Map([["a", a], ["b", b]]), shownOf: () => 1, wires, speed });
+  const goal = (a: PastStatus, b: PastStatus, speed = 1): MotionGoal => ({ status: new Map([["a", a], ["b", b]]), shownOf: () => 1, wires, mark: null, speed });
   const start = (from: MotionGoal) => {
     const motion = createMotion();
     jumpTo(motion, from);
@@ -128,6 +128,20 @@ describe("过去：动画", () => {
     expect(open).toBeCloseTo(0);
     expect(glow).toBeCloseTo(0);
     expect(paused).toBeCloseTo(1);
+  });
+
+  it("动-8 字幕说到的任务亮起一圈，说到下一件时散开；同一个任务再说到时重新亮", () => {
+    const motion = start(goal("todo", "todo"));
+    const [a, b] = [motion.nodes.get("a")!, motion.nodes.get("b")!];
+    const say = (id: string, key: string) => ({ ...goal("todo", "todo"), mark: { id, key } });
+    run(motion, say("a", "1"), 2);
+    expect(a.marked).toBeCloseTo(1);
+    run(motion, say("a", "2"), 1 / 60);
+    expect(a.marked).toBeLessThan(0.2);
+    expect(run(motion, say("b", "3"), 2)).toBe(false);
+    expect([a.marked, b.marked]).toEqual([expect.closeTo(0), expect.closeTo(1)]);
+    jumpTo(motion, say("a", "1"));
+    expect(motion.nodes.get("a")!.marked).toBe(1);
   });
 
   it("动-7 往回拖时直接变成当时的样子，不放波纹", () => {

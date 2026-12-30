@@ -4,7 +4,7 @@ import type { Point, Size } from "../pack";
 import { type Camera, fitTo, glide, toScreen, zoomAt } from "./camera";
 import { drawPicture } from "./draw";
 import { boundsOf, type TimeLayout } from "./layout";
-import { createMotion, jumpTo, type MotionGoal, moveOn } from "./motion";
+import { createMotion, jumpTo, type MapMark, type MotionGoal, moveOn } from "./motion";
 import type { MapLink, Pen, Picture } from "./picture";
 
 export interface StageView {
@@ -18,6 +18,8 @@ export interface StageView {
   chosen: string | null;
   /** 和它有关联的卡片 */
   near: ReadonlySet<string>;
+  /** 字幕正说到哪个任务 */
+  mark: MapMark | null;
   /** 显示那时还没有的任务 */
   future: boolean;
   speed: number;
@@ -34,6 +36,8 @@ const MAX_STEP = 0.05;
 const REACH = 20;
 const MAX_RATIO = 2;
 const EDGE = 80;
+/** 展开的任务有多宽，也算在被挡住里 */
+const COVER_EDGE = 60;
 const GLOW_PIXELS = 256;
 
 /** 提前画好一团光，之后只要贴上去。 */
@@ -66,9 +70,9 @@ const clearIn = ({ chosen, near }: StageView, cardId: string) => {
 };
 
 function goalOf(view: StageView): MotionGoal {
-  const { layout, status, future, speed } = view;
+  const { layout, status, mark, future, speed } = view;
   const shownOf = (id: string, now: PastStatus) => (now ? 1 : future ? FUTURE : 0) * clearIn(view, layout.nodes.get(id)?.cardId ?? "");
-  return { status, shownOf, wires: layout.wires, speed };
+  return { status, shownOf, wires: layout.wires, mark, speed };
 }
 
 /** 卡片有多亮：有正在做的最亮，只有暂停的亮一半。 */
@@ -91,6 +95,16 @@ function nearest(at: Point, { layout }: StageView, motion: Picture["motion"], ca
   }
   return best;
 }
+
+const inView = ({ x, y }: Point, { width, height }: Size) => x > EDGE && x < width - EDGE && y > EDGE && y < height - EDGE * 2;
+
+/** 浮层在画布的哪里。它总是在下面，只看上边和左右。 */
+function within(panel: Element, canvas: Element) {
+  const [box, base] = [panel.getBoundingClientRect(), canvas.getBoundingClientRect()];
+  return { left: box.left - base.left, right: box.right - base.left, top: box.top - base.top };
+}
+
+const isUnder = ({ x, y }: Point, { left, right, top }: ReturnType<typeof within>) => x > left - COVER_EDGE && x < right + COVER_EDGE && y > top - COVER_EDGE;
 
 /** 画布和它的动画。页面只告诉它现在是什么样，怎么变过去由它自己管。 */
 export class Stage {
@@ -148,14 +162,18 @@ export class Stage {
     this.#fit(true);
   }
 
-  /** 让这个任务出现在画面里。 */
-  reveal(id: string): void {
+  /** 让这个任务出现在画面里，也不被 panel 挡住。 */
+  reveal(id: string, panel: Element | null = null): void {
     const node = this.#view?.layout.nodes.get(id);
     if (!node) return;
     const { width, height } = this.#size;
-    const { x, y } = toScreen(this.#camera, node);
-    if (x > EDGE && x < width - EDGE && y > EDGE && y < height - EDGE * 2) return;
-    this.drag(width / 2 - x, height / 2 - y);
+    const spot = toScreen(this.#camera, node);
+    const cover = panel && within(panel, this.#canvas);
+    if (inView(spot, this.#size) && !(cover && isUnder(spot, cover))) return;
+    const goal = { x: width / 2, y: cover ? Math.max(EDGE, cover.top / 2) : height / 2 };
+    const next = { ...this.#camera, x: this.#camera.x + goal.x - spot.x, y: this.#camera.y + goal.y - spot.y };
+    this.#heading = cover && !isCalm() ? next : null;
+    if (!this.#heading) this.#look(next);
   }
 
   drag(dx: number, dy: number): void {

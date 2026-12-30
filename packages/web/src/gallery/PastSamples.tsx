@@ -1,7 +1,7 @@
 import type { PastStatus } from "@sagnex/domain";
 import { useState } from "react";
 import { STATUS_TEXT } from "@/design";
-import { Caption, Player, PopoverBody, Tally, TimeMap, TimeTrack } from "@/ui";
+import { Caption, type NewsLine, NewsList, Player, PopoverBody, Tally, TimeMap, TimeTrack } from "@/ui";
 import styles from "./Gallery.module.css";
 import { Section } from "./Section";
 
@@ -17,6 +17,13 @@ const CARDS = [
     ],
   },
 ];
+const NEWS: NewsLine[] = [
+  { id: "one", day: "12-20", verb: "完成", status: "done", title: "收集数据", text: null },
+  { id: "two", day: "12-21", verb: "开始", status: "in_progress", title: "写初稿", text: "数据齐了" },
+  { id: "three", day: "12-22", verb: "暂停", status: "paused", title: "列出目标", text: "等主管确认方向" },
+  { id: "four", day: "12-24", verb: "备注", status: null, title: "做幻灯片", text: "先做最简单的一版，配图以后再加" },
+  { id: "five", day: "12-26", verb: "完成", status: "done", title: "写初稿", text: "主管看过了" },
+];
 /** 示例里每一步从哪一刻开始 */
 const statusOf = (at: number) =>
   new Map<string, PastStatus>([
@@ -31,8 +38,12 @@ const statusOf = (at: number) =>
 export function PastSamples() {
   const [at, setAt] = useState(END);
   const [jumps, setJumps] = useState(0);
+  const [said, setSaid] = useState(2);
   const status = statusOf(at);
-  const step = () => setAt(at >= END ? 0 : Math.min(END, at + 30));
+  const step = () => {
+    setAt(at >= END ? 0 : Math.min(END, at + 30));
+    setSaid((said + 1) % NEWS.length);
+  };
   return (
     <Section title="过去" about="位置固定，时间在上面流过。只有正在做的任务展开成胶囊，露出名称。点播放按钮，一次走一段。">
       <div className={styles.past}>
@@ -48,14 +59,15 @@ export function PastSamples() {
           links={[]}
           chosen={null}
           near={new Set()}
+          mark={{ id: "b", key: String(said) }}
           future
           speed={1}
           jumps={jumps}
           onOpen={() => undefined}
         />
       </div>
-      <Caption verb="完成" status="done" title="写初稿" text="主管看过了">
-        等 2 项
+      <Caption lines={NEWS.slice(0, said + 1)} onOpen={() => undefined}>
+        <NewsList lines={NEWS} current={said} onChoose={setSaid} />
       </Caption>
       <Player
         playing={false}

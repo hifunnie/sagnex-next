@@ -158,10 +158,11 @@
   --height-small: 28px;
   --height-row: 36px;
 
-  /* 动画：鼠标经过、浮层、抽屉，以及“撤销”停留的时间 */
+  /* 动画：鼠标经过、浮层、抽屉、字幕滚动，以及“撤销”停留的时间 */
   --speed-hover: 0.15s;
   --speed-floating: 0.16s;
   --speed-drawer: 0.24s;
+  --speed-roll: 0.3s;
   --speed-undo: 6s;
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
 }

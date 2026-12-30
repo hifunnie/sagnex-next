@@ -9,7 +9,9 @@ const node = (page: Page, title: string) => page.getByRole("group", { name: "当
 const slider = (page: Page) => page.getByRole("slider", { name: "时间" });
 const player = (page: Page) => page.getByRole("group", { name: "播放" });
 const tally = (page: Page) => page.getByRole("list", { name: "当时的数量" }).getByRole("listitem");
-const caption = (page: Page) => page.getByRole("main").getByRole("paragraph");
+/** 看得见的字幕，从上到下。最上面那行正在淡出，不算 */
+const lines = (page: Page) => page.locator('[data-row="2"], [data-row="1"], [data-row="0"]');
+const history = (page: Page) => page.getByRole("dialog", { name: "发生过的事" });
 const picture = (page: Page) => page.locator("canvas").evaluate((el: HTMLCanvasElement) => el.toDataURL());
 const middle = async (target: Locator) => {
   const { x, y, width, height } = (await target.boundingBox())!;
@@ -74,14 +76,6 @@ test("过去-5 打开时停在最新一天，点播放从头开始，走到最�
   const stopped = await slider(page).inputValue();
   await page.waitForTimeout(200);
   expect(await slider(page).inputValue()).toBe(stopped);
-  await button(page, "0.5x").click();
-  await button(page, "播放").click();
-  const [from, began] = [Number(await slider(page).inputValue()), Date.now()];
-  await page.waitForTimeout(1500);
-  const days = (Number(await slider(page).inputValue()) - from) / 86_400_000;
-  // 0.5 倍时每秒 1.1 天。电脑忙的时候等得会久一点。
-  expect(days).toBeGreaterThan(1.4);
-  expect(days / ((Date.now() - began) / 1000)).toBeLessThan(1.3);
   await seek(page, "2026-12-30T01:00:00.000Z");
   await button(page, "2x").click();
   await button(page, "播放").click();
@@ -118,15 +112,101 @@ test("过去-7 时间条下的小点；左右键一次走一天；窄屏只留�
   expect(x + width).toBeLessThanOrEqual(await page.evaluate(() => document.body.clientWidth - 8));
 });
 
-test("过去-8 字幕说当天最重要的一件事，还有别的写等几项", async ({ page }) => {
-  await seek(page, "2026-12-02T08:00:00.000Z");
-  await expect(caption(page)).toHaveText(/^完成.+等 5 项$/);
-  await seek(page, "2026-12-05T08:00:00.000Z");
-  await expect(caption(page)).toHaveText("开始写文章页模板首页定稿了，可以开始等 3 项");
+test("过去-5 过去-8 从头播放时，每件事都出现，一次多一行，每行看得见三件事的时间", async ({ page }) => {
+  await lines(page).first().click();
+  const total = await history(page).getByRole("listitem").count();
+  await button(page, "2x").click();
+  await page.evaluate(() => {
+    const seen: Record<string, [from: number, to: number]> = {};
+    let most = 0;
+    let before = new Set<string>();
+    const tick = (now: number) => {
+      const shown = [...document.querySelectorAll('[data-row="2"], [data-row="1"], [data-row="0"]')].map((el) => el.textContent);
+      most = Math.max(most, shown.filter((text) => !before.has(text)).length);
+      if (shown.length > 0) before = new Set(shown);
+      for (const text of shown) (seen[text] ??= [now, now])[1] = now;
+      Object.assign(window, { seen, most });
+      requestAnimationFrame(tick);
+    };
+    document.querySelector<HTMLElement>('[aria-label="播放"] button')!.click();
+    setTimeout(() => requestAnimationFrame(tick), 60);
+  });
+  await expect(button(page, "播放")).toBeVisible({ timeout: 13_000 });
+  const { seen, most } = await page.evaluate(() => {
+    const { seen, most } = window as unknown as { seen: Record<string, [number, number]>; most: number };
+    return { seen, most };
+  });
+  expect(Object.keys(seen)).toHaveLength(total);
+  expect(most).toBe(1);
+  // 2 倍速时每件半秒，三行一共 1.5 秒；最后两件停在那里，不用看。
+  const kept = Object.values(seen).slice(0, -2).map(([from, to]) => to - from);
+  expect(Math.min(...kept)).toBeGreaterThan(1300);
+});
+
+test("过去-8 滚动字幕三行，新的在最下面；第一件事之前没有；窄屏两行（通-4）；只看一张卡片时只说它的事", async ({ page }) => {
   await seek(page, "2026-12-06T08:00:00.000Z");
-  await expect(caption(page)).toHaveText("暂停联系搬家公司等房东确认");
+  await expect(lines(page)).toHaveCount(3);
+  await expect(lines(page).last()).toHaveText("12-06暂停联系搬家公司等房东确认");
+  await expect(lines(page).first()).toContainText("12-05");
   await seek(page, "2026-12-07T08:00:00.000Z");
-  await expect(caption(page)).toHaveText("");
+  await expect(lines(page).last()).toContainText("联系搬家公司");
+  await seek(page, "2026-12-01T00:00:00.000Z");
+  await expect(lines(page)).toHaveCount(0);
+  await seek(page, "2026-12-06T08:00:00.000Z");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.locator('[data-row="2"]')).toHaveCSS("opacity", "0");
+  await expect(page.locator('[data-row="1"]')).toHaveCSS("opacity", "0.75");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await button(page, "只看哪张卡片：所有卡片").click();
+  await page.getByRole("menuitemradio", { name: "搬家整理" }).click();
+  await expect(lines(page)).toHaveText(["12-06暂停联系搬家公司等房东确认"]);
+});
+
+test("过去-11 点字幕暂停并展开全部记录，点一条跳到那一刻，画面避开列表", async ({ page }) => {
+  await button(page, "播放").click();
+  await expect(lines(page).first()).toBeVisible();
+  await lines(page).last().click();
+  await expect(button(page, "播放")).toBeVisible();
+  const rows = history(page).getByRole("listitem").getByRole("button");
+  const days = (await rows.allTextContents()).map((text) => text.slice(0, 5));
+  expect(days).toEqual(days.toSorted());
+  await expect(history(page).locator('[aria-current="true"]')).toBeInViewport();
+  await rows.filter({ hasText: "联系搬家公司" }).click();
+  await expect(player(page)).toContainText("2026-12-06");
+  await expect(lines(page).last()).toContainText("联系搬家公司");
+  await expect(rows.filter({ hasText: "联系搬家公司" })).toHaveAttribute("aria-current", "true");
+  await expect(node(page, "联系搬家公司")).toHaveAccessibleName("联系搬家公司，已暂停");
+  const panel = (await history(page).boundingBox())!;
+  await expect
+    .poll(async () => {
+      const { x, y } = await middle(node(page, "联系搬家公司"));
+      return y < panel.y || x < panel.x || x > panel.x + panel.width;
+    })
+    .toBe(true);
+  await rows.first().click();
+  await expect(lines(page)).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(history(page)).toHaveCount(0);
+});
+
+test("动-8 字幕说到的任务外面有一圈光", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seek(page, "2026-12-06T08:00:00.000Z");
+  /** 暂停的圆点外面一圈，有没有琥珀色 */
+  const ring = async () => {
+    const { x, y } = await middle(node(page, "联系搬家公司"));
+    return page.locator("canvas").evaluate(
+      (el: HTMLCanvasElement, at) => {
+        const box = el.getBoundingClientRect();
+        const { data } = el.getContext("2d")!.getImageData(at.x - box.left - 15, at.y - box.top, 6, 1);
+        return Math.max(...[0, 1, 2, 3, 4, 5].map((index) => data[index * 4]! - data[index * 4 + 2]!));
+      },
+      { x, y },
+    );
+  };
+  await expect.poll(ring).toBeGreaterThan(60);
+  await seek(page, "2026-12-04T08:00:00.000Z");
+  await expect.poll(ring).toBeLessThan(30);
 });
 
 test("过去-9 可以拖动、滚轮缩放，看全部时回到原来的样子", async ({ page }) => {

@@ -29,13 +29,14 @@
   bottom: 24px;
   left: 50%;
   display: grid;
+  justify-items: center;
   gap: var(--space-5);
   width: min(900px, 100% - 32px);
   transform: translateX(-50%);
   pointer-events: none;
 }
 
-.bottom > :last-child {
+.bottom > * {
   pointer-events: auto;
 }
 
