@@ -24,3 +24,5 @@ export * from "./views/past-news.ts";
 export * from "./views/search.ts";
 export * from "./views/focus.ts";
 export * from "./views/task-details.ts";
+export * from "./views/card-detail.ts";
+export * from "./views/choices.ts";

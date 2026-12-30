@@ -1,0 +1,43 @@
+/* 下面留的空刚好放得下选中时的阴影，所以两条任务流之间不用再隔开。 */
+.scroll {
+  padding: var(--space-4) var(--space-2) var(--space-12);
+  overflow: auto hidden;
+  scrollbar-color: var(--line-mid) transparent;
+  scrollbar-width: thin;
+}
+
+.map {
+  position: relative;
+}
+
+.map > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.map > svg path {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.7;
+}
+
+.map > svg circle {
+  fill: var(--line-strong);
+}
+
+.map > svg [data-folded] path {
+  stroke: var(--done-mark);
+  stroke-dasharray: 4 4;
+}
+
+.map > svg [data-folded] circle {
+  fill: var(--done-mark);
+}
+
+/* 滚动到选中的任务时，四周留出顶栏、光圈和“+”的位置。 */
+.node {
+  position: absolute;
+  scroll-margin: 110px 24px 24px;
+}

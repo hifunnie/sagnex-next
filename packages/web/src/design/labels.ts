@@ -13,6 +13,9 @@ export const STATUS_TEXT: Record<WorkStatus, string> = {
 
 export const PRIORITY_TEXT: Record<Priority, string> = { high: "高优", normal: "普通", low: "低优" };
 
+/** 选优先级时的几项，全站次序一样。 */
+export const PRIORITY_OPTIONS = (["high", "normal", "low"] as const).map((value) => ({ value, text: PRIORITY_TEXT[value] }));
+
 export const TAG_COLOR_TEXT: Record<TagColor, string> = {
   emerald: "翡翠绿",
   cerulean: "青岚蓝",

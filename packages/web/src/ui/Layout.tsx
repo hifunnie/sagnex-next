@@ -3,8 +3,14 @@ import type { WorkStatus } from "@/design";
 import styles from "./Layout.module.css";
 import { Count, StatusMark } from "./Marks";
 
-/** 页面的内容区，所有页面左右留白一样。 */
-export const Page = ({ children }: { children: ReactNode }) => <main className={styles.page}>{children}</main>;
+/** 页面的内容区，所有页面左右留白一样。reading 用在详情，不排得太宽；beside 表示右边开着抽屉，要让出位置（抽屉-1）。 */
+export function Page({ reading, beside, children }: { reading?: boolean; beside?: boolean; children: ReactNode }) {
+  return (
+    <main className={styles.page} data-reading={reading} data-beside={beside}>
+      {children}
+    </main>
+  );
+}
 
 /** 一区的标题：状态符号、名称、数量，右边可以放按钮。 */
 export function SectionHead({ title, status, count, children }: { title: string; status?: WorkStatus; count?: number; children?: ReactNode }) {

@@ -4,7 +4,7 @@
   padding: var(--space-9) var(--space-10) var(--space-13);
 }
 
-.page > section + section {
+.page:not([data-reading="true"]) > section + section {
   margin-top: var(--space-11);
   padding-top: var(--space-9);
   border-top: 1px solid var(--line-soft);
@@ -43,6 +43,16 @@
 
 .blank button {
   margin-top: var(--space-6);
+}
+
+.page[data-reading="true"] {
+  max-width: 1296px;
+}
+
+@media (min-width: 721px) {
+  .page[data-beside="true"] {
+    margin-right: var(--width-drawer);
+  }
 }
 
 @media (max-width: 720px) {

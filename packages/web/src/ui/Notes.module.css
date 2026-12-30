@@ -46,3 +46,35 @@
   color: var(--text-faint);
   text-align: center;
 }
+
+.notes footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 抽屉里跟着抽屉一起滚动，每条一个浅底的小块。 */
+.box .notes {
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.box .notes li {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  background: var(--bg-subtle);
+}
+
+.box .notes li + li {
+  margin-top: var(--space-4);
+}
+
+.send {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--space-3) 0 var(--space-5);
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+}

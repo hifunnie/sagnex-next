@@ -9,7 +9,10 @@ import { hideToast, pauseToast, resumeToast, type Toast, toastStore } from "./to
 
 function ToastBar({ id, text, onUndo, problem, onRetry }: Toast) {
   const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => ref.current?.showPopover(), []);
+  useLayoutEffect(() => {
+    // 弹窗和提示同时变化时，弹窗可能刚被移走。随后会换到新的位置重新显示。
+    if (ref.current?.isConnected) ref.current.showPopover();
+  }, []);
   const action = onUndo ?? onRetry;
   return (
     <div

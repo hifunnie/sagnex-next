@@ -3,11 +3,11 @@ import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { test as base } from "@playwright/test";
+import { expect, test as base } from "@playwright/test";
 import type { Workspace } from "@sagnex/domain";
 import { openStorage } from "../packages/server/src/storage/database.ts";
 import { readWorkspace, replaceWorkspace } from "../packages/server/src/storage/workspace-store.ts";
-import { focusWorkspace, NOW } from "./workspace.ts";
+import { detailWorkspace, focusWorkspace, NOW } from "./workspace.ts";
 
 const FIRST_PORT = 4340;
 
@@ -19,12 +19,15 @@ export interface Program {
   read: () => Workspace;
 }
 
+const SEEDS = { focus: focusWorkspace, detail: detailWorkspace };
+
 /** 每个测试单独启动一份程序，用自己的临时数据，互不影响。 */
-export const test = base.extend<{ program: Program }>({
-  program: async ({ page }, use, info) => {
+export const test = base.extend<{ program: Program; seed: keyof typeof SEEDS }>({
+  seed: ["focus", { option: true }],
+  program: async ({ page, seed }, use, info) => {
     const folder = mkdtempSync(path.join(tmpdir(), "sagnex-e2e-"));
     const storage = openStorage(folder);
-    replaceWorkspace(storage.db, focusWorkspace());
+    replaceWorkspace(storage.db, SEEDS[seed]());
     storage.db.close();
     const port = FIRST_PORT + info.parallelIndex;
     const url = `http://127.0.0.1:${port}`;
@@ -51,8 +54,11 @@ export const test = base.extend<{ program: Program }>({
     await start();
     // 固定日期，“逾期几天”这样的文字才每次一样。
     await page.clock.setFixedTime(NOW);
+    const crashes: string[] = [];
+    page.on("pageerror", (error) => crashes.push(error.message));
     await use({ url, start, stop, read });
     await stop();
     rmSync(folder, { recursive: true, force: true });
+    expect(crashes, "页面里不能有没处理的错误").toEqual([]);
   },
 });

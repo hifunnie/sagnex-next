@@ -2,9 +2,10 @@ import { lazy, Suspense, useEffect } from "react";
 import { useRoute } from "@/data/route";
 import { connect, type Loaded, useWorkspaceState } from "@/data/workspace";
 import { setCalm } from "@/design";
+import { CardPage } from "@/features/card/CardPage";
 import { FocusPage } from "@/features/focus/FocusPage";
 import { Blank, Overlays, Page } from "@/ui";
-import { LaterCard, LaterPage } from "./Later";
+import { LaterPage } from "./Later";
 import { MainBar } from "./MainBar";
 import { useConnectionMessage, useUndoKey } from "./use-messages";
 
@@ -13,10 +14,10 @@ const Gallery = lazy(() => import("@/gallery/Gallery"));
 function Current({ data }: { data: Loaded | null }) {
   const route = useRoute();
   if (route.page === "gallery") return null;
-  if (route.page === "card") return data && <LaterCard workspace={data.workspace} route={route} />;
+  if (route.page === "card") return data && <CardPage key={route.cardId} workspace={data.workspace} route={route} />;
   return (
     <>
-      <MainBar page={route.page} />
+      <MainBar page={route.page} workspace={data?.workspace ?? null} />
       {!data && (
         <Page>
           <Blank title="正在读取" about="马上就好" />

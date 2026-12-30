@@ -59,7 +59,7 @@ export function Picker<T extends string>({ label, value, options, onChange, icon
   );
 }
 
-/** “···”菜单。 */
-export function Menu({ label, groups, side = "end" }: { label: string } & Pick<ListProps, "groups"> & Pick<ListPopoverProps, "side">) {
-  return <ListPopover title={label} side={side} groups={groups} trigger={(props) => <IconButton {...props} icon="more" label={label} />} />;
+/** “···”菜单。title 是展开后标题条上的字，不写时和按钮的名称一样。 */
+export function Menu({ label, title = label, groups, side = "end" }: { label: string; title?: string } & Pick<ListProps, "groups"> & Pick<ListPopoverProps, "side">) {
+  return <ListPopover title={title} side={side} groups={groups} trigger={(props) => <IconButton {...props} icon="more" label={label} />} />;
 }

@@ -21,7 +21,9 @@ export interface ListItem {
   danger?: boolean;
   /** 不能用的原因。写了就不能点 */
   unavailable?: string;
-  onChoose: () => void;
+  onChoose?: () => void;
+  /** 点了以后，在同一个浮层里换成另一个列表 */
+  next?: () => ListPage;
 }
 
 export interface ListGroup {
@@ -31,7 +33,8 @@ export interface ListGroup {
 }
 
 export interface ListProps {
-  groups: readonly ListGroup[];
+  /** 内容多、要算一会儿的，写成函数，打开时才算 */
+  groups: readonly ListGroup[] | (() => readonly ListGroup[]);
   /** 件-5：写了就在上方显示搜索框，内容是框里的提示 */
   search?: string;
   /** 件-6：可以连着选几项 */
@@ -39,6 +42,12 @@ export interface ListProps {
   /** 一项都没有时写什么 */
   empty?: string;
 }
+
+export interface ListPage extends ListProps {
+  title: string;
+}
+
+const groupsOf = ({ groups }: Pick<ListProps, "groups">) => (typeof groups === "function" ? groups() : groups);
 
 const matches = ({ text, sub = "" }: ListItem, query: string) => `${text} ${sub}`.toLowerCase().includes(query);
 
@@ -51,19 +60,29 @@ function RowText({ text, sub }: { text: string; sub: string | undefined }) {
   );
 }
 
-function Row({ item, multiple, onDone }: { item: ListItem; multiple: boolean; onDone: () => void }) {
+const roleOf = (choosable: boolean, multiple: boolean) => {
+  if (!choosable) return "menuitem";
+  return multiple ? "menuitemcheckbox" : "menuitemradio";
+};
+
+interface RowActions {
+  onDone: () => void;
+  onNext: (itemId: string) => void;
+}
+
+function Row({ item, multiple, onDone, onNext }: RowActions & { item: ListItem; multiple: boolean }) {
   const { text, icon, lead, hint, tail, selected, danger, unavailable } = item;
   const choosable = selected !== undefined;
-  const choice = multiple ? "menuitemcheckbox" : "menuitemradio";
   const choose = () => {
     if (unavailable) return;
-    if (!multiple) onDone();
-    item.onChoose();
+    if (item.next) return onNext(item.id);
+    if (!multiple || !choosable) onDone();
+    item.onChoose?.();
   };
   return (
     <button
       type="button"
-      role={choosable ? choice : "menuitem"}
+      role={roleOf(choosable, multiple)}
       aria-checked={choosable ? selected : undefined}
       aria-disabled={unavailable ? true : undefined}
       data-danger={danger || undefined}
@@ -74,6 +93,7 @@ function Row({ item, multiple, onDone }: { item: ListItem; multiple: boolean; on
       <RowText text={text} sub={unavailable ?? item.sub} />
       {hint && <span className={styles.hint}>{hint}</span>}
       {tail}
+      {item.next && <Icon name="right" small />}
       {choosable && <span className={styles.check}>{selected && <Icon name="check" />}</span>}
     </button>
   );
@@ -82,10 +102,10 @@ function Row({ item, multiple, onDone }: { item: ListItem; multiple: boolean; on
 const USABLE = 'button:not([aria-disabled="true"])';
 
 /** 件-4：全站点开的列表都是这一种。 */
-export function List({ groups, search, multiple = false, empty = "没有找到", onDone }: ListProps & { onDone: () => void }) {
+export function List({ groups, search, multiple = false, empty = "没有找到", onDone, onNext }: ListProps & RowActions) {
   const [text, setText] = useState("");
   const query = text.trim().toLowerCase();
-  const shown = groups
+  const shown = groupsOf({ groups })
     .map((group) => ({ ...group, items: query ? group.items.filter((item) => matches(item, query)) : group.items }))
     .filter((group) => group.items.length > 0);
 
@@ -110,7 +130,7 @@ export function List({ groups, search, multiple = false, empty = "没有找到",
           <div key={group.title ?? index} role="group" aria-label={group.title} className={styles.group}>
             {group.title && <div className={styles.groupTitle}>{group.title}</div>}
             {group.items.map((item) => (
-              <Row key={item.id} item={item} multiple={multiple} onDone={onDone} />
+              <Row key={item.id} item={item} multiple={multiple} onDone={onDone} onNext={onNext} />
             ))}
           </div>
         ))}
@@ -124,9 +144,27 @@ export type ListPopoverProps = ListProps & Omit<PopoverProps, "children" | "head
 
 /** 点开一个列表。 */
 export function ListPopover({ trigger, title, side, wide, ...list }: ListPopoverProps) {
+  const [from, setFrom] = useState<string | null>(null);
+  const first: ListPage = { title, ...list };
+  // 每次都重新取一遍，换过去的列表里内容变了也能跟上。
+  const next = from === null ? undefined : groupsOf(list).flatMap(({ items }) => items).find((item) => item.id === from)?.next;
+  const { title: shownTitle, ...shown } = next?.() ?? first;
   return (
-    <Popover trigger={trigger} title={title} {...(side && { side })} {...(wide && { wide })}>
-      {(close) => <List {...list} onDone={close} />}
+    <Popover
+      title={shownTitle}
+      trigger={({ onClick, ...props }) =>
+        trigger({
+          ...props,
+          onClick: () => {
+            setFrom(null);
+            onClick();
+          },
+        })
+      }
+      {...(side && { side })}
+      {...(wide && { wide })}
+    >
+      {(close) => <List key={from} {...shown} onDone={close} onNext={setFrom} />}
     </Popover>
   );
 }

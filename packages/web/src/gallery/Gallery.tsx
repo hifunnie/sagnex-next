@@ -1,6 +1,7 @@
 import { BasicSamples } from "./BasicSamples";
 import { CardSamples } from "./CardSamples";
 import { ControlSamples } from "./ControlSamples";
+import { DetailSamples } from "./DetailSamples";
 import { FloatingSamples } from "./FloatingSamples";
 import styles from "./Gallery.module.css";
 
@@ -13,6 +14,7 @@ export default function Gallery() {
         <p className={styles.about}>全站的样子都从这里来，改一处，所有页面一起变。这里都是示例，点了不会保存。</p>
       </header>
       <CardSamples />
+      <DetailSamples />
       <FloatingSamples />
       <ControlSamples />
       <BasicSamples />

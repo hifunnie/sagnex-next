@@ -122,7 +122,7 @@ test("聚焦-11 点进行中或已暂停的切换过去，点其他的进入详�
   await blog(page).getByRole("button", { name: "写文章页模板 · 进行中" }).click();
   await blog(page).getByRole("button", { name: "设计首页 · 已完成" }).click();
   await expect(page).toHaveURL(/\/cards\/blog\?task=home$/);
-  await expect(page.getByRole("heading", { name: "设计首页" })).toBeVisible();
+  await expect(page.getByRole("complementary").getByRole("textbox", { name: "名称" })).toHaveValue("设计首页");
 });
 
 test("聚焦-12 先看已有的备注，新的在前，改过的写“已修改”；再点“写备注”", async ({ page, program }) => {

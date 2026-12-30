@@ -95,13 +95,17 @@ export function Popover({ trigger, title, head, side, wide = false, children }: 
 
   useEffect(() => {
     if (!open) return;
-    if (panel.current) focusInside(panel.current);
     const onOutside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) dismiss();
     };
     document.addEventListener("pointerdown", onOutside);
     return () => document.removeEventListener("pointerdown", onOutside);
   }, [open, dismiss]);
+
+  // 换成另一个列表时标题会变，光标也要重新放好。
+  useEffect(() => {
+    if (open && panel.current) focusInside(panel.current);
+  }, [open, title]);
 
   return (
     <span ref={root} className={styles.root} data-wide={wide || undefined}>

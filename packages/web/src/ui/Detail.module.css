@@ -1,0 +1,110 @@
+.hero {
+  margin-bottom: var(--space-9);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hero p {
+  max-width: 68ch;
+  margin-top: var(--space-3);
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.lane {
+  position: relative;
+  scroll-margin: 80px 0 24px;
+}
+
+.lane[data-selected]::before {
+  position: absolute;
+  inset: 2px auto 2px -12px;
+  width: 3px;
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  content: "";
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin: var(--space-11) 0 var(--space-7);
+  color: var(--text-faint);
+  font-size: var(--size-body);
+  font-weight: var(--weight-medium);
+}
+
+.divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--line-soft);
+  content: "";
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-bottom: var(--space-8);
+  padding: var(--space-5) var(--space-7);
+  border: 1px solid var(--todo-line);
+  border-radius: var(--radius-control);
+  background: var(--todo-soft);
+  color: var(--todo-ink);
+  font-weight: var(--weight-medium);
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 228px;
+  height: 76px;
+  margin: var(--space-4) var(--space-2) var(--space-5);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-control);
+  color: var(--text-soft);
+  font-weight: var(--weight-medium);
+  transition: border-color var(--speed-hover), color var(--speed-hover);
+}
+
+.slot:hover {
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+
+.plus {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  color: var(--text-on-fill);
+}
+
+.plus:hover {
+  background: var(--accent-deep);
+}

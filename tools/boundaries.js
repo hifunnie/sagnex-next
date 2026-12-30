@@ -43,7 +43,8 @@ function problem(source, file) {
     return forbidden ? `domain 只做纯计算，不能引用 ${source}` : null;
   }
   if (from.zone === to.zone) {
-    return from.page === to.page ? null : `页面之间不能互相引用（${from.page} → ${to.page}）`;
+    // shared 是几个页面都要用的操作，例如新建任务、卡片的“更多”。它自己不能引用页面。
+    return from.page === to.page || to.page === "shared" ? null : `页面之间不能互相引用（${from.page} → ${to.page}）`;
   }
   return ALLOWED[from.zone]?.includes(to.zone) ? null : `${from.zone} 不能引用 ${to.zone}`;
 }

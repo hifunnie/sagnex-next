@@ -119,6 +119,7 @@
   --shadow-hover: 0 2px 6px rgb(22 50 38 / 7%), 0 10px 24px rgb(22 50 38 / 10%);
   --shadow-floating: 0 2px 6px rgb(22 50 38 / 8%), 0 18px 48px rgb(22 50 38 / 18%);
   --shadow-field: 0 0 0 3px rgb(15 118 82 / 13%);
+  --shadow-chosen: 0 0 0 2px currentcolor;
   --shadow-now: inset 0 0 0 1px #ABD4C0;
 
   /* 间距 */
@@ -136,7 +137,8 @@
   --space-12: 64px;
   --space-13: 90px;
 
-  /* 高度 */
+  /* 宽度和高度 */
+  --width-drawer: 408px;
   --height-topbar: 56px;
   --height-control: 34px;
   --height-small: 28px;

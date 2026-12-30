@@ -242,3 +242,20 @@
   height: 1px;
   background: var(--line-soft);
 }
+
+/* 骑在右边线上。看不见的时候也不能挡住任务。 */
+.plus {
+  position: absolute;
+  top: 24px;
+  right: -13px;
+  z-index: 2;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity var(--speed-floating) var(--ease), transform var(--speed-floating) var(--ease);
+}
+
+.task:hover .plus,
+.plus:has(button:focus-visible, [aria-expanded="true"]) {
+  opacity: 1;
+  transform: none;
+}

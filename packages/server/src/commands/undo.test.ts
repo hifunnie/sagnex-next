@@ -38,9 +38,10 @@ function randomCommand(pick: ReturnType<typeof dice>, step: number): AnyCommand 
 }
 
 describe("撤销和保护", () => {
-  it("撤销-1 总-3 随意操作很多步后，一步步撤销能回到原样", () => {
+  // 一共 60 轮，分成四份，每份都不会太久。
+  it.each([1, 16, 31, 46])("撤销-1 总-3 随意操作很多步后，一步步撤销能回到原样（第 %i 轮起）", (first) => {
     let done = 0;
-    for (let seed = 1; seed <= 60; seed += 1) {
+    for (let seed = first; seed < first + 15; seed += 1) {
       const { run, read, undo } = startCommands();
       const pick = dice(seed);
       const states: { id: string; before: ReturnType<typeof read> }[] = [];
@@ -61,7 +62,7 @@ describe("撤销和保护", () => {
         expect(read()).toEqual(before);
       }
     }
-    expect(done).toBeGreaterThan(400);
+    expect(done).toBeGreaterThan(100);
   });
 
   it("撤销-2 同一处之后又改过，就不能撤销，并说明原因", () => {

@@ -1,0 +1,74 @@
+import { type ReactNode, useEffect, useRef } from "react";
+import styles from "./Detail.module.css";
+import { Icon } from "./Icon";
+import type { TriggerProps } from "./Popover";
+
+/** 详情最上方：名称、说明和一行概况（详情-1）。 */
+export function Hero({ title, about, edit, children }: { title: string; about: string | null; edit?: ReactNode; children: ReactNode }) {
+  return (
+    <header className={styles.hero}>
+      <div className={styles.title}>
+        <h1>{title}</h1>
+        {edit}
+      </div>
+      {about && <p>{about}</p>}
+      <div className={styles.facts}>{children}</div>
+    </header>
+  );
+}
+
+/** 一条任务流占的一段。选中时左边有一根绿条。 */
+export function Lane({ label, selected, children }: { label: string; selected: boolean; children: ReactNode }) {
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (selected) root.current?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
+  return (
+    <section
+      ref={root}
+      className={styles.lane}
+      data-selected={selected || undefined}
+      aria-label={label}
+    >
+      {children}
+    </section>
+  );
+}
+
+/** 用细线隔开下面的一组。 */
+export function Divider({ title, count }: { title: string; count: number }) {
+  return (
+    <h2 className={styles.divider}>
+      {title} {count}
+    </h2>
+  );
+}
+
+/** 一整行的说明，例如“只能看，不能改”。 */
+export function Banner({ children }: { children: ReactNode }) {
+  return (
+    <p className={styles.banner}>
+      <Icon name="archive" />
+      {children}
+    </p>
+  );
+}
+
+/** 虚线框，点一下添加第一个任务（补-6）。 */
+export function EmptySlot({ children, onClick }: { children: string; onClick: () => void }) {
+  return (
+    <button type="button" className={styles.slot} onClick={onClick}>
+      <Icon name="plus" />
+      {children}
+    </button>
+  );
+}
+
+/** 任务右边的“+”，鼠标经过任务或用键盘走到时出现（详情-10）。 */
+export function PlusButton(props: TriggerProps) {
+  return (
+    <button {...props} type="button" className={styles.plus} aria-label="接着做什么">
+      <Icon name="plus" />
+    </button>
+  );
+}

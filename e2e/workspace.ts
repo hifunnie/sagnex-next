@@ -1,4 +1,4 @@
-import type { Priority, StatusEvent, Task, TaskStatus, Workspace } from "@sagnex/domain";
+import type { Priority, Scope, StatusEvent, Task, TaskStatus, Workspace } from "@sagnex/domain";
 
 /** 浏览器测试用的数据，日期都以这一天为准。 */
 export const NOW = "2026-12-30T04:00:00.000Z";
@@ -76,5 +76,34 @@ export function focusWorkspace(): Workspace {
     { id: "n1", targetType: "task", targetId: "page", content: "目录以后再加", createdAt: "2026-12-05T03:00:00.000Z", updatedAt: null, rev: 1 },
     { id: "n2", targetType: "task", targetId: "page", content: "先做最简单的", createdAt: "2026-12-05T04:00:00.000Z", updatedAt: "2026-12-06T04:00:00.000Z", rev: 2 },
   );
+  return ws;
+}
+
+/** 详情页用的：在上面的基础上，每种任务流各有一条。 */
+export function detailWorkspace(): Workspace {
+  const ws = focusWorkspace();
+  const stream = (id: string, title: string, archived = false) =>
+    ws.streams.push({ ...made, id, cardId: "blog", title, description: null, archivedAt: archived ? T0 : null });
+  stream("domain", "买域名");
+  stream("spread", "推广");
+  stream("old-plan", "旧方案", true);
+  // logo、home 连在一起；font 在中间，前后都没做完。
+  addTasks(
+    ws,
+    "dev",
+    [
+      { id: "logo", title: "画标志", status: "done" },
+      { id: "font", title: "选字体", status: "done" },
+    ],
+    ["logo home", "page font", "font test"],
+  );
+  addTasks(ws, "domain", [{ id: "buy", title: "比较价格", status: "done" }]);
+  addTasks(ws, "old-plan", [{ id: "wiki", title: "试用现成的", status: "todo" }]);
+  const link = (id: string, fromType: Scope, fromId: string, toType: Scope, toId: string, description: string | null = null) =>
+    ws.softLinks.push({ ...made, id, fromType, fromId, toType, toId, description });
+  link("l1", "task", "page", "task", "book", "写书评");
+  link("l2", "card", "blog", "card", "trip");
+  ws.notes.push({ id: "n3", targetType: "stream", targetId: "spread", content: "先想想", createdAt: T0, updatedAt: null, rev: 1 });
+  ws.streams.find((row) => row.id === "dev")!.description = "先能用，再好看";
   return ws;
 }

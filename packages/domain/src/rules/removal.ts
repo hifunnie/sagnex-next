@@ -50,9 +50,19 @@ export function joiningLinks(ws: Workspace, taskId: string, now: string): HardLi
     .filter((link) => !linked.has(`${link.fromTaskId} ${link.toTaskId}`));
 }
 
-/** 删除任务后，剩下的会不会断成几部分。会断开时才需要选“接上”还是“断开”（任务-6）。 */
-export function breaksWithout(ws: Workspace, taskId: string): boolean {
+/** 删除任务后，剩下的分成几部分。 */
+export function partsWithout(ws: Workspace, taskId: string): number {
   const streamId = ws.tasks.find((task) => task.id === taskId)?.streamId;
   const rest = ws.tasks.filter((task) => task.streamId === streamId && task.id !== taskId).map((task) => task.id);
-  return connectedGroups(rest, without(ws, new Set([taskId])).hardLinks).length > 1;
+  return connectedGroups(rest, without(ws, new Set([taskId])).hardLinks).length;
+}
+
+/** 删除任务后，剩下的会不会断开。会断开时才需要选“接上”还是“断开”（任务-6）。 */
+export const breaksWithout = (ws: Workspace, taskId: string): boolean => partsWithout(ws, taskId) > 1;
+
+/** 断开一处先后以后，这条任务流分成几部分（连接-3、连接-4）。 */
+export function partsUnlinked(ws: Workspace, fromTaskId: string, toTaskId: string): number {
+  const streamId = ws.tasks.find((task) => task.id === fromTaskId)?.streamId;
+  const inside = ws.tasks.filter((task) => task.streamId === streamId).map((task) => task.id);
+  return connectedGroups(inside, ws.hardLinks.filter((link) => link.fromTaskId !== fromTaskId || link.toTaskId !== toTaskId)).length;
 }

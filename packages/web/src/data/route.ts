@@ -9,8 +9,8 @@ export interface Target {
 export type MainPage = "focus" | "all" | "past";
 export type Route =
   | { page: MainPage | "gallery" }
-  /** open 是抽屉里打开的内容：卡片自己、一条任务流或一个任务 */
-  | { page: "card"; cardId: string; open: Target | null };
+  /** open 是抽屉里打开的内容：卡片自己、一条任务流或一个任务。edit 表示打开后直接改名称，不写进网址 */
+  | { page: "card"; cardId: string; open: Target | null; edit: boolean };
 
 const SCOPES: readonly Scope[] = ["task", "stream", "card"];
 const PATHS = { focus: "/", all: "/all", past: "/past", gallery: "/gallery" } as const;
@@ -22,7 +22,7 @@ export function routeOf(pathname: string, search: string): Route {
   if (cardId) {
     const query = new URLSearchParams(search);
     const type = SCOPES.find((scope) => query.has(scope));
-    return { page: "card", cardId: decodeURIComponent(cardId), open: type ? { type, id: query.get(type) ?? "" } : null };
+    return { page: "card", cardId: decodeURIComponent(cardId), open: type ? { type, id: query.get(type) ?? "" } : null, edit: false };
   }
   return { page: PAGES.find((name) => PATHS[name] === pathname) ?? "focus" };
 }
@@ -54,9 +54,13 @@ export function goBack(): void {
   else openPage({ page: "focus" });
 }
 
-/** 打开一张卡片，也可以同时打开里面的一项内容。 */
-export function openCard(cardId: string, open: Target | null = null): void {
-  openPage({ page: "card", cardId, open });
+/** 打开一张卡片，也可以同时打开里面的一项内容。已经在这张卡片里时只换抽屉，“返回”仍回到来时的页面（顶-2）。 */
+export function openCard(cardId: string, open: Target | null = null, edit = false): void {
+  const now = store.get();
+  const route: Route = { page: "card", cardId, open, edit };
+  if (now.page !== "card" || now.cardId !== cardId) return openPage(route);
+  window.history.replaceState(window.history.state, "", addressOf(route));
+  store.set(route);
 }
 
 export const useRoute = () => useStore(store);

@@ -69,6 +69,22 @@ export function TagChip({ name, color }: Pick<TagInfo, "name" | "color">) {
   );
 }
 
+/** 点一下选上，再点一下取消的标签。 */
+export function TagChoices({ tags, value, onChange }: { tags: readonly TagInfo[]; value: readonly string[]; onChange: (ids: string[]) => void }) {
+  return (
+    <div role="group" aria-label="标签" className={styles.choices}>
+      {tags.map(({ id, name, color }) => {
+        const on = value.includes(id);
+        return (
+          <button key={id} type="button" className={styles.tag} data-color={color} aria-pressed={on} onClick={() => onChange(on ? value.filter((other) => other !== id) : [...value, id])}>
+            {name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** 选颜色时用的圆点。 */
 export function ColorDot({ color }: { color: TagColor }) {
   return <span className={styles.colorDot} data-color={color} aria-hidden="true" />;

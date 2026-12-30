@@ -34,6 +34,14 @@ function Labelled({ label, hideLabel = false, children }: { label: string; hideL
   );
 }
 
+/** 给不是输入框的内容写上同样的小标题。 */
+export const Stack = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className={styles.field}>
+    <span className={styles.label}>{label}</span>
+    {children}
+  </div>
+);
+
 const nameOf = ({ label, hideLabel }: FieldProps) => (hideLabel ? { "aria-label": label } : {});
 
 /** 一行文字。onEnter 在按回车时触发，正在打拼音时不会。 */
@@ -85,6 +93,8 @@ export function TextArea({ onSubmit, focused = false, ...props }: FieldProps & {
 /** 看起来是文字，点一下就能改。用在详情里的名称和说明。 */
 export function InlineText({ title = false, ...props }: Omit<FieldProps, "hideLabel"> & { title?: boolean }) {
   const { label, onChange, ...rest } = props;
+  // 名称只有一行：回车就是写完了，粘贴进来的换行变成空格。
+  const clean = (text: string) => (title ? text.replace(/\s*\n\s*/g, " ") : text);
   return (
     <textarea
       {...rest}
@@ -92,7 +102,12 @@ export function InlineText({ title = false, ...props }: Omit<FieldProps, "hideLa
       rows={1}
       className={styles.inline}
       data-title={title || undefined}
-      onChange={(event) => onChange(event.target.value)}
+      onChange={(event) => onChange(clean(event.target.value))}
+      onKeyDown={(event) => {
+        if (!title || event.key !== "Enter" || isComposing(event)) return;
+        event.preventDefault();
+        event.currentTarget.blur();
+      }}
     />
   );
 }
@@ -120,6 +135,28 @@ export function Segments<T extends string>({ label, value, options, onChange, wi
         <button key={option} type="button" data-status={status} aria-pressed={option === value} disabled={disabled} onClick={() => onChange(option)}>
           {status && <StatusMark status={status} plain />}
           {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export interface OptionsProps<T extends string> {
+  label: string;
+  value: T;
+  options: readonly { value: T; text: string; about: string }[];
+  onChange: (value: T) => void;
+}
+
+/** 几种做法选一种，每种带一句说明。 */
+export function Options<T extends string>({ label, value, options, onChange }: OptionsProps<T>) {
+  return (
+    <div role="group" aria-label={label} className={styles.options}>
+      <span className={styles.label}>{label}</span>
+      {options.map((option) => (
+        <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
+          <b>{option.text}</b>
+          <small>{option.about}</small>
         </button>
       ))}
     </div>

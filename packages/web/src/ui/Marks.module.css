@@ -142,3 +142,17 @@
   --tag-ink: var(--tag-slate-ink);
   --tag-soft: var(--tag-slate-soft);
 }
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.choices button {
+  height: var(--height-small);
+}
+
+.choices button[aria-pressed="true"] {
+  box-shadow: var(--shadow-chosen);
+}

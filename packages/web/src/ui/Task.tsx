@@ -75,10 +75,12 @@ export interface TaskNodeProps {
   today: Ymd;
   selected?: boolean;
   onOpen: () => void;
+  /** 右边的“+”，鼠标经过时出现 */
+  plus?: ReactNode;
 }
 
 /** 详情页先后图里的任务。 */
-export function TaskNode({ task, today, selected = false, onOpen }: TaskNodeProps) {
+export function TaskNode({ task, today, selected = false, onOpen, plus }: TaskNodeProps) {
   const { title, status, priority, due, notes, links } = task;
   const open = status !== "done";
   return (
@@ -107,6 +109,7 @@ export function TaskNode({ task, today, selected = false, onOpen }: TaskNodeProp
           </span>
         )}
       </div>
+      {plus && <span className={styles.plus}>{plus}</span>}
     </div>
   );
 }
@@ -125,7 +128,7 @@ export function FoldedTasks({ count, onOpen }: { count: number; onOpen: () => vo
 export function StreamHead({ title, about, status, done, total, onOpen, children }: {
   /** 没起名时为 null */
   title: string | null;
-  about?: string;
+  about?: string | null;
   status: TaskStatus | "empty";
   done: number;
   total: number;

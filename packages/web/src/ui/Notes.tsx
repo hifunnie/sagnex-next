@@ -1,5 +1,5 @@
 import type { Ymd } from "@sagnex/domain";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { formatMoment } from "@/design";
 import { Button } from "./Button";
 import { TextArea } from "./Fields";
@@ -15,18 +15,28 @@ export interface NoteInfo {
   updatedAt: string | null;
 }
 
+export interface NoteListProps {
+  notes: readonly NoteInfo[];
+  today: Ymd;
+  /** 每条备注右下角的按钮 */
+  actions?: (note: NoteInfo) => ReactNode;
+}
+
 /** 已有的备注，新的在前。改过的写“已修改”（备注-2）。 */
-export function NoteList({ notes, today }: { notes: readonly NoteInfo[]; today: Ymd }) {
+export function NoteList({ notes, today, actions }: NoteListProps) {
   if (notes.length === 0) return <p className={styles.empty}>还没有备注</p>;
   return (
     <ul className={styles.notes}>
       {notes.map((note) => (
         <li key={note.id}>
           <p>{note.content}</p>
-          <small>
-            {formatMoment(note.createdAt, today)}
-            {note.updatedAt && " · 已修改"}
-          </small>
+          <footer>
+            <small>
+              {formatMoment(note.createdAt, today)}
+              {note.updatedAt && " · 已修改"}
+            </small>
+            {actions?.(note)}
+          </footer>
         </li>
       ))}
     </ul>
@@ -40,6 +50,26 @@ export interface NotesPopoverProps {
   draft: string;
   onDraft: (text: string) => void;
   onSave: () => void;
+}
+
+/** 抽屉里的备注：上面随时可以写，下面是已有的（抽屉-9）。 */
+export function NotesBox({ draft, onDraft, onSave, editable, ...list }: NoteListProps & Omit<NotesPopoverProps, "notes" | "today"> & { editable: boolean }) {
+  return (
+    <div className={styles.box}>
+      {editable && (
+        <>
+          <TextArea label="新备注" hideLabel value={draft} onChange={onDraft} onSubmit={onSave} placeholder="随手记一句" />
+          <div className={styles.send}>
+            <small>Ctrl + 回车保存</small>
+            <Button small kind="primary" disabled={draft.trim() === ""} onClick={onSave}>
+              保存备注
+            </Button>
+          </div>
+        </>
+      )}
+      {(list.notes.length > 0 || !editable) && <NoteList {...list} />}
+    </div>
+  );
 }
 
 /** 备注按钮：点开先看已有的，再点“写备注”（聚焦-12）。还没有备注，或上次没写完时，直接可以写。 */
