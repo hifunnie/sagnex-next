@@ -14,7 +14,7 @@ function FirstUse({ workspace }: Pick<Loaded, "workspace">) {
   const [creating, setCreating] = useState(false);
   return (
     <Page>
-      <Blank title="从第一件事开始" about="一张卡片是一件事或一个主题，里面放要做的任务。正在做的会出现在这一页">
+      <Blank mark title="从第一件事开始" about="一张卡片是一件事或一个主题，里面放要做的任务。正在做的会出现在这一页">
         <Button kind="primary" icon="plus" onClick={() => setCreating(true)}>
           新建第一张卡片
         </Button>

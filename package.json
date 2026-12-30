@@ -14,6 +14,7 @@
     "build": "npm run build -w @sagnex/web",
     "start": "node packages/server/src/main.ts",
     "autostart": "node packages/server/src/autostart/main.ts",
+    "icons": "node tools/icons/main.ts",
     "mcp": "node packages/mcp/src/main.ts",
     "smooth": "npm run -s build && node tools/smooth/main.ts",
     "demo": "node tools/demo/main.ts",

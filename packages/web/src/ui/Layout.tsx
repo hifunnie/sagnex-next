@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { WorkStatus } from "@/design";
+import { BrandMark } from "./BrandMark";
 import styles from "./Layout.module.css";
 import { Count, StatusMark } from "./Marks";
 import { useGradual } from "./use-gradual";
@@ -35,10 +36,11 @@ export function CardGrid({ children }: { children: readonly ReactNode[] }) {
   return <div className={styles.grid}>{children.slice(0, count)}</div>;
 }
 
-/** 没有内容时的说明，下面可以放一两个按钮。 */
-export function Blank({ title, about, children }: { title: string; about: string; children?: ReactNode }) {
+/** 没有内容时的说明，下面可以放一两个按钮。mark：上面放标志，只用在刚开始用的那一页（样-8）。 */
+export function Blank({ title, about, mark = false, children }: { title: string; about: string; mark?: boolean; children?: ReactNode }) {
   return (
     <div className={styles.blank}>
+      {mark && <BrandMark look="mono" />}
       <h2>{title}</h2>
       <p>{about}</p>
       {children && <div className={styles.actions}>{children}</div>}

@@ -41,6 +41,7 @@
 - 改外观只改 `packages/web/src/design`，公用零件在 `packages/web/src/ui`。
 - 测试名称要带规则编号，`tools/check-rules.ts` 会核对有没有漏。
 - 加一种操作：在 `packages/domain/src/commands` 写明要提交的内容，在 `packages/server/src/commands` 加一个文件并登记到 `index.ts`。要给 agent 用，再加到 `packages/domain/src/agent/tools.ts` 和 `packages/server/src/agent/writes.ts`。
+- 改标志：改 `packages/web/src/ui/brand-shape.ts`，再运行 `npm run icons` 重新画图标文件。
 - 加一种登录方式：在 `packages/server/src/access` 写一个文件，登记到 `index.ts`，再加进 `contract.test.ts`。
 - 加一种备份服务：在 `packages/server/src/backup/services` 写一个文件，登记到 `index.ts`，再加进 `contract.test.ts`。
 - 改数据库结构：只在 `storage/migrations.ts` 末尾加一步，不改旧的。

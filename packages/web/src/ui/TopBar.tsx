@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BrandMark } from "./BrandMark";
 import { Icon } from "./Icon";
 import { Key } from "./Marks";
 import styles from "./TopBar.module.css";
@@ -12,10 +13,7 @@ export const BarSpace = () => <span className={styles.space} />;
 export function Brand() {
   return (
     <span className={styles.brand}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path className={styles.leaf} d="M4 4h9a7 7 0 0 1 7 7v9h-9a7 7 0 0 1-7-7z" />
-        <path className={styles.vein} d="M8 8c5 1 7 4 8 8" />
-      </svg>
+      <BrandMark />
       <span className={styles.name}>Sagnex</span>
     </span>
   );

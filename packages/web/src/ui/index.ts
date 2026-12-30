@@ -1,3 +1,4 @@
+export { BrandMark } from "./BrandMark";
 export * from "./Button";
 export * from "./DateField";
 export * from "./Detail";

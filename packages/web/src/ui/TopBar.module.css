@@ -26,22 +26,6 @@
   font-weight: var(--weight-bold);
 }
 
-.brand svg {
-  width: 22px;
-  height: 22px;
-}
-
-.leaf {
-  fill: var(--accent);
-}
-
-.vein {
-  fill: none;
-  stroke: var(--accent-selection);
-  stroke-linecap: round;
-  stroke-width: 1.8;
-}
-
 .nav {
   display: flex;
   gap: var(--space-2);

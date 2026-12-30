@@ -197,7 +197,8 @@ test("设置-4 动画和弹窗背景模糊互不影响，全站一起变，刷�
 test.describe("一张卡片都没有", () => {
   test.use({ seed: "empty" });
 
-  test("补-5 聚焦页说明怎么开始，可以新建第一张卡片", async ({ page, program }) => {
+  test("补-5 样-8 聚焦页有单色的标志，说明怎么开始，可以新建第一张卡片", async ({ page, program }) => {
+    await expect(page.getByRole("main").locator('svg[data-look="mono"]')).toBeVisible();
     await page.getByRole("button", { name: "新建第一张卡片" }).click();
     await page.getByLabel("名称").fill("学游泳");
     await page.getByRole("button", { name: "新建并打开" }).click();

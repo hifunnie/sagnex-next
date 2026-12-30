@@ -5,6 +5,7 @@ import {
   BarSpace,
   Blank,
   Brand,
+  BrandMark,
   Button,
   DueChip,
   Icon,
@@ -73,6 +74,13 @@ export function BasicSamples() {
         <Blank title="现在没有正在做的事" about="从“全部”里挑一件开始">
           <Button>去“全部”</Button>
         </Blank>
+      </Section>
+      <Section title="标志" about="同一个形状。纯叶子用在顶栏和浏览器标签，单色用在刚开始用的聚焦页，带底框的是手机桌面图标。">
+        <Row>
+          <BrandMark />
+          <BrandMark look="mono" />
+          <BrandMark look="framed" />
+        </Row>
       </Section>
       <Section title="颜色" about="绿色用于进行中、主要按钮和选中；琥珀色用于暂停和临近截止；红色只用于逾期、高优和删除。">
         <Row>

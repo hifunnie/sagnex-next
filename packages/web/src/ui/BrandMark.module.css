@@ -1,0 +1,24 @@
+.mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.mark[data-look="mono"],
+.mark[data-look="framed"] {
+  width: 48px;
+  height: 48px;
+}
+
+.leaf {
+  fill: var(--accent);
+}
+
+.mark[data-look="mono"] .leaf {
+  fill: var(--line-strong);
+}
+
+.frame {
+  fill: var(--accent-soft);
+  stroke: var(--accent-line);
+}
