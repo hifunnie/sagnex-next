@@ -41,7 +41,7 @@ test("关系图-2 两张卡片之间只有一条线，线不会动", async ({ pa
 
 test("关系图-3 停留时显示和“全部”里一样的卡片，突出有关的，其他变淡，不挡住有关的卡片", async ({ page }) => {
   await node(page, "read").hover();
-  const preview = page.locator("[data-preview]");
+  const preview = page.getByRole("dialog", { name: "读书计划" });
   await expect(preview).toContainText("1 条任务流1 个关联12-01 动过");
   await expect(node(page, "trip")).toHaveAttribute("data-look", "dim");
   await expect(node(page, "blog")).toHaveAttribute("data-look", "on");
@@ -50,6 +50,56 @@ test("关系图-3 停留时显示和“全部”里一样的卡片，突出有�
   expect(apart).toBe(true);
   await page.mouse.move(5, 5);
   await expect(preview).toHaveCount(0);
+});
+
+test("件-15 预览移上去保持，移开消失；点空白处固定，别处不弹新的，点别处或 Esc 收起；点名称打开详情", async ({ page }) => {
+  const preview = (name: string) => page.getByRole("dialog", { name });
+  const read = preview("读书计划");
+  const blank = async () => {
+    const { x, y } = (await read.boundingBox())!;
+    return { x: x + 12, y: y + 60 };
+  };
+  await node(page, "read").hover();
+  await expect(read).toBeVisible();
+  const inside = await blank();
+  await page.mouse.move(inside.x, inside.y, { steps: 3 });
+  await page.waitForTimeout(400);
+  await expect(read).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect(read).toHaveCount(0);
+
+  await node(page, "read").hover();
+  await expect(read).toBeVisible();
+  await page.mouse.move(inside.x, inside.y, { steps: 3 });
+  await page.mouse.click(inside.x, inside.y);
+  await expect(page).toHaveURL(/\/all$/);
+  await node(page, "trip").hover();
+  await page.waitForTimeout(400);
+  await expect(read).toBeVisible();
+  await expect(preview("春节去云南")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(read).toHaveCount(0);
+
+  await node(page, "read").hover();
+  await expect(read).toBeVisible();
+  await page.mouse.move(inside.x, inside.y, { steps: 3 });
+  await page.mouse.click(inside.x, inside.y);
+  await page.mouse.click(5, 300);
+  await expect(read).toHaveCount(0);
+  await node(page, "read").hover();
+  await read.getByRole("button", { name: "读书计划" }).click();
+  await expect(page).toHaveURL(/\/cards\/read$/);
+});
+
+test("件-15 拖动卡片时预览收起", async ({ page }) => {
+  await node(page, "trip").hover();
+  await expect(page.getByRole("dialog", { name: "春节去云南" })).toBeVisible();
+  const { x, y } = await at(page, "trip");
+  await page.mouse.move(x + 100, y + 20);
+  await page.mouse.down();
+  await page.mouse.move(x + 130, y + 50, { steps: 4 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.mouse.up();
 });
 
 test("关系图-4 点线列出是哪几项有关，点一项打开它；点卡片进详情", async ({ page }) => {

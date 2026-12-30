@@ -35,7 +35,7 @@ export function GraphView({ workspace, views }: { workspace: Workspace; views: r
     .map((view) => {
       const { card, summary, tags } = view;
       const content = <GraphCard {...summary} title={card.title} archived={card.archivedAt !== null} tags={tags} onOpen={() => openCard(card.id)} />;
-      return { id: card.id, content, preview: <CardPreview view={view} /> };
+      return { id: card.id, title: card.title, content, preview: <CardPreview view={view} /> };
     });
   return (
     <>

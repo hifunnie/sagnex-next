@@ -1,5 +1,5 @@
 import { type PointerEvent as PointerOver, type ReactNode, type RefObject, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
-import { place, type Side } from "./place";
+import { place, placeClear, type Side } from "./place";
 import styles from "./Popover.module.css";
 import { useEscape } from "./use-escape";
 import { useUnsaved } from "./unsaved";
@@ -12,13 +12,15 @@ export interface TriggerProps {
 }
 
 export interface PopoverProps {
-  /** 触发按钮，必须是一个 button */
+  /** 触发按钮，必须是一个 button。用了 clear 时可以是一整块 */
   trigger: (props: TriggerProps) => ReactNode;
   /** 浮层的名称，也是标题条上的字 */
   title: string;
   /** 标题条里放别的内容，例如日历的月份 */
   head?: ReactNode;
   side?: Side;
+  /** 里面自己有完整的样子（例如一张卡片），不加标题条，放在旁边。clear 给出尽量不要挡住的东西 */
+  clear?: () => readonly Element[];
   /** 触发按钮占满一行 */
   wide?: boolean;
   /** 鼠标停在按钮上就先显示，移开收起；点一下固定住 */
@@ -58,14 +60,24 @@ function useOnlyOne(state: Openness, root: RefObject<HTMLElement | null>, close:
   }, [state, root, close]);
 }
 
-function usePosition(open: boolean, side: Side | undefined, root: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>) {
+interface Placing {
+  side: Side | undefined;
+  clear: PopoverProps["clear"];
+}
+
+function usePosition(open: boolean, { side, clear }: Placing, root: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>) {
+  const spotFor = useEffectEvent((anchor: Element, size: { width: number; height: number }) => {
+    const view = { width: document.body.clientWidth, height: window.innerHeight };
+    const from = anchor.getBoundingClientRect();
+    return clear ? placeClear(from, size, view, clear().map((el) => el.getBoundingClientRect())) : place(from, size, view, side);
+  });
+  const whole = clear !== undefined;
   useLayoutEffect(() => {
     const el = panel.current;
-    const anchor = root.current?.querySelector("button");
+    const anchor = whole ? root.current : root.current?.querySelector("button");
     if (!open || !el || !anchor) return;
     const update = () => {
-      const view = { width: document.body.clientWidth, height: window.innerHeight };
-      const { left, top } = place(anchor.getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, view, side);
+      const { left, top } = spotFor(anchor, { width: el.offsetWidth, height: el.offsetHeight });
       el.style.setProperty("--at-left", `${left}px`);
       el.style.setProperty("--at-top", `${top}px`);
     };
@@ -80,7 +92,7 @@ function usePosition(open: boolean, side: Side | undefined, root: RefObject<HTML
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [open, side, root, panel]);
+  }, [open, side, whole, root, panel]);
 }
 
 /** 打开后光标放在哪里：输入框、已选中的一项、第一个按钮。 */
@@ -119,7 +131,7 @@ function usePeek(setState: (next: (now: Openness) => Openness) => void, near: bo
 }
 
 /** 全站唯一的浮层。位置、只开一个、Esc、点外面关闭、关闭后回到原处都在这里。 */
-export function Popover({ trigger, title, head, side, wide = false, hover = false, near, unsaved = false, onState, onClosed, children }: PopoverProps) {
+export function Popover({ trigger, title, head, side, clear, wide = false, hover = false, near, unsaved = false, onState, onClosed, children }: PopoverProps) {
   const [state, setState] = useState<Openness>("closed");
   const open = state !== "closed";
   const pinned = state === "pinned";
@@ -127,7 +139,7 @@ export function Popover({ trigger, title, head, side, wide = false, hover = fals
   const panel = useRef<HTMLDivElement>(null);
   const [dismiss] = useState(() => () => setState("closed"));
   const id = useId();
-  usePosition(open, side, root, panel);
+  usePosition(open, { side, clear }, root, panel);
   useOnlyOne(state, root, dismiss);
   useUnsaved(unsaved, root);
   const peek = usePeek(setState, near);
@@ -164,8 +176,8 @@ export function Popover({ trigger, title, head, side, wide = false, hover = fals
     <span ref={root} className={styles.root} data-wide={wide || undefined} {...(hover && peek)}>
       {trigger({ onClick: () => (!pinned ? setState("pinned") : unsaved || close()), "aria-expanded": open, "aria-controls": id })}
       {open && (
-        <div ref={panel} id={id} popover="manual" role="dialog" aria-label={title} tabIndex={-1} className={styles.panel} onPointerDown={() => setState("pinned")}>
-          <div className={styles.head}>{head ?? title}</div>
+        <div ref={panel} id={id} popover="manual" role="dialog" aria-label={title} tabIndex={-1} className={styles.panel} data-plain={clear !== undefined || undefined} onPointerDown={() => setState("pinned")}>
+          {!clear && <div className={styles.head}>{head ?? title}</div>}
           {children(close)}
         </div>
       )}

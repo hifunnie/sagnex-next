@@ -13,13 +13,13 @@ describe("过去", () => {
     ws.cards[0]!.archivedAt = at(5);
     const seen = (time: string) => {
       const scene = pastScene(ws, time);
-      return [[...scene.status.values()], [...scene.noted], scene.links.size, scene.archived.size];
+      return [[...scene.status.values()], scene.links.size, scene.archived.size];
     };
-    expect(seen("2026-11-30T00:00:00.000Z")).toEqual([[null, null, null, null], [], 0, 0]);
-    expect(seen(at(1))).toEqual([["todo", "todo", "todo", "todo"], [], 0, 0]);
-    expect(seen(at(2))).toEqual([["in_progress", "todo", "todo", "todo"], ["t2"], 0, 0]);
-    expect(seen(at(3))).toEqual([["done", "paused", "todo", "todo"], [], 1, 0]);
-    expect(seen(at(6))).toEqual([["done", "paused", "todo", "todo"], [], 1, 1]);
+    expect(seen("2026-11-30T00:00:00.000Z")).toEqual([[null, null, null, null], 0, 0]);
+    expect(seen(at(1))).toEqual([["todo", "todo", "todo", "todo"], 0, 0]);
+    expect(seen(at(2))).toEqual([["in_progress", "todo", "todo", "todo"], 0, 0]);
+    expect(seen(at(3))).toEqual([["done", "paused", "todo", "todo"], 1, 0]);
+    expect(seen(at(6))).toEqual([["done", "paused", "todo", "todo"], 1, 1]);
   });
 
   it("过去-10 一个任务截至当时的状态变化和备注；后来才改的不写已修改", () => {

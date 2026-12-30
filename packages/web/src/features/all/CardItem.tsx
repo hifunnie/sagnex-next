@@ -30,8 +30,8 @@ const lookOf = (view: CardOverview) => ({
 
 const nothing = () => undefined;
 
-/** 关系图里鼠标停留时显示的卡片，只能看，不能点。 */
-export const CardPreview = ({ view }: { view: CardOverview }) => <OverviewCard {...lookOf(view)} onOpen={nothing} onAddTask={nothing} />;
+/** 关系图里鼠标停留时显示的卡片。点名称打开详情，点搜到的内容直接去那里。 */
+export const CardPreview = ({ view }: { view: CardOverview }) => <OverviewCard {...lookOf(view)} preview onOpen={() => openCard(view.card.id)} />;
 
 export function CardItem({ workspace, view }: { workspace: Workspace; view: CardOverview }) {
   const { card } = view;

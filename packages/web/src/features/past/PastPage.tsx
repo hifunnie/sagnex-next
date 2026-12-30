@@ -155,7 +155,6 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
         cards={cards}
         tasks={tasks}
         status={scene.status}
-        noted={scene.noted}
         hints={hintsOf(cards, scene)}
         links={links}
         linked={scene.links}

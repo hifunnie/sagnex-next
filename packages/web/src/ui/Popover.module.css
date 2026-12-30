@@ -41,6 +41,13 @@
   outline: none;
 }
 
+.panel[data-plain] {
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  border: 0;
+  border-radius: var(--radius-card);
+}
+
 .head {
   display: flex;
   flex: none;

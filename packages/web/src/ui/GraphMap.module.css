@@ -69,43 +69,31 @@
 
 .node {
   position: absolute;
-  width: 200px;
-  height: 74px;
-  cursor: grab;
-  touch-action: none;
   transition: opacity var(--speed-hover);
-  user-select: none;
-}
-
-.node:active {
-  cursor: grabbing;
 }
 
 .node[data-look="dim"] {
   opacity: 0.32;
 }
 
-.node > article {
+.grip {
+  width: 200px;
+  height: 74px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+.grip > article {
   height: 100%;
 }
 
-.node button {
+.grip button {
   cursor: inherit;
-}
-
-.preview {
-  position: fixed;
-  inset: var(--at-top) auto auto var(--at-left);
-  width: 360px;
-  max-width: calc(100vw - 16px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-card);
-  background: var(--bg-floating);
-  box-shadow: var(--shadow-floating);
-  color: var(--text-main);
-  animation: appear var(--speed-floating) var(--ease);
 }
 
 .legend {
@@ -142,11 +130,4 @@
 
 .legend button {
   margin-left: auto;
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.985);
-  }
 }

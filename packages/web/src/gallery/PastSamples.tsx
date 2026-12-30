@@ -60,7 +60,6 @@ export function PastSamples() {
             return { id, title, about: now ? STATUS_TEXT[now] : "那时还没有", head: () => title, content: () => <PopoverBody>截至当时的状态变化和备注</PopoverBody> };
           })}
           status={status}
-          noted={new Set(["c"])}
           hints={new Map([["past-card", "2/5"]])}
           links={LINKS}
           linked={LINKED}

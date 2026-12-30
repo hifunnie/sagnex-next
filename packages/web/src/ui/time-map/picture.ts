@@ -28,7 +28,6 @@ export interface Picture {
   motion: Motion;
   lines: readonly LinkLine[];
   linkMotion: ReadonlyMap<string, LinkMotion>;
-  noted: ReadonlySet<string>;
   /** 每个任务的名称 */
   titles: ReadonlyMap<string, string>;
   /** 卡片名称右边的小字 */

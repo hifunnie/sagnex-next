@@ -13,7 +13,6 @@ export interface StageView {
   layout: TimeLayout;
   titles: ReadonlyMap<string, string>;
   status: ReadonlyMap<string, PastStatus>;
-  noted: ReadonlySet<string>;
   hints: ReadonlyMap<string, string>;
   /** 全部软关联的线，以及当时已经有的是哪些 */
   lines: readonly LinkLine[];
@@ -248,11 +247,10 @@ export class Stage {
   };
 
   #draw(view: StageView, time: number | null): void {
-    const { layout, titles, noted, hints, lines } = view;
+    const { layout, titles, hints, lines } = view;
     drawPicture(this.#pen, {
       layout,
       titles,
-      noted,
       hints,
       lines,
       linkMotion: this.#links,

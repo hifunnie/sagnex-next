@@ -20,10 +20,12 @@ export interface OverviewCardProps {
   links: number;
   /** 右下角的一句话：搜到的内容、逾期、临近或最近动过。搜到的内容可以点开 */
   news: { text: string; tone: "plain" | "danger" | "near" } | { text: string; tone: "hit"; icon: IconName; onOpen: () => void };
-  /** 关系图里只能看时没有 */
   menu?: ReactNode;
+  /** 放在关系图的预览里：只有名称能点，点空白处是固定住 */
+  preview?: boolean;
   onOpen: () => void;
-  onAddTask: () => void;
+  /** 不写就不能在这里添加 */
+  onAddTask?: () => void;
 }
 
 function News({ news }: Pick<OverviewCardProps, "news">) {
@@ -44,11 +46,11 @@ function News({ news }: Pick<OverviewCardProps, "news">) {
 
 /** 全部页的卡片。 */
 export function OverviewCard(props: OverviewCardProps) {
-  const { title, about, status, archived = false, priority, tags, done, total, streams, links, news, menu } = props;
+  const { title, about, status, archived = false, priority, tags, done, total, streams, links, news, menu, preview = false, onAddTask } = props;
   return (
-    <Card status={status} archived={archived} lift>
+    <Card status={status} archived={archived} lift={!preview}>
       <div className={styles.body}>
-        <CardHead title={title} cover onOpen={props.onOpen}>
+        <CardHead title={title} cover={!preview} onOpen={props.onOpen}>
           {archived ? <Chip>已归档</Chip> : <StatusChip status={status} />}
           {menu && <span className={styles.menu}>{menu}</span>}
         </CardHead>
@@ -61,8 +63,8 @@ export function OverviewCard(props: OverviewCardProps) {
               <Progress done={done} total={total} />
             </>
           )}
-          {total === 0 && !archived && (
-            <Button small icon="plus" onClick={props.onAddTask}>
+          {total === 0 && !archived && onAddTask && (
+            <Button small icon="plus" onClick={onAddTask}>
               添加第一个任务
             </Button>
           )}

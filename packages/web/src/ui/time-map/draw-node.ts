@@ -116,19 +116,6 @@ function drawDot(pen: Pen, { paint }: Picture, { done, paused, shown }: NodeMoti
   pen.stroke();
 }
 
-/** 当天写过备注的，右上角有一个小圆点。 */
-function drawNote(pen: Pen, { paint }: Picture, width: number, shown: number) {
-  pen.globalAlpha = shown;
-  pen.fillStyle = paint["past-note"];
-  pen.strokeStyle = paint["bg-surface"];
-  pen.lineWidth = 1.6;
-  const [x, y] = width > 0 ? [width / 2 - 3, -13] : [7, -7];
-  pen.beginPath();
-  pen.arc(x, y, 4, 0, FULL);
-  pen.fill();
-  pen.stroke();
-}
-
 /** 动-8：一圈光，从外面收拢到任务边上；说到下一件时散开。 */
 function drawMark(pen: Pen, { paint }: Picture, { marked, shown, paused }: NodeMotion, width: number) {
   if (marked < 0.02) return;
@@ -161,6 +148,5 @@ export function drawNode(pen: Pen, picture: Picture, node: MapNode): void {
   else if (now.status === null) drawFuture(pen, picture, hovered);
   else drawDot(pen, picture, now, hovered);
   drawMark(pen, picture, now, now.open > 0.5 ? width : 0);
-  if (picture.noted.has(node.id)) drawNote(pen, picture, now.open > 0.5 ? width : 0, now.shown);
   pen.restore();
 }

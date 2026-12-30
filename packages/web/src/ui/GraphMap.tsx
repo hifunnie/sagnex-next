@@ -1,23 +1,23 @@
-import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type DragEvent, type MouseEvent, type PointerEvent, type ReactNode, useMemo, useRef, useState } from "react";
 import { Button } from "./Button";
 import { layoutGraph } from "./graph-layout";
 import { arrange, settle } from "./graph-settle";
 import styles from "./GraphMap.module.css";
 import { type ListGroup, ListPopover } from "./List";
 import type { Point, Size } from "./pack";
-import { placeClear } from "./place";
+import { closePopovers, Popover } from "./Popover";
 import { useSize } from "./use-size";
 
 const CARD = { width: 200, height: 74 };
 const GAP = { width: 56, height: 52 };
 /** 线弯一点点，两张卡片正对着时也看得出是一条线 */
 const BEND = 0.06;
-const PREVIEW_DELAY_MS = 220;
 /** 移动得比这还少，算是点了一下 */
 const DRAG_FROM = 4;
 
 export interface GraphNode {
   id: string;
+  title: string;
   content: ReactNode;
   /** 鼠标停留时显示的完整卡片 */
   preview: ReactNode;
@@ -93,27 +93,6 @@ function Edge({ edge, from, to, look, onFocus }: EdgeProps) {
   );
 }
 
-/** 关系图-3：停在卡片旁边的完整卡片，只能看。 */
-function Preview({ anchor, children }: { anchor: Element; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.showPopover();
-    const view = { width: document.body.clientWidth, height: window.innerHeight };
-    const related = [...(anchor.parentElement?.querySelectorAll('[data-look="on"]:not(svg)') ?? [])].filter((other) => other !== anchor);
-    const keep = related.map((other) => other.getBoundingClientRect());
-    const at = placeClear(anchor.getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, view, keep);
-    el.style.setProperty("--at-left", `${at.left}px`);
-    el.style.setProperty("--at-top", `${at.top}px`);
-  }, [anchor]);
-  return (
-    <div ref={ref} popover="manual" inert className={styles.preview} data-preview>
-      {children}
-    </div>
-  );
-}
-
 interface NodeProps {
   node: GraphNode;
   at: Point;
@@ -122,59 +101,68 @@ interface NodeProps {
   onDrag: (to: Point) => void;
 }
 
-function Node({ node, at, look, onFocus, onDrag }: NodeProps) {
+/** 按住拖动。拖完松手时不算点击。 */
+function useDrag(at: Point, onDrag: NodeProps["onDrag"]) {
   const start = useRef<{ pointer: Point; at: Point; moved: boolean } | null>(null);
-  const [anchor, setAnchor] = useState<Element | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const hide = () => {
-    clearTimeout(timer.current);
-    setAnchor(null);
-  };
-  useEffect(() => () => clearTimeout(timer.current), []);
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const from = start.current;
     if (!from) return;
     const by = { x: event.clientX - from.pointer.x, y: event.clientY - from.pointer.y };
     if (!from.moved && Math.hypot(by.x, by.y) < DRAG_FROM) return;
-    if (!from.moved) event.currentTarget.setPointerCapture(event.pointerId);
+    if (!from.moved) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      closePopovers();
+    }
     from.moved = true;
     onDrag({ x: from.at.x + by.x, y: from.at.y + by.y });
   };
+  return {
+    onDragStart: (event: DragEvent) => event.preventDefault(),
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.button === 0) start.current = { pointer: { x: event.clientX, y: event.clientY }, at, moved: false };
+    },
+    onPointerMove,
+    onPointerUp: () => {
+      // 拖完松手时会跟着一次点击，等它过去再清掉。
+      if (!start.current?.moved) start.current = null;
+      else setTimeout(() => (start.current = null));
+    },
+    onPointerCancel: () => (start.current = null),
+    onClickCapture: (event: MouseEvent) => {
+      if (start.current?.moved) event.stopPropagation();
+    },
+  };
+}
+
+/** 一张小卡片。鼠标停留时，旁边显示完整的卡片（关系图-3、件-15）。 */
+function Node({ node, at, look, onFocus, onDrag }: NodeProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const drag = useDrag(at, onDrag);
+  const related = () => [...(root.current?.parentElement?.querySelectorAll('[data-look="on"]:not(svg)') ?? [])].filter((other) => other !== root.current);
   return (
     <div
+      ref={root}
       className={styles.node}
       style={{ left: at.x, top: at.y }}
       data-look={look}
       data-node={node.id}
-      onPointerEnter={(event) => {
-        onFocus(node.id);
-        const el = event.currentTarget;
-        if (event.pointerType === "mouse") timer.current = setTimeout(() => setAnchor(el), PREVIEW_DELAY_MS);
-      }}
-      onPointerLeave={() => {
-        onFocus(null);
-        hide();
-      }}
+      onPointerEnter={() => onFocus(node.id)}
+      onPointerLeave={() => onFocus(null)}
       onFocus={() => onFocus(node.id)}
       onBlur={() => onFocus(null)}
-      onDragStart={(event) => event.preventDefault()}
-      onPointerDown={(event) => {
-        hide();
-        if (event.button === 0) start.current = { pointer: { x: event.clientX, y: event.clientY }, at, moved: false };
-      }}
-      onPointerMove={onPointerMove}
-      onPointerUp={() => {
-        // 拖完松手时会跟着一次点击，等它过去再清掉。
-        if (!start.current?.moved) start.current = null;
-        else setTimeout(() => (start.current = null));
-      }}
-      onPointerCancel={() => (start.current = null)}
-      onClickCapture={(event) => {
-        if (start.current?.moved) event.stopPropagation();
-      }}
     >
-      {node.content}
-      {anchor && <Preview anchor={anchor}>{node.preview}</Preview>}
+      <Popover
+        hover
+        title={node.title}
+        clear={related}
+        trigger={() => (
+          <div className={styles.grip} {...drag}>
+            {node.content}
+          </div>
+        )}
+      >
+        {() => node.preview}
+      </Popover>
     </div>
   );
 }

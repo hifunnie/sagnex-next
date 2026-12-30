@@ -1,6 +1,6 @@
 import type { TaskStatus } from "../model/task.ts";
 import type { Note, StatusEvent, Workspace } from "../model/workspace.ts";
-import { localDay, type Ymd } from "../rules/due.ts";
+import type { Ymd } from "../rules/due.ts";
 import { eventsOf, notesOf } from "./task-details.ts";
 
 /*
@@ -39,8 +39,6 @@ export type PastStatus = TaskStatus | null;
 
 export interface PastScene {
   status: ReadonlyMap<string, PastStatus>;
-  /** 当天写过备注的任务 */
-  noted: ReadonlySet<string>;
   /** 当时已经有的软关联 */
   links: ReadonlySet<string>;
   /** 当时已经归档的卡片 */
@@ -52,16 +50,10 @@ const statusAt = (events: readonly StatusEvent[], createdAt: string, at: string)
 
 /** 某个时刻的样子。 */
 export function pastScene(ws: Workspace, at: string): PastScene {
-  const day = localDay(new Date(at));
   const byTask = Map.groupBy(ws.statusEvents.toSorted((a, b) => b.seq - a.seq), (event) => event.taskId);
   const idsUntil = (rows: readonly { id: string; time: string | null }[]) => new Set(rows.filter(({ time }) => time !== null && time <= at).map(({ id }) => id));
   return {
     status: new Map(ws.tasks.map((task) => [task.id, statusAt(byTask.get(task.id) ?? [], task.createdAt, at)])),
-    noted: new Set(
-      ws.notes
-        .filter((note) => note.targetType === "task" && note.createdAt <= at && localDay(new Date(note.createdAt)) === day)
-        .map((note) => note.targetId),
-    ),
     links: idsUntil(ws.softLinks.map((link) => ({ id: link.id, time: link.createdAt }))),
     archived: idsUntil(ws.cards.map((card) => ({ id: card.id, time: card.archivedAt }))),
   };

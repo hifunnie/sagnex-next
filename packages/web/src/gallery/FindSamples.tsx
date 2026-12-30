@@ -18,8 +18,9 @@ const edges: GraphEdge[] = PAIRS.map(([a, b, count]) => ({
 
 const nodes = CARDS.map((card, index) => ({
   id: String(index),
+  title: card.title,
   content: <GraphCard {...card} onOpen={say(`打开卡片“${card.title}”`)} />,
-  preview: <OverviewCard {...card} onOpen={say("")} onAddTask={say("")} />,
+  preview: <OverviewCard {...card} preview onOpen={say(`打开卡片“${card.title}”`)} />,
 }));
 
 /** 只有“全部”和搜索用到的零件。 */
