@@ -112,6 +112,8 @@ export class Stage {
   #camera: Camera = { zoom: 1, x: 0, y: 0 };
   /** 正在移过去的地方 */
   #heading: Camera | null = null;
+  #hovered: string | null = null;
+  /** 停了一会儿的东西，有关的线变清楚 */
   #focus: Focus | null = null;
   #last = performance.now();
   #stale = true;
@@ -163,30 +165,37 @@ export class Stage {
     const goal = { x: width / 2, y: cover ? Math.max(EDGE, cover.top / 2) : height / 2 };
     const next = { ...this.#camera, x: this.#camera.x + goal.x - spot.x, y: this.#camera.y + goal.y - spot.y };
     this.#heading = cover && !isCalm() ? next : null;
-    if (!this.#heading) this.#look(next);
+    if (!this.#heading) this.#aim(next);
   }
 
   drag(dx: number, dy: number): void {
     this.#heading = null;
-    this.#look({ ...this.#camera, x: this.#camera.x + dx, y: this.#camera.y + dy });
+    this.#aim({ ...this.#camera, x: this.#camera.x + dx, y: this.#camera.y + dy });
   }
 
   zoom(at: Point, times: number): void {
     this.#heading = null;
-    this.#look(zoomAt(this.#camera, at, times));
+    this.#aim(zoomAt(this.#camera, at, times));
   }
 
   pick(at: Point): Focus | null {
     return this.#view && pickAt(at, this.#view, this.#motion, this.#camera);
   }
 
-  hover(next: Focus | null): void {
-    if (next?.id === this.#focus?.id && next?.type === this.#focus?.type) return;
-    this.#focus = next;
+  /** 鼠标在哪个任务上，圆点马上变大一点。 */
+  hover(id: string | null): void {
+    if (id === this.#hovered) return;
+    this.#hovered = id;
     this.#stale = true;
   }
 
-  #look(camera: Camera): void {
+  /** 过去-13：鼠标停在什么上面，和它有关的线变清楚。 */
+  look(at: Focus | null): void {
+    this.#focus = at;
+    this.#stale = true;
+  }
+
+  #aim(camera: Camera): void {
     this.#camera = camera;
     this.#stale = true;
     this.#layer.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})`;
@@ -197,7 +206,7 @@ export class Stage {
     if (!this.#view || this.#size.width === 0 || this.#view.layout.plots.length === 0) return;
     const next = fitTo(boundsOf(this.#view.layout, this.#view.chosen), this.#size);
     this.#heading = smooth && !isCalm() ? next : null;
-    if (!this.#heading) this.#look(next);
+    if (!this.#heading) this.#aim(next);
   }
 
   #settle(view: StageView): void {
@@ -216,7 +225,7 @@ export class Stage {
     let moving = moveOn(this.#motion, goalOf(view), seconds);
     if (this.#moveLinks(view, seconds)) moving = true;
     if (this.#heading) {
-      this.#look(glide(this.#camera, this.#heading, seconds));
+      this.#aim(glide(this.#camera, this.#heading, seconds));
       if (this.#camera === this.#heading) this.#heading = null;
     }
     for (const { id, ids } of view.layout.plots) {
@@ -262,7 +271,7 @@ export class Stage {
       camera: this.#camera,
       size: this.#size,
       ratio: this.#canvas.width / this.#size.width,
-      hovered: this.#focus?.type === "task" ? this.#focus.id : null,
+      hovered: this.#hovered,
       time,
       paint: this.#paint,
     });

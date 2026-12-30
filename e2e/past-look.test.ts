@@ -158,7 +158,7 @@ test("过去-10 拖动画面时不弹出小卡片", async ({ page }) => {
   await page.mouse.up();
 });
 
-test("过去-12 过去-13 指向有软关联的卡片，写出说明，其他线变淡；关联也写在任务的小卡片里", async ({ page }) => {
+test("过去-12 过去-13 停在有软关联的卡片上，线变清楚，不弹说明；关联写在任务的小卡片里", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.mouse.move(5, 300);
   await seek(page, "2026-12-30T01:00:00.000Z");
@@ -167,6 +167,7 @@ test("过去-12 过去-13 指向有软关联的卡片，写出说明，其他线
   const { x, y } = await middle(node(page, "读《百年孤独》"));
   await page.mouse.move(x, y + 34);
   await expect.poll(() => picture(page)).not.toBe(before);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
   await page.mouse.move(5, 300);
   await expect.poll(() => picture(page)).toBe(before);
   await node(page, "写文章页模板").press("Enter");
@@ -196,4 +197,30 @@ test("过去-10 点任务会暂停播放，只显示截至当时的事，可以�
   await expect(player(page)).toContainText("2026-12-30");
   await node(page, "整体测试").press("Enter");
   await expect(page.getByRole("dialog", { name: "整体测试" })).toContainText("还没有开始");
+});
+
+test("过去-13 只有指着线才弹说明，最多一个，在鼠标旁边；路过不弹，移开就收起", async ({ page }) => {
+  const label = page.getByRole("tooltip");
+  const from = await middle(node(page, "写文章页模板"));
+  const to = await middle(node(page, "读《百年孤独》"));
+  // 线从一个任务弯到另一个任务，在正中间那一竖条里从上往下找。
+  const x = (from.x + to.x) / 2;
+  const [top, bottom] = [Math.min(from.y, to.y) - 140, Math.max(from.y, to.y) + 140];
+  await page.mouse.move(x, top);
+  await page.mouse.move(x, bottom, { steps: 60 });
+  await page.waitForTimeout(300);
+  let found = 0;
+  for (let y = Math.max(130, top); y < bottom && !found; y += 6) {
+    await page.mouse.move(x, y);
+    await page.waitForTimeout(220);
+    expect(await label.count()).toBeLessThanOrEqual(1);
+    if ((await label.count()) === 1 && (await label.innerText()).includes("写书评")) found = y;
+  }
+  expect(found).toBeGreaterThan(0);
+  await expect(label).toContainText("搭建个人博客 · 写文章页模板");
+  await expect(label).toContainText("读书计划 · 读《百年孤独》");
+  const box = (await label.boundingBox())!;
+  expect(Math.min(Math.abs(box.y + box.height - found), Math.abs(box.y - found))).toBeLessThan(30);
+  await page.mouse.move(5, 300);
+  await expect(label).toHaveCount(0);
 });

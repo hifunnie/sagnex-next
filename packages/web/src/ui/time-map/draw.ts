@@ -1,6 +1,6 @@
 import type { Point } from "../pack";
 import { drawNode } from "./draw-node";
-import { drawLabels, drawTopLinks, drawUnderLinks } from "./draw-links";
+import { drawTopLinks, drawUnderLinks } from "./draw-links";
 import { drawPart } from "./draw-part";
 import { breathOf, type Pen, phaseOf, type Picture, shorten } from "./picture";
 
@@ -143,5 +143,4 @@ export function drawPicture(pen: Pen, picture: Picture): void {
   for (const node of nodes) drawNode(pen, picture, node);
   pen.globalAlpha = 1;
   drawTitles(pen, picture);
-  drawLabels(pen, picture);
 }

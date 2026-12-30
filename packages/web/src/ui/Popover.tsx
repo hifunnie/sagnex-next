@@ -105,7 +105,7 @@ function focusInside(panel: HTMLElement): void {
 
 /** 收起、鼠标停着时先看看、固定住 */
 export type Openness = "closed" | "peek" | "pinned";
-const PEEK_MS = 180;
+export const PEEK_MS = 180;
 /** 鼠标从按钮移到浮层要经过一条缝，等一下再收起 */
 const LEAVE_MS = 240;
 

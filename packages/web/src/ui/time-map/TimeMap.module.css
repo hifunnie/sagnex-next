@@ -56,3 +56,33 @@
 .spot [popover] {
   pointer-events: auto;
 }
+
+/* 在鼠标上方，不挡住线；左右不超出画面。 */
+.label {
+  position: absolute;
+  top: calc(var(--at-top) - 14px);
+  left: clamp(148px, var(--at-left), 100% - 148px);
+  display: grid;
+  gap: var(--space-1);
+  width: max-content;
+  max-width: 280px;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-control);
+  background: var(--bg-floating);
+  box-shadow: var(--shadow-hover);
+  color: var(--text-soft);
+  font-size: var(--size-tiny);
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.label[data-below] {
+  top: calc(var(--at-top) + 20px);
+  transform: translateX(-50%);
+}
+
+.label b {
+  color: var(--text-main);
+  font-size: var(--size-small);
+}

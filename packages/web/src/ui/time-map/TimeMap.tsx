@@ -1,9 +1,10 @@
-import { type PointerEvent, type ReactNode, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, type Ref, useState } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, type Ref, useState } from "react";
 import type { Point } from "../pack";
-import { closePopovers, type Openness, Popover } from "../Popover";
+import { closePopovers, type Openness, PEEK_MS, Popover } from "../Popover";
 import { useSize } from "../use-size";
 import { layoutTime, type MapCard } from "./layout";
 import { routeLinks } from "./link-lines";
+import type { Focus } from "./pick";
 import type { MapLink } from "./picture";
 import { Stage, type StageView } from "./stage";
 import styles from "./TimeMap.module.css";
@@ -40,8 +41,51 @@ const WHEEL_SPEED = 0.0013;
 /** 窗口形状变得不多时，位置不变 */
 const ASPECT_STEP = 0.25;
 
-/** 在画布上按住拖动、点任务、停在任务上。鼠标停在哪个任务上由 onOver 说出去。 */
-function useHands(stage: { readonly current: Stage | null }, onOver: (id: string | null) => void) {
+interface StageRef {
+  readonly current: Stage | null;
+}
+
+/** 过去-13：停一会儿才有反应，路过不算。指着线时，label 是哪一条和鼠标在哪里。 */
+function useLinger(stage: StageRef) {
+  const [label, setLabel] = useState<(Point & { id: string }) | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const last = useRef<{ key: string; at: Point }>({ key: "", at: { x: 0, y: 0 } });
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const linger = (focus: Focus | null, at: Point = last.current.at) => {
+    const key = focus ? `${focus.type} ${focus.id}` : "";
+    const same = key === last.current.key;
+    last.current = { key, at };
+    if (same) return;
+    clearTimeout(timer.current);
+    setLabel(null);
+    if (!focus) return stage.current?.look(null);
+    timer.current = setTimeout(() => {
+      stage.current?.look(focus);
+      if (focus.type === "link") setLabel({ id: focus.id, ...last.current.at });
+    }, PEEK_MS);
+  };
+  return { label, linger };
+}
+
+/** 上面放不下时，说明放到鼠标下面 */
+const LABEL_ROOM = 150;
+
+/** 指着的那条线的说明，出现在鼠标旁边。 */
+const LinkLabel = ({ link, x, y }: Point & { link: MapLink }) => (
+  <div role="tooltip" className={styles.label} data-below={y < LABEL_ROOM || undefined} style={{ "--at-left": `${x}px`, "--at-top": `${y}px` } as CSSProperties}>
+    {link.text && <b>{link.text}</b>}
+    <span>{link.ends[0].name}</span>
+    <span>和 {link.ends[1].name}</span>
+  </div>
+);
+
+/** 在画布上按住拖动、点任务、停在任务上。鼠标在哪个任务上由 onOver 说出去。 */
+function useHands(stage: StageRef, onOver: (id: string | null) => void, linger: ReturnType<typeof useLinger>["linger"]) {
+  const leave = () => {
+    stage.current?.hover(null);
+    linger(null);
+    onOver(null);
+  };
   const start = useRef<(Point & { moved: boolean }) | null>(null);
   const spot = ({ currentTarget, clientX, clientY }: PointerEvent<HTMLElement>): Point => {
     const box = currentTarget.getBoundingClientRect();
@@ -59,14 +103,15 @@ function useHands(stage: { readonly current: Stage | null }, onOver: (id: string
       if (!from) {
         const focus = stage.current?.pick(at) ?? null;
         const task = focus?.type === "task" ? focus.id : null;
-        stage.current?.hover(focus);
+        stage.current?.hover(task);
+        linger(focus, at);
         onOver(task);
         event.currentTarget.toggleAttribute("data-over", task !== null);
         return;
       }
       if (!from.moved && Math.hypot(at.x - from.x, at.y - from.y) < DRAG_FROM) return;
       if (!from.moved) {
-        onOver(null);
+        leave();
         closePopovers();
       }
       stage.current?.drag(at.x - from.x, at.y - from.y);
@@ -84,10 +129,7 @@ function useHands(stage: { readonly current: Stage | null }, onOver: (id: string
     onPointerCancel: () => {
       start.current = null;
     },
-    onPointerLeave: () => {
-      stage.current?.hover(null);
-      onOver(null);
-    },
+    onPointerLeave: leave,
   };
 }
 
@@ -105,7 +147,9 @@ export function TimeMap({ cards, tasks, links, onLook, handle, ...view }: TimeMa
   const titles = useMemo(() => new Map(tasks.map((task) => [task.id, task.title])), [tasks]);
   const lines = useMemo(() => (layout ? routeLinks(layout, links) : []), [layout, links]);
   const [over, setOver] = useState<string | null>(null);
-  const hands = useHands(stage, setOver);
+  const { label, linger } = useLinger(stage);
+  const hands = useHands(stage, setOver, linger);
+  const pointed = label && view.linked.has(label.id) && links.find((link) => link.id === label.id);
 
   useEffect(() => {
     if (!canvas.current || !layer.current) return;
@@ -121,6 +165,7 @@ export function TimeMap({ cards, tasks, links, onLook, handle, ...view }: TimeMa
   useEffect(() => void show());
   useImperativeHandle(handle, () => ({ fit: () => stage.current?.fit(), reveal: (id, panel) => stage.current?.reveal(id, panel) }), []);
 
+  const endLinger = useEffectEvent(() => linger(null));
   useEffect(() => {
     const el = root.current;
     // 要拦住页面自己的滚动，只能这样登记。
@@ -129,6 +174,7 @@ export function TimeMap({ cards, tasks, links, onLook, handle, ...view }: TimeMa
       if (event.target !== canvas.current) return;
       event.preventDefault();
       setOver(null);
+      endLinger();
       closePopovers();
       const box = canvas.current?.getBoundingClientRect();
       if (box) stage.current?.zoom({ x: event.clientX - box.left, y: event.clientY - box.top }, Math.exp(-event.deltaY * WHEEL_SPEED));
@@ -140,6 +186,7 @@ export function TimeMap({ cards, tasks, links, onLook, handle, ...view }: TimeMa
   return (
     <div ref={root} className={styles.map}>
       <canvas ref={canvas} className={styles.canvas} aria-hidden="true" {...hands} />
+      {pointed && <LinkLabel link={pointed} x={label.x} y={label.y} />}
       <div ref={layer} className={styles.layer} role="group" aria-label="当时的任务">
         {tasks.map(({ id, title, about, head, content }) => {
           const at = layout?.nodes.get(id);
