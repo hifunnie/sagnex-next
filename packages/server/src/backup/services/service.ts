@@ -5,6 +5,8 @@ export const PART = ".part";
 
 export interface StoredFile {
   name: string;
+  /** 对方没说大小时为 null */
+  bytes: number | null;
 }
 
 /** 存放备份的一个位置。每种服务只要做到这四个动作（备份-4）。 */
@@ -21,6 +23,8 @@ export interface Place {
 export type Values = Readonly<Record<string, string>>;
 
 export interface ServiceKind extends ServiceKindInfo {
+  /** 一句话说清存在哪里，显示在设置里，所以不能带账号和密码。填的内容不对时也不能出错 */
+  placeOf: (values: Values) => string;
   /** 用填好的内容打开。填得明显不对时抛出 ServiceProblem。dataFolder 是 Sagnex 自己的数据文件夹 */
   open: (values: Values, dataFolder: string) => Place;
 }

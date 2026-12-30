@@ -1,6 +1,6 @@
 import type { TagColor } from "@sagnex/domain";
 import { useState } from "react";
-import { AddRow, Button, ColorPicker, Compare, EmptyRow, FileButton, IconButton, InlineTitle, ItemRow, RowNote, SettingGroup, SettingRow, showToast, Switch, TabDialog } from "@/ui";
+import { AddRow, Button, Checkbox, ColorPicker, Compare, Dialog, EmptyRow, FileButton, IconButton, InlineTitle, ItemRow, RowIcon, RowNote, SettingGroup, SettingRow, showToast, Switch, TabDialog } from "@/ui";
 import { Row, Sample, Section } from "./Section";
 
 const TABS = [
@@ -23,6 +23,8 @@ export function SettingSamples() {
   const [name, setName] = useState("学习");
   const [color, setColor] = useState<TagColor>("cerulean");
   const [open, setOpen] = useState(false);
+  const [wide, setWide] = useState(false);
+  const [checked, setChecked] = useState(true);
   const add = (text: string) => {
     showToast(`添加了“${text}”`);
     return Promise.resolve(true);
@@ -33,6 +35,11 @@ export function SettingSamples() {
         <SettingRow title="一项设置" about="一句话说明它有什么用">
           <Switch label="一项设置" on={on} onChange={setOn} />
         </SettingRow>
+        <SettingRow title="带图标和标签的一项" tag="种类" note="存在哪里" about="现在怎么样" lead={<RowIcon name="cloud" />}>
+          <Button onClick={() => setWide(true)}>管理</Button>
+        </SettingRow>
+        <SettingRow title="出了问题的一项" about="写明原因" problem lead={<RowIcon name="folder" problem />} />
+        <SettingRow title="多选时" about="最前面是勾选框" lead={<Checkbox label="选这一项" on={checked} onChange={setChecked} />} />
         <ItemRow label="示例标签">
           <ColorPicker label="示例颜色" value={color} onChange={setColor} />
           <InlineTitle small label="示例标签的名称" value={name} onChange={setName} />
@@ -57,6 +64,11 @@ export function SettingSamples() {
           <Compare heads={["现在", "备份里"]} rows={[{ name: "卡片", values: [11, 9] }, { name: "标签", values: [6, 6] }]} />
         </Sample>
       </Row>
+      {wide && (
+        <Dialog wide title="管理的弹窗" about="现在怎么样 · 下次什么时候" actions={<Button kind="primary">主要操作</Button>} onClose={() => setWide(false)}>
+          <p>宽一些，高度固定。</p>
+        </Dialog>
+      )}
       {open && <SampleTabs onClose={() => setOpen(false)} />}
     </Section>
   );

@@ -19,6 +19,15 @@ export function checkedAddress(text: string): URL {
   return url;
 }
 
+/** 哪个网站的哪里，显示给用户看。不带账号和密码。 */
+export function siteAnd(url: string, ...parts: readonly string[]): string {
+  const full = url.includes("://") ? url : `https://${url}`;
+  return [URL.canParse(full) ? new URL(full).host : "", ...parts].filter((part) => part !== "").join(" / ");
+}
+
+/** 对方写的大小。没写或看不懂时为 null。 */
+export const bytesOf = (text: string | undefined) => (text !== undefined && /^\d+$/.test(text) ? Number(text) : null);
+
 /** 文件夹的每一层，编码成网址里的写法。 */
 export function folderParts(folder: string): string[] {
   const parts = folder.split("/").filter((part) => part !== "");

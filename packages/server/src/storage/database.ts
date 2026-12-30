@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { migrate } from "./migrate.ts";
@@ -23,6 +23,7 @@ export interface SavedFile {
   /** 文件名 */
   file: string;
   savedAt: Date;
+  bytes: number;
   read: () => string;
   remove: () => void;
 }
@@ -48,6 +49,7 @@ export function openStorage(folder: string, migrations: readonly Migration[] = M
       .map((file) => ({
         file,
         savedAt: timeOf(file.slice(0, -name.length - 1)),
+        bytes: statSync(path.join(backups, file)).size,
         read: () => readFileSync(path.join(backups, file), "utf8"),
         remove: () => rmSync(path.join(backups, file)),
       }));

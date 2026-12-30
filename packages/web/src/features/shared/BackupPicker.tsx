@@ -1,33 +1,10 @@
-import { LOCAL_BACKUPS, type StoredBackup } from "@sagnex/domain";
-import { useEffect, useState } from "react";
-import { listBackups, useServices } from "@/data/services";
+import { LOCAL_BACKUPS } from "@sagnex/domain";
+import { useState } from "react";
+import { useServices } from "@/data/services";
 import { useToday } from "@/data/use-today";
 import { formatMoment } from "@/design";
 import { Button, Dialog, EmptyRow, FileButton, Picker, ProblemNote, SettingGroup, SettingRow } from "@/ui";
-import { reasonOf } from "./PasswordDialog";
-
-type Found = { from: string; backups: readonly StoredBackup[] } | { from: string; problem: string };
-
-/** 读一个来源里的备份。换了来源以后，之前的结果不再用。 */
-function useBackups(from: string): Found | null {
-  const [found, setFound] = useState<Found | null>(null);
-  useEffect(() => {
-    let left = false;
-    const show = (result: Found) => {
-      if (!left) setFound(result);
-    };
-    listBackups(from).then(
-      (backups) => show({ from, backups }),
-      (error: unknown) => show({ from, problem: reasonOf(error) }),
-    );
-    return () => {
-      left = true;
-    };
-  }, [from]);
-  return found?.from === from ? found : null;
-}
-
-const aboutOf = ({ own, encrypted }: StoredBackup) => [own ? "这台电脑存的" : "另一台电脑存的", ...(encrypted ? ["已加密"] : [])].join("，");
+import { describeBackup, useBackups } from "./stored-backups";
 
 function Backups({ from, busy, onPick }: { from: string; busy: boolean; onPick: (from: string, name: string) => void }) {
   const today = useToday();
@@ -37,7 +14,7 @@ function Backups({ from, busy, onPick }: { from: string; busy: boolean; onPick: 
   return (
     <SettingGroup>
       {found.backups.map((backup) => (
-        <SettingRow key={backup.name} title={formatMoment(backup.savedAt, today)} about={aboutOf(backup)}>
+        <SettingRow key={backup.name} title={formatMoment(backup.savedAt, today)} about={describeBackup(backup)}>
           <Button disabled={busy} onClick={() => onPick(from, backup.name)}>
             选这份
           </Button>

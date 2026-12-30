@@ -1,6 +1,7 @@
 import type { TaskStatus } from "@sagnex/domain";
 import { type ReactNode, useId } from "react";
 import styles from "./Fields.module.css";
+import { Icon } from "./Icon";
 import { isComposing } from "./keys";
 import { StatusMark } from "./Marks";
 
@@ -121,6 +122,15 @@ export function InlineTitle(props: Omit<FieldProps, "hideLabel" | "focused"> & {
 
 export function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={label} className={styles.switch} onClick={() => onChange(!on)} />;
+}
+
+/** 勾选框，多选时放在每一行最前面。 */
+export function Checkbox({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={on} aria-label={label} className={styles.checkbox} onClick={() => onChange(!on)}>
+      {on && <Icon name="check" small />}
+    </button>
+  );
 }
 
 export interface SegmentsProps<T extends string> {

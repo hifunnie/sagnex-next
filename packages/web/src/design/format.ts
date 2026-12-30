@@ -21,3 +21,13 @@ export function formatMoment(at: string, today: Ymd): string {
   const clock = [time.getHours(), time.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
   return `${formatDay(day, today)} ${clock}`;
 }
+
+const UNITS = ["B", "KB", "MB", "GB"] as const;
+const STEP = 1000;
+
+/** 文件大小：860 B、31 KB、1.2 MB。 */
+export function formatSize(bytes: number): string {
+  const level = Math.min(UNITS.length - 1, bytes < 1 ? 0 : Math.floor(Math.log(bytes) / Math.log(STEP) + 1e-9));
+  const size = bytes / STEP ** level;
+  return `${level >= 2 && size < 10 ? size.toFixed(1) : Math.round(size)} ${UNITS[level]}`;
+}

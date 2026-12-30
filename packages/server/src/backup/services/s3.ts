@@ -1,4 +1,4 @@
-import { ask, bodyOf, checkedAddress, folderParts, problemOf, tagsIn, textsIn } from "./online.ts";
+import { ask, bodyOf, bytesOf, checkedAddress, folderParts, problemOf, siteAnd, tagsIn, textsIn } from "./online.ts";
 import { encode, queryOf, sign } from "./s3-sign.ts";
 import { type Place, type ServiceKind, ServiceProblem, type StoredFile, type Values } from "./service.ts";
 
@@ -61,8 +61,8 @@ function openS3(values: Values): Place {
         if (!res.ok) throw await failure(res);
         const xml = await bodyOf(res);
         if (tagsIn(xml, "ListBucketResult").length === 0) throw new ServiceProblem("wrong", "这个地址不是 S3 兼容存储，请核对地址");
-        const keys = tagsIn(xml, "Contents").flatMap((item) => textsIn(item, "Key"));
-        files.push(...keys.map((key) => ({ name: key.slice(prefix.length) })).filter(({ name }) => name !== ""));
+        const found = tagsIn(xml, "Contents").map((item) => ({ name: (textsIn(item, "Key")[0] ?? "").slice(prefix.length), bytes: bytesOf(textsIn(item, "Size")[0]) }));
+        files.push(...found.filter(({ name }) => name !== ""));
         next = textsIn(xml, "NextContinuationToken")[0];
       } while (next);
       return files;
@@ -94,5 +94,6 @@ export const s3Service: ServiceKind = {
     { id: "folder", label: "文件夹", kind: "text", required: false, initial: "Sagnex" },
     { id: "hosted", label: "地址里带存储桶名", kind: "switch", required: false, initial: ON, about: "多数服务要打开。自己搭的 MinIO 一般要关掉" },
   ],
+  placeOf: ({ url = "", bucket = "", folder = "" }) => siteAnd(url, bucket, folder),
   open: openS3,
 };

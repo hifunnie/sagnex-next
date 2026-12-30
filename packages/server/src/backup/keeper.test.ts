@@ -1,68 +1,15 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { DEFAULT_SETTINGS, type SaveService } from "@sagnex/domain";
+import { DEFAULT_BACKUP_RULES } from "@sagnex/domain";
 import { sampleWorkspace } from "@sagnex/domain/testing";
 import { expect, it, vi } from "vitest";
-import { temporaryFolder } from "../testing.ts";
-import { makeBackup, readBackup } from "./backup-file.ts";
+import { readBackup } from "./backup-file.ts";
 import { step } from "./deliver.ts";
-import { BackupKeeper } from "./keeper.ts";
-import { openServiceStore } from "./service-store.ts";
-import { type Place, type ServiceKind, ServiceProblem } from "./services/service.ts";
+import { BACKUP, day, PASSWORD, start } from "./keeper-fakes.ts";
+import { ServiceProblem } from "./services/service.ts";
 
-const PASSWORD = "我的备份密码 2027";
-const day = (n: number, hour = 9, minute = 0) => new Date(2027, 0, n, hour, minute);
-const BACKUP = makeBackup(sampleWorkspace(), DEFAULT_SETTINGS, day(1).toISOString());
-
-/** 一种假的服务：东西放在内存里，可以让它出错，也记下调用过几次。 */
-function fakeCloud() {
-  const files = new Map<string, Buffer>();
-  const state = { problem: null as Error | null, puts: 0, spoil: false, opened: [] as Record<string, string>[] };
-  const act = <T>(work: () => T) => (state.problem ? Promise.reject(state.problem) : Promise.resolve(work()));
-  const place: Place = {
-    put: (name, content) => {
-      state.puts += 1;
-      return act(() => void files.set(name, state.spoil && !name.endsWith(".tmp") ? content.subarray(1) : content));
-    },
-    list: () => act(() => [...files.keys()].map((name) => ({ name }))),
-    get: (name) => act(() => files.get(name)!),
-    remove: (name) => act(() => void files.delete(name)),
-  };
-  const kind: ServiceKind = {
-    id: "cloud",
-    name: "假网盘",
-    about: "测试用",
-    online: true,
-    fields: [
-      { id: "url", label: "地址", kind: "address", required: true, initial: "" },
-      { id: "token", label: "密码", kind: "secret", required: true, initial: "" },
-    ],
-    open: (values) => {
-      state.opened.push({ ...values });
-      return place;
-    },
-  };
-  return { files, state, kind };
-}
-
-function start(folder = temporaryFolder()) {
-  const cloud = fakeCloud();
-  const onChange = vi.fn();
-  const store = openServiceStore(folder);
-  const keeper = new BackupKeeper({ store, dataFolder: folder, makeBackup: () => BACKUP, localBackups: () => [], onChange, kinds: [cloud.kind] });
-  const form = (change: Partial<SaveService> = {}): SaveService => ({
-    id: null, kind: "cloud", name: "网盘", encrypted: false, values: { url: "https://a.example", token: "秘密口令" }, password: null, ...change,
-  });
-  /** 加一个服务，等刚启用的那一次送完。 */
-  const add = async (change: Partial<SaveService> = {}) => {
-    await keeper.save(form(change));
-    await settled();
-    return keeper.view().services.at(-1)!.id;
-  };
-  const settled = () => vi.waitFor(() => expect(keeper.view().services.some(({ busy }) => busy)).toBe(false));
-  const view = (id: string) => keeper.view().services.find((service) => service.id === id)!;
-  return { ...cloud, folder, store, keeper, form, add, settled, view, onChange };
-}
+/** 测试里的内容一直不变，所以关掉“内容没变就跳过”，才看得出送没送 */
+const ALWAYS = { rules: { ...DEFAULT_BACKUP_RULES, skipSame: false } };
 
 it("备份-4：界面拿到的是服务的自我介绍，要填什么由服务自己说", () => {
   const { keeper, kind } = start();
@@ -78,7 +25,7 @@ it("备份-7：没有启用服务时，什么都不做", () => {
 
 it("备份-12：启用时马上送一次，之后每天一次", async () => {
   const { add, files, keeper, settled, store } = start();
-  const id = await add();
+  const id = await add(ALWAYS);
   expect(files.size).toBe(1);
   expect(readBackup([...files.values()][0]!.toString()).workspace).toEqual(sampleWorkspace());
   const config = store.get();
@@ -111,7 +58,7 @@ it("备份-14：取回来的不一样就不算成功，也不留下坏的", asyn
 
 it("备份-15：没成功先隔 10 分钟，之后每小时再试，第二天马上再试", async () => {
   const { add, keeper, settled, state, view } = start();
-  const id = await add();
+  const id = await add(ALWAYS);
   state.problem = new ServiceProblem("unreachable", "断网了");
   await keeper.run(id, day(5));
   const tries = async (now: Date) => {
@@ -133,7 +80,7 @@ it("备份-15：没成功先隔 10 分钟，之后每小时再试，第二天马
 
 it("备份-15：填得不对不自动重试；放不下的第二天再试", async () => {
   const { add, keeper, settled, state } = start();
-  const id = await add();
+  const id = await add(ALWAYS);
   const triesOn = async (now: Date) => {
     const before = state.puts;
     keeper.runDue(now);
@@ -148,7 +95,7 @@ it("备份-15：填得不对不自动重试；放不下的第二天再试", asyn
   expect(await triesOn(day(9))).toBe(0);
 });
 
-it("备份-17、备份-18：每天留最后一份，留 30 天；别的电脑和不认识的文件不动", async () => {
+it("备份-17、备份-18：今天的都留着，更早的每天留最后一份，留 30 天；别的电脑和不认识的文件不动", async () => {
   const { add, files, keeper, store } = start();
   const id = await add();
   files.clear();
@@ -161,9 +108,10 @@ it("备份-17、备份-18：每天留最后一份，留 30 天；别的电脑和
     await keeper.run(id, day(n, 9));
     await keeper.run(id, day(n, 18));
   }
-  const own = (await keeper.list(id)).filter((backup) => backup.own);
+  const own = (await keeper.shelf.list(id)).filter((backup) => backup.own);
   expect(files.has(broken)).toBe(false);
-  expect(own).toHaveLength(30);
+  // 30 天的最后一份，加上今天的另一份，和“至少留 5 份”保住的昨天那一份
+  expect(own).toHaveLength(32);
   expect(own[0]!.savedAt).toBe(day(32, 18).toISOString());
   expect(own.at(-1)!.savedAt).toBe(day(3, 18).toISOString());
   for (const name of others) expect(files.has(name)).toBe(true);
@@ -187,7 +135,7 @@ it("备份-6：可以同时开几个，一个失败不影响另一个", async ()
 
 it("备份-19、备份-20：加密要先设密码，之后的服务共用；存出去的看不到内容", async () => {
   const { add, files, form, keeper, state } = start();
-  await expect(keeper.save(form({ encrypted: true }))).rejects.toThrow("备份密码");
+  await expect(keeper.add(form({ encrypted: true }))).rejects.toThrow("备份密码");
   expect(state.puts).toBe(0);
   await add({ encrypted: true, password: PASSWORD });
   await add({ encrypted: true, name: "第二个" });
@@ -200,13 +148,13 @@ it("备份-19、备份-20：加密要先设密码，之后的服务共用；存�
 it("备份-23、备份-31：换密码后旧的备份要用旧密码，问到的密码不保存", async () => {
   const { add, keeper, store } = start();
   const id = await add({ encrypted: true, password: PASSWORD });
-  const [backup] = await keeper.list(id);
-  expect(await keeper.fetch(id, backup!.name, null)).toEqual({ text: BACKUP });
+  const [backup] = await keeper.shelf.list(id);
+  expect(await keeper.shelf.fetch(id, backup!.name, null)).toEqual({ text: BACKUP });
   await keeper.setPassword("换了一个新的密码");
   const saved = store.get().key;
-  expect(await keeper.fetch(id, backup!.name, null)).toEqual({ locked: true });
-  await expect(keeper.fetch(id, backup!.name, "不对的密码")).rejects.toThrow("打不开");
-  expect(await keeper.fetch(id, backup!.name, PASSWORD)).toEqual({ text: BACKUP });
+  expect(await keeper.shelf.fetch(id, backup!.name, null)).toEqual({ locked: true });
+  await expect(keeper.shelf.fetch(id, backup!.name, "不对的密码")).rejects.toThrow("打不开");
+  expect(await keeper.shelf.fetch(id, backup!.name, PASSWORD)).toEqual({ text: BACKUP });
   expect(store.get().key).toEqual(saved);
 });
 
@@ -223,14 +171,20 @@ it("备份-24：设置单独存，只有自己能读写；读不出来时放在�
 });
 
 it("备份-25、备份-26：密码不给界面，空着就用原来的；改了地址要重新填", async () => {
-  const { add, form, keeper, state, view, settled } = start();
+  const { add, keeper, state, view, settled } = start();
   const id = await add();
   expect(JSON.stringify(keeper.view())).not.toContain("秘密口令");
   expect(view(id)).toMatchObject({ values: { url: "https://a.example" }, savedSecrets: ["token"] });
-  await keeper.save(form({ id, name: "改了名", values: { url: "https://a.example", token: "" } }));
+  await keeper.edit(id, { name: "改了名", values: { url: "https://b.example", token: "再填一次" } });
   await settled();
-  expect(state.opened.at(-1)).toEqual({ url: "https://a.example", token: "秘密口令" });
-  await expect(keeper.save(form({ id, values: { url: "https://evil.example", token: "" } }))).rejects.toThrow("重新填写密码");
+  expect(state.opened.at(-1)).toEqual({ url: "https://b.example", token: "再填一次" });
+  const before = state.puts;
+  await keeper.edit(id, { name: "又改名", values: { url: "https://b.example", token: "" } });
+  expect(view(id).name).toBe("又改名");
+  expect(state.puts).toBe(before);
+  await keeper.run(id);
+  expect(state.opened.at(-1)).toEqual({ url: "https://b.example", token: "再填一次" });
+  await expect(keeper.edit(id, { name: "网盘", values: { url: "https://evil.example", token: "" } })).rejects.toThrow("重新填写密码");
   expect(state.opened.some(({ url }) => url === "https://evil.example")).toBe(false);
 });
 
@@ -273,9 +227,9 @@ it("设置-7：连续 3 天没成功，或填得不对时提醒，成功后消�
 it("没通过测试时什么都不保存；只能取列出来的备份", async () => {
   const { add, form, keeper, state } = start();
   state.problem = new ServiceProblem("wrong", "密码不对");
-  await expect(keeper.save(form({ encrypted: true, password: PASSWORD }))).rejects.toThrow("存文件时没有成功：密码不对");
+  await expect(keeper.add(form({ encrypted: true, password: PASSWORD }))).rejects.toThrow("存文件时没有成功：密码不对");
   expect(keeper.view()).toMatchObject({ services: [], hasPassword: false });
   state.problem = null;
   const id = await add();
-  await expect(keeper.fetch(id, "../../etc/passwd", null)).rejects.toThrow("不在了");
+  await expect(keeper.shelf.fetch(id, "../../etc/passwd", null)).rejects.toThrow("不在了");
 });

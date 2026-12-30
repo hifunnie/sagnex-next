@@ -1,19 +1,21 @@
-import { MIN_BACKUP_PASSWORD, Refusal, type SaveService, type ServiceField } from "@sagnex/domain";
+import { MIN_BACKUP_PASSWORD, Refusal, type ServiceField } from "@sagnex/domain";
 import type { SavedService } from "./service-store.ts";
 
+type Values = Readonly<Record<string, string>>;
+
 /** 备份-26：改了地址，原来保存的密码就不能接着用，免得发到新地址。 */
-function keptSecrets(fields: readonly ServiceField[], values: SaveService["values"], before: SavedService | undefined): SavedService["values"] {
+function keptSecrets(fields: readonly ServiceField[], values: Values, before: SavedService | undefined): SavedService["values"] {
   if (!before) return {};
   const moved = fields.some((field) => field.kind === "address" && values[field.id]?.trim() !== before.values[field.id]);
   return moved ? {} : before.values;
 }
 
 /** 核对填的内容，只留这种服务认识的项。密码空着表示用以前保存的。 */
-export function filledIn(fields: readonly ServiceField[], input: SaveService, before: SavedService | undefined): SavedService["values"] {
-  const kept = keptSecrets(fields, input.values, before);
+export function filledIn(fields: readonly ServiceField[], values: Values, before: SavedService | undefined): SavedService["values"] {
+  const kept = keptSecrets(fields, values, before);
   const entries = fields.map((field) => {
     // 密码也去掉两头的空格：复制密钥时常常会带上。
-    const typed = (input.values[field.id] ?? "").trim();
+    const typed = (values[field.id] ?? "").trim();
     return [field, field.kind === "secret" ? typed || (kept[field.id] ?? "") : typed] as const;
   });
   const missing = entries.filter(([field, value]) => field.required && !value).map(([field]) => field);

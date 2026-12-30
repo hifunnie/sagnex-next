@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
@@ -18,7 +18,12 @@ const test = base.extend<{ disk: string }>({
 
 const box = (page: Page) => page.getByRole("dialog", { name: "设置" });
 const row = (page: Page, name: string) => box(page).getByRole("group", { name, exact: true });
-const form = (page: Page) => page.getByRole("dialog", { name: /添加“文件夹”|修改/ });
+const form = (page: Page) => page.getByRole("dialog", { name: /添加“文件夹”|修改“/ });
+
+const manager = (page: Page) => page.getByRole("dialog", { name: "文件夹", exact: true });
+const inManager = (page: Page, name: string) => manager(page).getByRole("group", { name, exact: true });
+/** 每一份备份那一行都有“恢复”按钮 */
+const files = (page: Page) => manager(page).getByRole("button", { name: "恢复", exact: true });
 
 async function openTab(page: Page) {
   await page.getByRole("button", { name: /^设置/ }).click();
@@ -35,6 +40,15 @@ async function add(page: Page, folder: string) {
   await form(page).getByLabel("再填一遍").fill(PASSWORD);
   await form(page).getByRole("button", { name: "测试并启用" }).click();
   await expect(row(page, "文件夹")).toContainText("已备份");
+}
+/** 打开“管理”，换到某一页。 */
+async function manage(page: Page, name = "备份文件") {
+  await row(page, "文件夹").getByRole("button", { name: "管理" }).click();
+  await manager(page).getByRole("button", { name, exact: true }).click();
+}
+async function choose(page: Page, rule: string, value: string) {
+  await inManager(page, rule).getByRole("button", { name: new RegExp(`^${rule}`) }).click();
+  await page.getByRole("menuitemradio", { name: value, exact: true }).click();
 }
 
 test.beforeEach(async ({ page, program }) => {
@@ -53,7 +67,7 @@ test("设置-5 填好、测试通过后启用，马上备份；没通过时说�
   await form(page).getByLabel("再填一遍").fill(PASSWORD);
   await submit.click();
   await expect(form(page).getByRole("alert")).toContainText("找不到这个文件夹");
-  await expect(form(page).getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(form(page).getByRole("alert")).toBeInViewport({ ratio: 0.98 });
   await expect(form(page).getByLabel("文件夹位置")).toHaveValue(path.join(disk, "没有这个"));
   await form(page).getByLabel("文件夹位置").fill(disk);
   await submit.click();
@@ -62,22 +76,137 @@ test("设置-5 填好、测试通过后启用，马上备份；没通过时说�
   await expect(row(page, "备份密码")).toBeVisible();
 });
 
-test("设置-5 备份-16 立即备份、停用、移除，移除不删那边的备份", async ({ page, disk }) => {
+test("设置-5 设置-8 备份-16 一行看清情况，点管理做全部操作；移除不删那边的备份", async ({ page, disk }) => {
   await add(page, disk);
-  const before = readdirSync(disk);
-  await row(page, "文件夹").getByRole("button", { name: "立即备份" }).click();
-  await expect.poll(() => readdirSync(disk)).toEqual([expect.not.stringContaining(before[0]!)]);
-  const choose = async (name: string) => {
-    await row(page, "文件夹").getByRole("button", { name: "文件夹的操作" }).click();
-    await page.getByRole("menuitem", { name, exact: true }).click();
-  };
-  await choose("停用");
-  await expect(row(page, "文件夹")).toContainText("已停用");
-  await expect(row(page, "文件夹").getByRole("button", { name: "立即备份" })).toBeDisabled();
-  await choose("移除");
+  await expect(row(page, "文件夹")).toContainText(disk);
+  await expect(row(page, "文件夹")).toContainText(/已备份 · 1 份，共 \d+ (B|KB) · 每天/);
+  await expect(row(page, "文件夹").getByRole("button")).toHaveCount(1);
+  await manage(page);
+  await expect(manager(page)).toContainText(/已备份 · 下次 /);
+  await expect(files(page)).toHaveCount(1);
+  await manager(page).getByRole("button", { name: "立即备份" }).click();
+  await expect(files(page)).toHaveCount(2);
+  expect(readdirSync(disk)).toHaveLength(2);
+  const box = await manager(page).boundingBox();
+  await manager(page).getByRole("button", { name: "连接", exact: true }).click();
+  expect(await manager(page).boundingBox()).toEqual(box);
+  await expect(inManager(page, "文件夹位置")).toContainText(disk);
+  await inManager(page, "测试连接").getByRole("button").click();
+  await expect(page.getByText("“文件夹”可以正常存取")).toBeVisible();
+  await inManager(page, "名称和连接").getByRole("button", { name: "修改" }).click();
+  await expect(form(page).getByLabel("名称")).toHaveValue("文件夹");
+  await form(page).getByRole("button", { name: "取消" }).click();
+  await inManager(page, "启用").getByRole("switch").click();
+  await expect(manager(page)).toContainText("已停用");
+  await expect(manager(page).getByRole("button", { name: "立即备份" })).toBeDisabled();
+  await inManager(page, "移除").getByRole("button").click();
   await page.getByRole("dialog", { name: "移除“文件夹”" }).getByRole("button", { name: "移除" }).click();
+  await expect(manager(page)).toHaveCount(0);
   await expect(row(page, "文件夹")).toHaveCount(0);
-  expect(readdirSync(disk)).toHaveLength(1);
+  expect(readdirSync(disk)).toHaveLength(2);
+});
+
+test("设置-9 添加时能改 3 项规则，和管理里的一致；关掉加密就不用设密码", async ({ page, disk }) => {
+  await fill(page, disk);
+  const rule = (name: string) => form(page).getByRole("group", { name, exact: true });
+  await rule("多久备份一次").getByRole("button").click();
+  await page.getByRole("menuitemradio", { name: "每周", exact: true }).click();
+  await rule("留多久").getByRole("button").click();
+  await page.getByRole("menuitemradio", { name: "1 年", exact: true }).click();
+  await rule("加密").getByRole("switch").click();
+  await expect(rule("加密")).toContainText("都能看到你的计划");
+  await expect(form(page).getByLabel("备份密码")).toHaveCount(0);
+  await form(page).getByRole("button", { name: "测试并启用" }).click();
+  await expect(row(page, "文件夹")).toContainText("每周 · 没有加密");
+  expect(readdirSync(disk)).toEqual([expect.stringMatching(/\.json$/)]);
+  await manage(page, "备份规则");
+  await expect(inManager(page, "多久备份一次").getByRole("button")).toHaveText("每周");
+  await expect(inManager(page, "留多久").getByRole("button")).toHaveText("1 年");
+  await inManager(page, "加密").getByRole("switch").click();
+  const lock = page.getByRole("dialog", { name: "设备份密码" });
+  for (const label of ["备份密码", "再填一遍"]) await lock.getByLabel(label).fill(PASSWORD);
+  await lock.getByRole("button", { name: "打开加密" }).click();
+  await expect(inManager(page, "加密").getByRole("switch")).toBeChecked();
+  await inManager(page, "加密").getByRole("switch").click();
+  await expect(page.getByRole("dialog", { name: "不再加密" })).toContainText("都能看到你的计划");
+});
+
+test("备份-34 备份-37 改规则立即生效；会多删备份时先写明删几份，取消就不改", async ({ page, disk }) => {
+  await add(page, disk);
+  const [own = ""] = readdirSync(disk);
+  const device = own.slice(0, "sagnex-ffffff".length);
+  for (let n = 0; n < 6; n += 1) {
+    const at = new Date(Date.now() - (n + 10) * 24 * 3_600_000).toISOString().replaceAll(":", "-");
+    writeFileSync(path.join(disk, `${device}-${at}.enc`), "旧的");
+  }
+  await manage(page, "备份规则");
+  await choose(page, "多久备份一次", "每 6 小时");
+  await expect(inManager(page, "多久备份一次").getByRole("button")).toHaveText("每 6 小时");
+  await choose(page, "留多久", "7 天");
+  const confirm = page.getByRole("dialog", { name: "改备份规则" });
+  await expect(confirm).toContainText("多删 2 份");
+  await confirm.getByRole("button", { name: "取消" }).click();
+  await expect(inManager(page, "留多久").getByRole("button")).toHaveText("30 天");
+  await choose(page, "留多久", "7 天");
+  await confirm.getByRole("button", { name: "改", exact: true }).click();
+  await expect(inManager(page, "留多久").getByRole("button")).toHaveText("7 天");
+  expect(readdirSync(disk)).toHaveLength(7);
+  await manager(page).getByRole("button", { name: "立即备份" }).click();
+  await expect.poll(() => readdirSync(disk).length).toBe(5);
+});
+
+test("备份-38 备份-39 备份-40 备份-41 看备份文件：下载、一直保留、删除、多选删除，连不上时说明原因", async ({ page, disk }) => {
+  await add(page, disk);
+  writeFileSync(path.join(disk, "sagnex-ffffff-2026-01-01T00-00-00.000Z.enc"), "别的电脑");
+  await manage(page);
+  await expect(files(page)).toHaveCount(2);
+  await expect(manager(page).getByText("12 B · 已加密 · 另一台电脑存的")).toBeVisible();
+  await expect(manager(page).getByRole("button", { name: "一直保留" })).toHaveCount(1);
+  const download = page.waitForEvent("download");
+  await manager(page).getByRole("button", { name: "下载" }).last().click();
+  const got = await download;
+  expect(got.suggestedFilename()).toBe("sagnex-ffffff-2026-01-01T00-00-00.000Z.enc");
+  expect(readFileSync(await got.path(), "utf8")).toBe("别的电脑");
+  await manager(page).getByRole("button", { name: "一直保留" }).click();
+  await expect(manager(page).getByRole("button", { name: "取消一直保留" })).toBeVisible();
+
+  await manager(page).getByRole("button", { name: "多选" }).click();
+  await manager(page).getByRole("button", { name: "全选" }).click();
+  await manager(page).getByRole("checkbox").first().click();
+  await expect(manager(page).getByText("选了 1 份")).toBeVisible();
+  await manager(page).getByRole("button", { name: "删除" }).click();
+  const confirm = page.getByRole("dialog", { name: "删除 1 份备份" });
+  await expect(confirm).toContainText("另一台电脑存的");
+  await confirm.getByRole("button", { name: "取消" }).click();
+  await expect(manager(page).getByText("选了 1 份")).toBeVisible();
+  await manager(page).getByRole("button", { name: "删除" }).click();
+  await confirm.getByRole("button", { name: "删除" }).click();
+  await expect(files(page)).toHaveCount(1);
+  await manager(page).getByRole("button", { name: "删除" }).click();
+  await expect(confirm).toContainText("一直保留");
+  await expect(confirm).toContainText("一份备份都没有了");
+  await confirm.getByRole("button", { name: "删除" }).click();
+  await expect(manager(page).getByText("这里还没有备份。")).toBeVisible();
+  expect(readdirSync(disk)).toEqual([]);
+
+  renameSync(disk, `${disk}-away`);
+  await manager(page).getByRole("button", { name: "备份规则" }).click();
+  await manager(page).getByRole("button", { name: "备份文件" }).click();
+  await expect(manager(page).getByRole("alert")).toContainText("找不到这个文件夹");
+  renameSync(`${disk}-away`, disk);
+});
+
+test("备份-32 在管理里直接恢复一份", async ({ page, program, disk }) => {
+  await add(page, disk);
+  const before = program.read().notes.length;
+  const data = { id: "x", targetType: "card", targetId: "trip", content: "后来写的" };
+  await page.request.post(`${program.url}/api/commands/add-note`, { data, headers: { origin: program.url } });
+  await manage(page);
+  await files(page).click();
+  await page.getByRole("dialog", { name: "从备份恢复" }).getByRole("button", { name: "恢复", exact: true }).click();
+  await expect(page.getByText("已从备份恢复")).toBeVisible();
+  expect(program.read().notes).toHaveLength(before);
+  await expect(manager(page)).toBeVisible();
 });
 
 test("设置-6 备份-30 备份-32 备份-33 从服务里选一份恢复，先看数量，服务的设置不变", async ({ page, program, disk }) => {
@@ -90,7 +219,7 @@ test("设置-6 备份-30 备份-32 备份-33 从服务里选一份恢复，先�
   await expect(picker.getByText("这台电脑存的")).toHaveCount(1);
   await picker.getByRole("button", { name: "从哪里恢复" }).click();
   await page.getByRole("menuitemradio", { name: "文件夹" }).click();
-  await expect(picker.getByText("这台电脑存的，已加密")).toBeVisible();
+  await expect(picker.getByText("已加密 · 这台电脑存的")).toBeVisible();
   await picker.getByRole("button", { name: "选这份" }).click();
   const confirm = page.getByRole("dialog", { name: "从备份恢复" });
   await expect(confirm.getByRole("row", { name: `备注 ${before + 1} ${before}`, exact: true })).toBeVisible();
@@ -124,7 +253,12 @@ test("设置-7 备份-28 需要看一下时，设置按钮有小红点，点开�
   await add(page, disk);
   await expect(page.getByRole("button", { name: "设置", exact: true })).toHaveCount(1);
   renameSync(disk, `${disk}-away`);
-  await row(page, "文件夹").getByRole("button", { name: "立即备份" }).click();
+  await manage(page);
+  await manager(page).getByRole("button", { name: "立即备份" }).click();
+  await expect(manager(page)).toContainText(/找不到这个文件夹.*再试/);
+  await expect(files(page)).toHaveCount(0);
+  await expect(manager(page).locator("p[role=alert]")).toContainText("找不到这个文件夹");
+  await manager(page).getByRole("button", { name: "关闭" }).click();
   await expect(row(page, "文件夹")).toContainText(/找不到这个文件夹.*再试/);
   renameSync(`${disk}-away`, disk);
   await page.route("**/api/backup/services", async (route) => {

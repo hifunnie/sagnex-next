@@ -13,6 +13,14 @@ export const openDialogs = createStore<readonly HTMLElement[]>([]);
 export interface DialogProps {
   title: string;
   onClose: () => void;
+  /** 标题下面的一行小字，例如现在的情况 */
+  about?: string;
+  /** 那行小字写的是出了什么问题 */
+  problem?: boolean;
+  /** 标题右边、关闭按钮前面的按钮 */
+  actions?: ReactNode;
+  /** 宽一些，高度固定，里面换页时大小不变 */
+  wide?: boolean;
   /** 底部的按钮 */
   footer?: ReactNode;
   children: ReactNode;
@@ -22,8 +30,8 @@ interface ModalProps {
   onClose: () => void;
   /** 标题的编号，或者直接写名称 */
   named: { "aria-labelledby": string } | { "aria-label": string };
-  /** high 靠上、宽一些，搜索用；tabs 高度固定，换页时大小不变 */
-  shape?: "high" | "tabs";
+  /** high 靠上、宽一些，搜索用；tabs 和 wide 高度固定，换页时大小不变 */
+  shape?: "high" | "tabs" | "wide" | undefined;
   children: ReactNode;
 }
 
@@ -39,7 +47,7 @@ function Modal({ onClose, named, shape, children }: ModalProps) {
     closePopovers();
     el.showModal();
     openDialogs.set([...openDialogs.get(), el]);
-    if (shape !== "tabs") el.querySelector<HTMLElement>("input, textarea")?.focus();
+    if (shape !== "tabs" && shape !== "wide") el.querySelector<HTMLElement>("input, textarea")?.focus();
     return () => {
       openDialogs.set(openDialogs.get().filter((other) => other !== el));
       // 浏览器会把光标还给打开弹窗之前的位置。
@@ -66,12 +74,16 @@ function Modal({ onClose, named, shape, children }: ModalProps) {
 }
 
 /** 件-8：弹窗。需要时才放到页面上，拿掉就是关闭。 */
-export function Dialog({ title, onClose, footer, children }: DialogProps) {
+export function Dialog({ title, about, problem = false, actions, wide = false, onClose, footer, children }: DialogProps) {
   const id = useId();
   return (
-    <Modal onClose={onClose} named={{ "aria-labelledby": id }}>
+    <Modal onClose={onClose} named={{ "aria-labelledby": id }} shape={wide ? "wide" : undefined}>
       <header className={styles.head}>
-        <h2 id={id}>{title}</h2>
+        <div>
+          <h2 id={id}>{title}</h2>
+          {about && <small data-problem={problem || undefined}>{about}</small>}
+        </div>
+        {actions}
         <IconButton icon="close" label="关闭" onClick={onClose} />
       </header>
       <div className={styles.body}>{children}</div>

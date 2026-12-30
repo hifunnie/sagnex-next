@@ -90,6 +90,11 @@
   color: var(--text-main);
 }
 
+.iconButton[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
 .iconButton[data-marked] {
   position: relative;
 }

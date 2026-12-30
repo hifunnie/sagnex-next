@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { backupRulesSchema, DEFAULT_BACKUP_RULES } from "@sagnex/domain";
 import { z } from "zod";
 import { stampOf } from "../storage/stamp.ts";
 
@@ -18,6 +19,15 @@ const serviceSchema = z.object({
   problem: z.object({ reason: z.enum(["wrong", "unreachable", "full", "other"]), text: z.string(), at: z.iso.datetime() }).nullable(),
   /** 试过但都没成功的日子，成功后清空 */
   failedDays: z.array(z.string()),
+  // 下面是 1.2.0 加的，都有默认值，这样 1.1.0 存的也能读。
+  rules: backupRulesSchema.default(DEFAULT_BACKUP_RULES),
+  /** 上次存出去的是哪一份，和它内容的校验码，用来判断变没变（备份-35） */
+  last: z.object({ name: z.string(), digest: z.string() }).nullable().default(null),
+  /** 上次看过，内容没变，所以没有再存 */
+  skipped: z.boolean().default(false),
+  /** “一直保留”的文件名（备份-40） */
+  pinned: z.array(z.string()).default([]),
+  stock: z.object({ count: z.int(), bytes: z.number().nullable() }).nullable().default(null),
 });
 const configSchema = z.object({
   version: z.literal(VERSION),

@@ -50,9 +50,8 @@ function RestoreDialog({ backup, onClose, onDone }: { backup: CheckedBackup; onC
 /** 打开一份备份。没有密码时传 null。 */
 type Open = (password: string | null) => Promise<OpenedBackup>;
 
-/** 选一份备份，需要时问密码，检查没问题后给出确认页。设置和空的聚焦页都用它。 */
-export function RestoreButton({ children }: { children: string }) {
-  const [picking, setPicking] = useState(false);
+/** 从打开一份备份到换掉现在的内容：需要时问密码，检查没问题后给出确认页。dialogs 要放到页面上。 */
+export function useRestore(onDone: () => void) {
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState<Open | null>(null);
   const [backup, setBackup] = useState<CheckedBackup | null>(null);
@@ -69,10 +68,25 @@ export function RestoreButton({ children }: { children: string }) {
       .catch((error: unknown) => showProblem(reasonOf(error)))
       .finally(() => setBusy(false));
   };
-  const close = () => {
+  const finish = () => {
     setBackup(null);
-    setPicking(false);
+    onDone();
   };
+  const dialogs = (
+    <>
+      {locked && <UnlockDialog onOpen={(password) => read(locked, password)} onClose={() => setLocked(null)} />}
+      {backup && <RestoreDialog backup={backup} onClose={() => setBackup(null)} onDone={finish} />}
+    </>
+  );
+  /** 从一个来源里取一份来恢复 */
+  const pick = (from: string, name: string) => start((password) => fetchBackup(from, name, password));
+  return { busy, start, pick, dialogs };
+}
+
+/** 选一份备份来恢复。设置和空的聚焦页都用它。 */
+export function RestoreButton({ children }: { children: string }) {
+  const [picking, setPicking] = useState(false);
+  const { busy, start, pick, dialogs } = useRestore(() => setPicking(false));
   return (
     <>
       <Button onClick={() => setPicking(true)}>{children}</Button>
@@ -80,12 +94,11 @@ export function RestoreButton({ children }: { children: string }) {
         <BackupPicker
           busy={busy}
           onFile={(file) => start(async (password) => openBackup(await file.text(), password))}
-          onPick={(from, name) => start((password) => fetchBackup(from, name, password))}
+          onPick={pick}
           onClose={() => setPicking(false)}
         />
       )}
-      {locked && <UnlockDialog onOpen={(password) => read(locked, password)} onClose={() => setLocked(null)} />}
-      {backup && <RestoreDialog backup={backup} onClose={() => setBackup(null)} onDone={close} />}
+      {dialogs}
     </>
   );
 }

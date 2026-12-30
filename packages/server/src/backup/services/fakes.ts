@@ -59,9 +59,9 @@ export function startWebdav(): Promise<FakeServer> {
     }
     if (method === "PROPFIND") {
       if (!folders.has(path)) return end(404);
-      const item = (href: string, type = "") =>
-        `<d:response><d:href>${href.replaceAll("&", "&amp;")}</d:href><d:propstat><d:prop><d:resourcetype>${type}</d:resourcetype></d:prop></d:propstat></d:response>`;
-      const here = [...files.keys()].filter((file) => parentOf(file) === path).map((file) => item(url + file));
+      const item = (href: string, type = "", size = "") =>
+        `<d:response><d:href>${href.replaceAll("&", "&amp;")}</d:href><d:propstat><d:prop><d:resourcetype>${type}</d:resourcetype>${size}</d:prop></d:propstat></d:response>`;
+      const here = [...files.keys()].filter((file) => parentOf(file) === path).map((file) => item(url + file, "", `<d:getcontentlength>${files.get(file)?.length}</d:getcontentlength>`));
       const inner = [...folders].filter((folder) => parentOf(folder) === path).map((folder) => item(folder, "<d:collection/>"));
       return end(207, `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">${item(path, "<d:collection/>")}${here.join("")}${inner.join("")}</d:multistatus>`);
     }
@@ -99,7 +99,7 @@ export function startS3(): Promise<FakeServer> {
     const prefix = url.searchParams.get("prefix") ?? "";
     const from = Number(url.searchParams.get("continuation-token") ?? 0);
     const keys = [...files.keys()].filter((name) => name.startsWith(prefix) && !name.slice(prefix.length).includes("/")).toSorted();
-    const items = keys.slice(from, from + PAGE).map((name) => `<Contents><Key>${name.replaceAll("&", "&amp;")}</Key><Size>1</Size></Contents>`);
+    const items = keys.slice(from, from + PAGE).map((name) => `<Contents><Key>${name.replaceAll("&", "&amp;")}</Key><Size>${files.get(name)?.length}</Size></Contents>`);
     const next = from + PAGE < keys.length ? `<NextContinuationToken>${from + PAGE}</NextContinuationToken>` : "";
     end(200, `<?xml version="1.0"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">${items.join("")}${next}</ListBucketResult>`);
   });

@@ -116,6 +116,23 @@ textarea.input {
   transform: translateX(16px);
 }
 
+.checkbox {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--bg-surface);
+  color: var(--text-on-fill);
+}
+
+.checkbox[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
 .segments {
   display: inline-flex;
   flex: none;

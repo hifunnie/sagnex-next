@@ -1,4 +1,4 @@
-import { open, readdir, readFile, realpath, rename, rm } from "node:fs/promises";
+import { open, readdir, readFile, realpath, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { PART, type Place, type ServiceKind, ServiceProblem } from "./service.ts";
 
@@ -56,7 +56,11 @@ function openFolder(folder: string, dataFolder: string): Place {
     list: () =>
       inFolder(async (target) => {
         const files = (await readdir(target, { withFileTypes: true })).filter((entry) => entry.isFile());
-        return files.map(({ name }) => ({ name }));
+        const sized = files.map(async ({ name }) => {
+          const found = await stat(path.join(target, name)).catch(() => null);
+          return { name, bytes: found?.size ?? null };
+        });
+        return Promise.all(sized);
       }),
     get: (name, signal) => inFolder((target) => readFile(path.join(target, name), { signal })),
     remove: (name) => inFolder((target) => rm(path.join(target, name), { force: true })),
@@ -79,6 +83,7 @@ export const folderService: ServiceKind = {
       about: "完整的路径，要先建好这个文件夹",
     },
   ],
+  placeOf: ({ folder = "" }) => folder,
   open: ({ folder = "" }, dataFolder) => {
     if (!path.isAbsolute(folder)) throw new ServiceProblem("wrong", "请填写完整的路径，以 / 开头");
     return openFolder(folder, dataFolder);

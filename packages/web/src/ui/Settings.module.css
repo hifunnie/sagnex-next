@@ -34,11 +34,38 @@
 
 .text small {
   display: block;
+  overflow-wrap: anywhere;
   color: var(--text-faint);
   font-size: var(--size-tiny);
 }
 
 .text small[data-problem] {
+  color: var(--danger);
+}
+
+.tag {
+  display: inline-block;
+  margin-left: var(--space-4);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-small);
+  background: var(--bg-sunken);
+  color: var(--text-soft);
+  font-size: var(--size-tiny);
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.icon[data-problem] {
+  background: var(--danger-soft);
   color: var(--danger);
 }
 

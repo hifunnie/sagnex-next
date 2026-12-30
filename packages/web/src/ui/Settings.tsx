@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { Button } from "./Button";
 import { TextField } from "./Fields";
+import { Icon, type IconName } from "./Icon";
 import styles from "./Settings.module.css";
 
 /** 一组设置，外面一个框，每项一行。 */
@@ -13,18 +14,42 @@ export function SettingGroup({ title, children }: { title?: string; children: Re
   );
 }
 
-/** 一行设置：左边是名称和说明，右边是可以操作的，只作说明时没有。窄屏放不下时换到下一行。problem：说明写的是出了什么问题。 */
-export function SettingRow({ title, about, problem = false, children }: { title: string; about: string; problem?: boolean; children?: ReactNode }) {
+export interface SettingRowProps {
+  title: string;
+  about?: string | undefined;
+  /** 名称后面的小标签，例如种类 */
+  tag?: string | undefined;
+  /** 名称和说明之间的一行，例如存在哪里 */
+  note?: string;
+  /** 最前面的图标或勾选框 */
+  lead?: ReactNode;
+  /** 说明写的是出了什么问题 */
+  problem?: boolean;
+  children?: ReactNode;
+}
+
+/** 一行设置：左边是名称和说明，右边是可以操作的，只作说明时没有。窄屏放不下时换到下一行。 */
+export function SettingRow({ title, about, tag, note, lead, problem = false, children }: SettingRowProps) {
   return (
     <div role="group" aria-label={title} className={styles.row} data-wrap>
+      {lead}
       <div className={styles.text}>
         {title}
-        <small data-problem={problem || undefined}>{about}</small>
+        {tag && <span className={styles.tag}>{tag}</span>}
+        {note && <small>{note}</small>}
+        {about && <small data-problem={problem || undefined}>{about}</small>}
       </div>
       {children}
     </div>
   );
 }
+
+/** 一行最前面的图标，说明是哪一种。problem：出了问题。 */
+export const RowIcon = ({ name, problem = false }: { name: IconName; problem?: boolean }) => (
+  <span className={styles.icon} data-problem={problem || undefined}>
+    <Icon name={name} />
+  </span>
+);
 
 /** 可以管理的一项，例如一个标签：从左到右排开，不换行。 */
 export const ItemRow = ({ label, children }: { label: string; children: ReactNode }) => (

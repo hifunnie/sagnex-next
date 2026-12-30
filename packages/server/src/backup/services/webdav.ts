@@ -1,7 +1,7 @@
-import { ask, bodyOf, checkedAddress, folderParts, problemOf, tagsIn, textsIn } from "./online.ts";
-import { PART, type Place, type ServiceKind, ServiceProblem, type Values } from "./service.ts";
+import { ask, bodyOf, bytesOf, checkedAddress, folderParts, problemOf, siteAnd, tagsIn, textsIn } from "./online.ts";
+import { PART, type Place, type ServiceKind, ServiceProblem, type StoredFile, type Values } from "./service.ts";
 
-const LIST_BODY = '<?xml version="1.0" encoding="utf-8"?><D:propfind xmlns:D="DAV:"><D:prop><D:resourcetype/></D:prop></D:propfind>';
+const LIST_BODY = '<?xml version="1.0" encoding="utf-8"?><D:propfind xmlns:D="DAV:"><D:prop><D:resourcetype/><D:getcontentlength/></D:prop></D:propfind>';
 /** 上一层文件夹还没有时，不同服务会用这两种回答 */
 const NO_PARENT = [404, 409];
 /** 文件夹已经在了 */
@@ -9,14 +9,14 @@ const EXISTS = 405;
 
 type Send = (method: string, path: string, init: { signal: AbortSignal; body?: string | Buffer<ArrayBuffer>; headers?: Record<string, string> }) => Promise<Response>;
 
-/** 从回答里找出这一层的文件名。每一项的 href 可能是完整网址，也可能只有路径。 */
-function namesIn(xml: string, folder: URL): string[] {
+/** 从回答里找出这一层的文件。每一项的 href 可能是完整网址，也可能只有路径。 */
+function filesIn(xml: string, folder: URL): StoredFile[] {
   return tagsIn(xml, "response").flatMap((response) => {
     const [href = ""] = textsIn(response, "href");
     if (!URL.canParse(href, folder.href) || /<(?:[\w.-]+:)?collection[\s/>]/.test(response)) return [];
     const last = new URL(href, folder).pathname.split("/").at(-1) ?? "";
     try {
-      return last === "" ? [] : [decodeURIComponent(last)];
+      return last === "" ? [] : [{ name: decodeURIComponent(last), bytes: bytesOf(textsIn(response, "getcontentlength")[0]) }];
     } catch {
       return [];
     }
@@ -72,7 +72,7 @@ function openWebdav({ url = "", user = "", password = "", folder = "" }: Values)
       const xml = await bodyOf(res);
       if (res.status === 404) return [];
       if (res.status !== 207) throw res.ok || res.status === EXISTS ? new ServiceProblem("wrong", "这个地址不是 WebDAV，请核对地址") : problemOf(res.status);
-      return namesIn(xml, place).map((name) => ({ name }));
+      return filesIn(xml, place);
     },
     get: async (name, signal) => {
       const res = await send("GET", pathOf(name), { signal });
@@ -95,5 +95,6 @@ export const webdavService: ServiceKind = {
     { id: "password", label: "密码", kind: "secret", required: true, initial: "", about: "尽量用能单独作废的应用密码。坚果云在“账户信息 → 安全选项”里添加，不能用登录密码" },
     { id: "folder", label: "文件夹", kind: "text", required: false, initial: "Sagnex", about: "没有时会自动新建" },
   ],
+  placeOf: ({ url = "", folder = "" }) => siteAnd(url, folder),
   open: (values) => openWebdav(values),
 };

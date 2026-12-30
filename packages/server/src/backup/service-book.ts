@@ -1,0 +1,117 @@
+import { type BackupServices, Refusal, type ServiceReason, type ServiceView } from "@sagnex/domain";
+import { nextAfter, type Retry } from "./schedule.ts";
+import type { SavedService, ServiceStore } from "./service-store.ts";
+import { type Place, type ServiceKind, ServiceProblem } from "./services/service.ts";
+
+export const problemOf = (error: unknown): ServiceProblem => {
+  if (error instanceof ServiceProblem) return error;
+  // 不把原文给出去：里面可能带着地址和密码（备份-27）。
+  console.error("备份服务出错：", error instanceof Error ? error.name : "未知");
+  return new ServiceProblem("other", "出了意外的问题");
+};
+
+/** 没成功的，换成给用户看的说明。 */
+export async function explained<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw error instanceof Refusal ? error : new Refusal(`${problemOf(error).message}。`);
+  }
+}
+
+export interface BookOptions {
+  store: ServiceStore;
+  dataFolder: string;
+  kinds: readonly ServiceKind[];
+  onChange: () => void;
+}
+
+/** 过一会儿会自动再试的原因 */
+const RETRIED: readonly ServiceReason[] = ["unreachable", "other"];
+
+/** 现在的情况：是不是正在备份，什么时候再试。 */
+export interface Moment {
+  busy: boolean;
+  retry: Retry | undefined;
+}
+
+/** 保存着的全部备份服务：查找、修改、打开，以及给界面看的样子。 */
+export class ServiceBook {
+  readonly #options: BookOptions;
+
+  constructor(options: BookOptions) {
+    this.#options = options;
+  }
+
+  get config() {
+    return this.#options.store.get();
+  }
+
+  get services(): readonly SavedService[] {
+    return this.config.services;
+  }
+
+  find(id: string): SavedService {
+    const service = this.services.find((other) => other.id === id);
+    if (!service) throw new Refusal("这个备份服务已经移除了。");
+    return service;
+  }
+
+  change(change: Partial<ReturnType<ServiceStore["get"]>>): void {
+    this.#options.store.set({ ...this.config, ...change });
+    this.#options.onChange();
+  }
+
+  update(id: string, change: Partial<SavedService>): void {
+    this.change({ services: this.services.map((service) => (service.id === id ? { ...service, ...change } : service)) });
+  }
+
+  kindOf(id: string): ServiceKind {
+    const kind = this.#options.kinds.find((other) => other.id === id);
+    if (!kind) throw new Refusal("这个程序不认识这种备份服务。");
+    return kind;
+  }
+
+  open({ kind, values }: Pick<SavedService, "kind" | "values">): Place {
+    return this.kindOf(kind).open(values, this.#options.dataFolder);
+  }
+
+  view(momentOf: (id: string) => Moment): BackupServices {
+    const { store, kinds } = this.#options;
+    const lost = store.lost && this.services.length === 0;
+    return {
+      kinds: kinds.map(({ id, name, about, online, fields }) => ({ id, name, about, online, fields })),
+      services: this.services.map((service) => this.#viewOf(service, momentOf(service.id))),
+      hasPassword: this.config.key !== null,
+      attention: lost || this.services.some(needsLook),
+      lost,
+    };
+  }
+
+  #viewOf(service: SavedService, { busy, retry }: Moment): ServiceView {
+    const { id, kind, name, enabled, encrypted, rules, values, lastSuccess, skipped, stock, problem } = service;
+    const known = this.#options.kinds.find((other) => other.id === kind);
+    const isSecret = (field: string) => !known?.fields.some((other) => other.id === field && other.kind !== "secret");
+    return {
+      id, kind, name, enabled, encrypted, rules, lastSuccess, skipped, stock, busy,
+      place: known?.placeOf(values) ?? "",
+      values: Object.fromEntries(Object.entries(values).filter(([field]) => !isSecret(field))),
+      savedSecrets: Object.keys(values).filter((field) => isSecret(field) && values[field] !== ""),
+      problem: problem && { reason: problem.reason, text: problem.text },
+      ...upcoming(service, retry),
+    };
+  }
+}
+
+/** 下次什么时候自动备份；没成功的，什么时候再试。 */
+function upcoming({ enabled, rules: { every }, problem, lastSuccess }: SavedService, retry: Retry | undefined): Pick<ServiceView, "nextAt" | "retryAt"> {
+  if (!enabled || every === "manual") return { nextAt: null, retryAt: null };
+  if (problem) return { nextAt: null, retryAt: retry && RETRIED.includes(problem.reason) ? new Date(retry.at).toISOString() : null };
+  return { nextAt: lastSuccess === null ? null : (nextAfter(every, new Date(lastSuccess))?.toISOString() ?? null), retryAt: null };
+}
+
+/** 设置-7：填得不对，或者连续几天没成功，要用户来看一下。 */
+function needsLook({ enabled, problem, rules: { remindDays }, failedDays }: SavedService): boolean {
+  if (!enabled || !problem || remindDays === null) return false;
+  return problem.reason === "wrong" || failedDays.length >= remindDays;
+}

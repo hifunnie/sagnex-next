@@ -2,7 +2,7 @@ import { downloadBackup } from "@/data/backup";
 import { useServices } from "@/data/services";
 import type { Loaded } from "@/data/workspace";
 import { Button, SettingGroup, SettingRow, showProblem, showToast } from "@/ui";
-import { BackupServices } from "./BackupServices";
+import { BackupServices } from "./services/BackupServices";
 import { RestoreButton } from "../shared/RestoreBackup";
 
 const download = () =>

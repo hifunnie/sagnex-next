@@ -49,6 +49,14 @@ it("备份-5：登记的每种服务都在这里测过，自我介绍也写全�
   }
 });
 
+it("备份-27：说明存在哪里的那句话，不带账号和密码；填得不对也不出错", () => {
+  const placeOf = (id: string, values: Record<string, string>) => SERVICE_KINDS.find((kind) => kind.id === id)!.placeOf(values);
+  expect(placeOf("folder", { folder: "/media/U盘" })).toBe("/media/U盘");
+  expect(placeOf("webdav", { url: "https://me:secret@dav.example.com/dav/", user: "me", password: "secret", folder: "Sagnex" })).toBe("dav.example.com / Sagnex");
+  expect(placeOf("s3", { url: "cos.example.com", bucket: "my-bucket", keyId: "ID", secret: "secret", folder: "" })).toBe("cos.example.com / my-bucket");
+  for (const { id } of SERVICE_KINDS) expect(placeOf(id, { url: "https://" })).toBe("");
+});
+
 describe.each(Object.entries(SAMPLES))("备份-5：%s", (_, make) => {
   it("存进去的能列出来，原样取回，再存同名的会换掉", async () => {
     const { place } = await make();
@@ -57,6 +65,7 @@ describe.each(Object.entries(SAMPLES))("备份-5：%s", (_, make) => {
     await place.put("sagnex-a.enc", content, signal);
     await place.put("sagnex-b.json", Buffer.from("中文"), signal);
     expect(await names(place)).toEqual(["sagnex-a.enc", "sagnex-b.json"]);
+    expect((await place.list(signal)).find(({ name }) => name === "sagnex-a.enc")?.bytes).toBe(content.length);
     expect((await place.get("sagnex-a.enc", signal)).equals(content)).toBe(true);
     await place.put("sagnex-a.enc", Buffer.from("新的"), signal);
     expect((await place.get("sagnex-a.enc", signal)).toString()).toBe("新的");

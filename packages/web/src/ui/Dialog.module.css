@@ -27,6 +27,11 @@
   height: min(620px, 86dvh);
 }
 
+.dialog[data-shape="wide"] {
+  width: min(680px, calc(100vw - 28px));
+  height: min(620px, 86dvh);
+}
+
 .dialog[open] {
   display: flex;
   animation: appear var(--speed-floating) var(--ease);
@@ -50,11 +55,33 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-4);
   height: 54px;
   padding: 0 var(--space-6) 0 var(--space-9);
   border-bottom: 1px solid var(--line-soft);
   background: var(--bg-head);
   color: var(--accent-deep);
+}
+
+.head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.head :is(h2, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head small {
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+}
+
+.head small[data-problem] {
+  color: var(--danger);
 }
 
 .body {

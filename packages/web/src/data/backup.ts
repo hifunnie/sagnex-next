@@ -1,16 +1,22 @@
 import { localDay, type RestorePreview } from "@sagnex/domain";
 import { CommandError, post, refresh } from "./workspace";
 
+/** 由浏览器存成一个文件。 */
+export function saveAs(content: Blob, name: string): void {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(content);
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 /** 导出全部内容，由浏览器存成一个文件。返回文件名。 */
 export async function downloadBackup(): Promise<string> {
   const res = await fetch("/api/backup").catch(() => null);
   if (!res?.ok) throw new CommandError("没有导出成功，请确认程序还开着。", true);
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(await res.blob());
-  link.download = `sagnex-备份-${localDay(new Date())}.json`;
-  link.click();
-  URL.revokeObjectURL(link.href);
-  return link.download;
+  const name = `sagnex-备份-${localDay(new Date())}.json`;
+  saveAs(await res.blob(), name);
+  return name;
 }
 
 /** 选好、检查过、还没恢复的备份。 */
