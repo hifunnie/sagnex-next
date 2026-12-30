@@ -89,14 +89,14 @@ test("过去-11 点字幕暂停并展开全部记录，点一条跳到那一刻�
 test("动-8 字幕说到的任务外面有一圈光", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await seek(page, "2026-12-06T08:00:00.000Z");
-  /** 暂停的圆点外面一圈，有没有琥珀色 */
+  /** 名称胶囊左边外面一圈，有没有琥珀色 */
   const ring = async () => {
     const { x, y } = await middle(node(page, "联系搬家公司"));
     return page.locator("canvas").evaluate(
       (el: HTMLCanvasElement, at) => {
         const box = el.getBoundingClientRect();
-        const { data } = el.getContext("2d")!.getImageData(at.x - box.left - 15, at.y - box.top, 6, 1);
-        return Math.max(...[0, 1, 2, 3, 4, 5].map((index) => data[index * 4]! - data[index * 4 + 2]!));
+        const { data } = el.getContext("2d")!.getImageData(at.x - box.left - 74, at.y - box.top, 20, 1);
+        return Math.max(...Array.from({ length: 20 }, (_, index) => data[index * 4]! - data[index * 4 + 2]!));
       },
       { x, y },
     );
@@ -203,9 +203,10 @@ test("过去-13 只有指着线才弹说明，最多一个，在鼠标旁边；�
   const label = page.getByRole("tooltip");
   const from = await middle(node(page, "写文章页模板"));
   const to = await middle(node(page, "读《百年孤独》"));
-  // 线从一个任务弯到另一个任务，在正中间那一竖条里从上往下找。
-  const x = (from.x + to.x) / 2;
-  const [top, bottom] = [Math.min(from.y, to.y) - 140, Math.max(from.y, to.y) + 140];
+  // 线从一个任务弯到另一个任务，弯得不多。在两张卡片之间、没有任务的一竖条里从上往下找。
+  const x = from.x + (to.x - from.x) * 0.75;
+  const level = from.y + (to.y - from.y) * 0.75;
+  const [top, bottom] = [level - 80, level + 60];
   await page.mouse.move(x, top);
   await page.mouse.move(x, bottom, { steps: 60 });
   await page.waitForTimeout(300);

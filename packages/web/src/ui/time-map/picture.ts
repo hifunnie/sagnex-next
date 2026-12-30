@@ -40,6 +40,10 @@ export interface Picture {
   size: Size;
   ratio: number;
   hovered: string | null;
+  /** 字幕正说到的任务 */
+  spoken: string | null;
+  /** 每个胶囊画出来有多宽。画的时候记下，鼠标才知道点没点到 */
+  widths: Map<string, number>;
   /** 过了几秒，用来呼吸和流动。减少动画时一直是 null */
   time: number | null;
   paint: Paint;

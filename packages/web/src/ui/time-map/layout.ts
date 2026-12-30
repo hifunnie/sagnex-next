@@ -22,6 +22,8 @@ export interface MapNode extends Point {
   beside: { id: string; away: number }[];
   /** 离底的左右边有多远。名称不能伸到外面 */
   inside: number;
+  /** 离上下最近的一行有多远 */
+  apart: number;
 }
 
 export interface MapWire {
@@ -51,7 +53,7 @@ const DOT = 12;
 const GAPS = { x: 112, y: 44 };
 const LANE_GAP = 62;
 /** 底比里面的任务多出多少。上面留出卡片名称的位置 */
-const AROUND = { x: 98, top: 92, bottom: 58 };
+const AROUND = { x: 98, top: 108, bottom: 58 };
 const MIN_WIDTH = 260;
 const TITLE = { x: 58, y: 46 };
 const PLOT_GAP = 26;
@@ -172,6 +174,10 @@ function neighbours(spots: Block["spots"], me: Block["spots"][number]): MapNode[
   return row.map(({ id, x }) => ({ id, away: Math.abs(x - me.x) }));
 }
 
+function rowGap(spots: Block["spots"], me: Point): number {
+  return Math.min(...spots.map(({ y }) => Math.abs(y - me.y)).filter((away) => away >= SAME_ROW));
+}
+
 export function layoutTime(cards: readonly MapCard[], aspect: number): TimeLayout {
   const blocks = cards.map(blockOf);
   const places = blocks.length > 0 ? arrange(blocks, aspect) : new Map<Block, Point>();
@@ -181,7 +187,7 @@ export function layoutTime(cards: readonly MapCard[], aspect: number): TimeLayou
     const { x, y } = places.get(block) as Point;
     const { card, spots, width, height } = block;
     const move = (point: Point) => ({ x: point.x + x, y: point.y + y });
-    for (const spot of spots) nodes.set(spot.id, { id: spot.id, cardId: card.id, ...move(spot), beside: neighbours(spots, spot), inside: Math.min(spot.x, width - spot.x) });
+    for (const spot of spots) nodes.set(spot.id, { id: spot.id, cardId: card.id, ...move(spot), beside: neighbours(spots, spot), inside: Math.min(spot.x, width - spot.x), apart: rowGap(spots, spot) });
     wires.push(...block.wires.map((wire) => ({ ...wire, points: wire.points.map(move) })));
     const bounds = { left: x, top: y, right: x + width, bottom: y + height };
     return { id: card.id, title: card.title, ids: spots.map((spot) => spot.id), edge: softEdge(bounds, steady(card.id) * 3), titleAt: move(TITLE), bounds };

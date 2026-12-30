@@ -2,6 +2,7 @@ import type { Point } from "../pack";
 import { drawNode } from "./draw-node";
 import { drawTopLinks, drawUnderLinks } from "./draw-links";
 import { drawPart } from "./draw-part";
+import type { MapNode } from "./layout";
 import { breathOf, type Pen, phaseOf, type Picture, shorten } from "./picture";
 
 function drawPlots(pen: Pen, { layout, shapes, lit, clearOf, camera, paint }: Picture) {
@@ -138,9 +139,10 @@ export function drawPicture(pen: Pen, picture: Picture): void {
   drawGlow(pen, picture);
   drawTopLinks(pen, picture);
   drawWires(pen, picture);
-  // 展开的画在最上面，不会被旁边的圆点盖住。
-  const nodes = [...layout.nodes.values()].toSorted((a, b) => (motion.nodes.get(a.id)?.open ?? 0) - (motion.nodes.get(b.id)?.open ?? 0));
+  drawTitles(pen, picture);
+  // 展开的画在圆点上面，字幕正说到的在最上面。
+  const levelOf = ({ id }: MapNode) => (id === picture.spoken ? 9 : (motion.nodes.get(id)?.open ?? 0));
+  const nodes = [...layout.nodes.values()].toSorted((a, b) => levelOf(a) - levelOf(b));
   for (const node of nodes) drawNode(pen, picture, node);
   pen.globalAlpha = 1;
-  drawTitles(pen, picture);
 }

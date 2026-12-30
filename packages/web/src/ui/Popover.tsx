@@ -49,6 +49,9 @@ const layers: OpenLayer[] = [];
 /** 打开弹窗时，外面的浮层都收起来。 */
 export const closePopovers = () => [...layers].forEach((layer) => layer.close());
 
+/** 有没有固定住的浮层。 */
+export const isPinned = () => layers.some((layer) => !layer.peeking);
+
 /** 件-12：同一时间只开一个浮层。 */
 function useOnlyOne(state: Openness, root: RefObject<HTMLElement | null>, close: () => void) {
   useEffect(() => {
@@ -112,6 +115,8 @@ const LEAVE_MS = 240;
 /** 鼠标停留时先显示。已经有固定住的浮层时不打扰。 */
 function usePeek(setState: (next: (now: Openness) => Openness) => void, near: boolean | undefined, pinned: boolean) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** 鼠标在浮层上 */
+  const inside = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
   const later = (from: Openness, to: Openness, ms: number) => {
     clearTimeout(timer.current);
@@ -119,7 +124,14 @@ function usePeek(setState: (next: (now: Openness) => Openness) => void, near: bo
       if (to === "closed" || layers.every((layer) => layer.peeking)) setState((now) => (now === from ? to : now));
     }, ms);
   };
-  const follow = useEffectEvent((on: boolean) => (on ? later("closed", "peek", PEEK_MS) : later("peek", "closed", LEAVE_MS)));
+  const follow = useEffectEvent((on: boolean) => {
+    if (on) {
+      inside.current = false;
+      later("closed", "peek", PEEK_MS);
+    }
+    // “离开画布上的任务”可能比“到了浮层上”晚一步才知道，这时不收起。
+    else if (!inside.current) later("peek", "closed", LEAVE_MS);
+  });
   useEffect(() => {
     if (near !== undefined) follow(near);
   }, [near]);
@@ -128,8 +140,15 @@ function usePeek(setState: (next: (now: Openness) => Openness) => void, near: bo
     if (pinned) clearTimeout(timer.current);
   }, [pinned]);
   return {
-    onPointerEnter: (event: PointerOver) => event.pointerType === "mouse" && later("closed", "peek", PEEK_MS),
-    onPointerLeave: () => later("peek", "closed", LEAVE_MS),
+    onPointerEnter: (event: PointerOver) => {
+      if (event.pointerType !== "mouse") return;
+      inside.current = true;
+      later("closed", "peek", PEEK_MS);
+    },
+    onPointerLeave: () => {
+      inside.current = false;
+      later("peek", "closed", LEAVE_MS);
+    },
     onPointerDown: () => clearTimeout(timer.current),
   };
 }

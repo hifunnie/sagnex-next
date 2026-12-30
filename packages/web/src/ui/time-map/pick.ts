@@ -14,20 +14,24 @@ interface Seen {
   layout: TimeLayout;
   lines: readonly LinkLine[];
   linked: ReadonlySet<string>;
+  /** 每个胶囊有多宽，圆点是 0 */
+  widths: ReadonlyMap<string, number>;
 }
 
 const TASK_REACH = 20;
+/** 胶囊两头是圆的，少算一点 */
+const ROUND_END = 14;
 const LINE_REACH = 7;
 
 /** 离这一点最近的任务。展开的胶囊整条都能点。 */
-function taskAt(at: Point, layout: TimeLayout, motion: Motion, camera: Camera): string | null {
+function taskAt(at: Point, { layout, widths }: Seen, motion: Motion, camera: Camera): string | null {
   let best: string | null = null;
   let shortest = TASK_REACH;
   for (const node of layout.nodes.values()) {
     const now = motion.nodes.get(node.id);
     if (!now || now.shown < 0.02) continue;
     const spot = toScreen(camera, node);
-    const half = now.open > 0.5 ? 36 : 0;
+    const half = Math.max(0, (widths.get(node.id) ?? 0) / 2 - ROUND_END);
     const away = Math.hypot(Math.max(0, Math.abs(spot.x - at.x) - half), spot.y - at.y);
     if (away < shortest) [best, shortest] = [node.id, away];
   }
@@ -42,8 +46,9 @@ function awayFrom({ x, y }: Point, a: Point, b: Point): number {
 }
 
 /** 先看任务，再看软关联的线，最后看卡片。 */
-export function pickAt(at: Point, { layout, lines, linked }: Seen, motion: Motion, camera: Camera): Focus | null {
-  const task = taskAt(at, layout, motion, camera);
+export function pickAt(at: Point, seen: Seen, motion: Motion, camera: Camera): Focus | null {
+  const { layout, lines, linked } = seen;
+  const task = taskAt(at, seen, motion, camera);
   if (task) return { type: "task", id: task };
   const spot = { x: (at.x - camera.x) / camera.zoom, y: (at.y - camera.y) / camera.zoom };
   const reach = LINE_REACH / camera.zoom;

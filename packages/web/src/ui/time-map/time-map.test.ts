@@ -113,7 +113,14 @@ describe("过去：软关联", () => {
 
 describe("过去：动画", () => {
   const wires = [{ from: "a", to: "b", points: [] }];
-  const goal = (a: PastStatus, b: PastStatus, speed = 1): MotionGoal => ({ status: new Map([["a", a], ["b", b]]), shownOf: () => 1, wires, mark: null, speed });
+  const goal = (a: PastStatus, b: PastStatus, speed = 1): MotionGoal => ({
+    status: new Map([["a", a], ["b", b]]),
+    shownOf: () => 1,
+    named: new Set([...(a === "in_progress" ? ["a"] : []), ...(b === "in_progress" ? ["b"] : [])]),
+    wires,
+    mark: null,
+    speed,
+  });
   const start = (from: MotionGoal) => {
     const motion = createMotion();
     jumpTo(motion, from);

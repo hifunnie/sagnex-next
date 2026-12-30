@@ -142,6 +142,10 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
     if (state === "pinned") clock.pause();
     clock.hold(id, state === "peek");
   };
+  const showAll = () => {
+    if (chosen) setPastView({ cardId: null });
+    else map.current?.fit();
+  };
   const goTo = (index: number, panel: Element | null) => {
     clock.seek(moments[index] ?? end);
     const task = said[index]?.place.task;
@@ -165,12 +169,13 @@ function Replay({ workspace, cards }: { workspace: Workspace; cards: readonly Ma
         speed={speed}
         jumps={clock.jumps}
         onLook={onLook}
+        onPickCard={(id) => setPastView({ cardId: id })}
       />
       <Top cards={cards} chosen={chosen} scene={scene} taskIds={taskIds} />
       <div className={styles.bottom}>
         <NewsRoll news={said} current={current} today={today} onOpen={clock.pause} onChoose={goTo} />
         <Player playing={clock.playing} onToggle={toggle} date={localDay(new Date(moment))} track={<Track clock={clock} news={news} />}>
-          <Extras onFit={() => map.current?.fit()} />
+          <Extras onFit={showAll} />
         </Player>
       </div>
     </main>

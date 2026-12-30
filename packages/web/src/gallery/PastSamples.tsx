@@ -51,7 +51,7 @@ export function PastSamples() {
     setSaid((said + 1) % NEWS.length);
   };
   return (
-    <Section title="过去" about="位置固定，时间在上面流过。只有正在做的任务展开成胶囊，露出名称。点播放按钮，一次走一段。">
+    <Section title="过去" about="位置固定，时间在上面流过。正在做的任务放得下就露出名称，字幕说到的总是露出。点播放按钮，一次走一段。">
       <div className={styles.past}>
         <TimeMap
           cards={CARDS}
@@ -70,6 +70,7 @@ export function PastSamples() {
           speed={1}
           jumps={jumps}
           onLook={() => undefined}
+          onPickCard={() => undefined}
         />
       </div>
       <Caption lines={NEWS.slice(0, said + 1)} onOpen={() => undefined}>

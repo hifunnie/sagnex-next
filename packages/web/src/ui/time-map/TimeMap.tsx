@@ -1,12 +1,13 @@
 import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, type Ref, useState } from "react";
 import type { Point } from "../pack";
-import { closePopovers, type Openness, PEEK_MS, Popover } from "../Popover";
+import { closePopovers, isPinned, type Openness, PEEK_MS, Popover } from "../Popover";
 import { useSize } from "../use-size";
 import { layoutTime, type MapCard } from "./layout";
 import { routeLinks } from "./link-lines";
 import type { Focus } from "./pick";
 import type { MapLink } from "./picture";
-import { Stage, type StageView } from "./stage";
+import { Stage } from "./stage";
+import type { StageView } from "./goal";
 import styles from "./TimeMap.module.css";
 
 export interface TimeMapHandle {
@@ -32,6 +33,8 @@ export interface TimeMapProps extends Omit<StageView, "layout" | "titles" | "lin
   links: readonly MapLink[];
   /** 一个任务的小卡片：先看看、固定住，或收起了 */
   onLook: (id: string, state: Openness) => void;
+  /** 点了哪张卡片的空白处。null 是点在卡片外面 */
+  onPickCard: (id: string | null) => void;
   handle?: Ref<TimeMapHandle>;
 }
 
@@ -79,14 +82,35 @@ const LinkLabel = ({ link, x, y }: Point & { link: MapLink }) => (
   </div>
 );
 
-/** 在画布上按住拖动、点任务、停在任务上。鼠标在哪个任务上由 onOver 说出去。 */
-function useHands(stage: StageRef, onOver: (id: string | null) => void, linger: ReturnType<typeof useLinger>["linger"]) {
+interface HandsOptions {
+  /** 鼠标在哪个任务上 */
+  onOver: (id: string | null) => void;
+  onPickCard: TimeMapProps["onPickCard"];
+  linger: ReturnType<typeof useLinger>["linger"];
+}
+
+/** 在画布上按住拖动、点任务和卡片、停在任务上。 */
+function useHands(stage: StageRef, { onOver, onPickCard, linger }: HandsOptions) {
   const leave = () => {
     stage.current?.hover(null);
     linger(null);
     onOver(null);
   };
-  const start = useRef<(Point & { moved: boolean }) | null>(null);
+  /** 鼠标移到这里，返回指着哪一种东西 */
+  const point = (at: Point) => {
+    const focus = stage.current?.pick(at) ?? null;
+    const task = focus?.type === "task" ? focus.id : null;
+    stage.current?.hover(task);
+    linger(focus, at);
+    onOver(task);
+    return focus?.type ?? "";
+  };
+  const press = (focus: Focus | null, closing: boolean) => {
+    if (focus?.type === "task") document.getElementById(buttonId(focus.id))?.click();
+    // 有固定住的小卡片或列表时，这一下只是收起它。
+    else if (focus?.type !== "link" && !closing) onPickCard(focus?.id ?? null);
+  };
+  const start = useRef<(Point & { moved: boolean; closing: boolean }) | null>(null);
   const spot = ({ currentTarget, clientX, clientY }: PointerEvent<HTMLElement>): Point => {
     const box = currentTarget.getBoundingClientRect();
     return { x: clientX - box.left, y: clientY - box.top };
@@ -94,19 +118,14 @@ function useHands(stage: StageRef, onOver: (id: string | null) => void, linger: 
   return {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       if (event.button !== 0) return;
-      start.current = { ...spot(event), moved: false };
+      start.current = { ...spot(event), moved: false, closing: isPinned() };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const at = spot(event);
       const from = start.current;
       if (!from) {
-        const focus = stage.current?.pick(at) ?? null;
-        const task = focus?.type === "task" ? focus.id : null;
-        stage.current?.hover(task);
-        linger(focus, at);
-        onOver(task);
-        event.currentTarget.toggleAttribute("data-over", task !== null);
+        event.currentTarget.dataset["over"] = point(at);
         return;
       }
       if (!from.moved && Math.hypot(at.x - from.x, at.y - from.y) < DRAG_FROM) return;
@@ -115,7 +134,7 @@ function useHands(stage: StageRef, onOver: (id: string | null) => void, linger: 
         closePopovers();
       }
       stage.current?.drag(at.x - from.x, at.y - from.y);
-      start.current = { ...at, moved: true };
+      start.current = { ...from, ...at, moved: true };
       event.currentTarget.toggleAttribute("data-dragging", true);
     },
     onPointerUp: (event: PointerEvent<HTMLElement>) => {
@@ -123,8 +142,7 @@ function useHands(stage: StageRef, onOver: (id: string | null) => void, linger: 
       start.current = null;
       event.currentTarget.toggleAttribute("data-dragging", false);
       if (!from || from.moved) return;
-      const focus = stage.current?.pick(from);
-      if (focus?.type === "task") document.getElementById(buttonId(focus.id))?.click();
+      press(stage.current?.pick(from) ?? null, from.closing);
     },
     onPointerCancel: () => {
       start.current = null;
@@ -136,7 +154,7 @@ function useHands(stage: StageRef, onOver: (id: string | null) => void, linger: 
 const buttonId = (taskId: string) => `past-${taskId}`;
 
 /** 过去-1 到 过去-3、过去-9：位置固定的进展图。画面在画布上，每个任务另外有一个看不见的按钮，用键盘和读屏软件也能点开。 */
-export function TimeMap({ cards, tasks, links, onLook, handle, ...view }: TimeMapProps) {
+export function TimeMap({ cards, tasks, links, onLook, onPickCard, handle, ...view }: TimeMapProps) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -148,7 +166,7 @@ export function TimeMap({ cards, tasks, links, onLook, handle, ...view }: TimeMa
   const lines = useMemo(() => (layout ? routeLinks(layout, links) : []), [layout, links]);
   const [over, setOver] = useState<string | null>(null);
   const { label, linger } = useLinger(stage);
-  const hands = useHands(stage, setOver, linger);
+  const hands = useHands(stage, { onOver: setOver, onPickCard, linger });
   const pointed = label && view.linked.has(label.id) && links.find((link) => link.id === label.id);
 
   useEffect(() => {

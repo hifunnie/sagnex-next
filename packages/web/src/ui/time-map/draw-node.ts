@@ -1,14 +1,13 @@
+import { toScreen } from "./camera";
 import type { MapNode } from "./layout";
 import { type NodeMotion, RIPPLE_SECONDS, SECOND_RIPPLE } from "./motion";
+import { CAPSULE_HEIGHT, CAPSULE_ROOM, nameRoom, spokenRoom } from "./names";
 import { breathOf, type Pen, phaseOf, type Picture, shorten } from "./picture";
 
 const FULL = Math.PI * 2;
 const DOT_SIZE = 13;
-const CAPSULE_HEIGHT = 29;
-/** 胶囊里圆点和左右留白一共多宽 */
-const CAPSULE_ROOM = 38;
-const MAX_NAME = 240;
-const MIN_NAME = 26;
+/** 胶囊里的圆点小一点 */
+const DOT_INSIDE = 0.8;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const mix = (from: number, to: number, part: number) => from + (to - from) * part;
@@ -32,17 +31,52 @@ function drawRipples(pen: Pen, { paint }: Picture, { sinceDone, shown }: NodeMot
   });
 }
 
-/** 名称最多写多宽：不盖住同一行两边的任务，也不伸到底的外面。放大后就能看到更多。 */
-function nameRoom({ camera, motion }: Picture, { beside, inside }: MapNode): number {
-  const halves = beside.map(({ id, away }) => ((motion.nodes.get(id)?.open ?? 0) > 0.5 ? (away * camera.zoom) / 2 - 4 : away * camera.zoom - 14));
-  return Math.max(MIN_NAME, Math.min(MAX_NAME, Math.min(inside * camera.zoom - 8, ...halves) * 2 - CAPSULE_ROOM));
+/** 圆点：待开始空心，已完成绿色，已暂停琥珀色加两竖，正在进行是发亮的绿点。颜色一层层盖上去，慢慢变过去。 */
+function drawDot(pen: Pen, { paint }: Picture, { done, paused, glow, shown }: NodeMotion, hovered: boolean) {
+  const radius = mix(mix(4.8, 5.6, done), 8, paused) * (hovered ? 1.25 : 1);
+  if (glow > 0.01) {
+    pen.globalAlpha = shown * clamp(glow);
+    pen.fillStyle = paint["doing-soft"];
+    circle(pen, radius + 3.4);
+    pen.fill();
+  }
+  pen.lineWidth = 1.6;
+  circle(pen, radius);
+  for (const [part, fill, line] of [[1, "bg-surface", "todo-mark"], [done, "past-done", "done-mark"], [paused, "paused-soft", "paused-mark"], [glow, "doing-mark", "doing-mark"]] as const) {
+    if (part < 0.01) continue;
+    pen.globalAlpha = shown * clamp(part);
+    pen.fillStyle = paint[fill];
+    pen.strokeStyle = paint[line];
+    pen.fill();
+    pen.stroke();
+  }
+  if (paused < 0.5) return;
+  pen.lineWidth = 1.8;
+  pen.beginPath();
+  for (const x of [-2, 2]) {
+    pen.moveTo(x, -2.8);
+    pen.lineTo(x, 2.8);
+  }
+  pen.stroke();
 }
 
+function roomFor({ camera, motion, size, spoken }: Picture, node: MapNode): number {
+  if (node.id === spoken) return spokenRoom(toScreen(camera, node).x, size.width);
+  return Math.max(0, nameRoom(node, camera.zoom, (id) => (motion.nodes.get(id)?.open ?? 0) > 0.5));
+}
+
+/** 胶囊的边是当时状态的颜色 */
+const lineOf = ({ status }: NodeMotion) => {
+  if (status === "in_progress") return "doing-mark";
+  return status === "paused" ? "paused-mark" : status === "done" ? "done-mark" : "todo-mark";
+};
+
 /** 动-1：圆点弹开成白色胶囊，露出名称。返回胶囊有多宽。 */
-function drawCapsule(pen: Pen, picture: Picture, node: MapNode, { open, shown }: NodeMotion, title: string): number {
+function drawCapsule(pen: Pen, picture: Picture, node: MapNode, now: NodeMotion, title: string): number {
   const { paint } = picture;
+  const { open, shown } = now;
   pen.font = `600 13px ${paint.font}`;
-  const name = shorten(pen, title, nameRoom(picture, node));
+  const name = shorten(pen, title, roomFor(picture, node));
   const width = Math.max(DOT_SIZE, mix(DOT_SIZE, pen.measureText(name).width + CAPSULE_ROOM, open));
   const height = Math.max(DOT_SIZE - 1, mix(DOT_SIZE, CAPSULE_HEIGHT, Math.min(1.12, open)));
   const shape = (grow: number, down = 0) => {
@@ -57,18 +91,17 @@ function drawCapsule(pen: Pen, picture: Picture, node: MapNode, { open, shown }:
   }
   pen.globalAlpha = shown;
   pen.fillStyle = paint["bg-surface"];
-  pen.strokeStyle = paint["doing-mark"];
+  pen.strokeStyle = paint[lineOf(now)];
   pen.lineWidth = 1.6;
   shape(0);
   pen.fill();
   pen.stroke();
   const dotAt = -width / 2 + mix(width / 2, 15, clamp(open));
-  for (const [color, radius] of [["doing-soft", 6.5], ["doing-mark", 3.6]] as const) {
-    pen.fillStyle = paint[color];
-    pen.beginPath();
-    pen.arc(dotAt, 0, radius, 0, FULL);
-    pen.fill();
-  }
+  pen.save();
+  pen.translate(dotAt, 0);
+  pen.scale(DOT_INSIDE, DOT_INSIDE);
+  drawDot(pen, picture, now, false);
+  pen.restore();
   const written = clamp((open - 0.55) / 0.4);
   if (written > 0) {
     pen.save();
@@ -93,29 +126,6 @@ function drawFuture(pen: Pen, { paint }: Picture, hovered: boolean) {
   pen.setLineDash([]);
 }
 
-/** 圆点：待开始空心，已完成绿色，已暂停琥珀色加两竖。颜色一层层盖上去，慢慢变过去。 */
-function drawDot(pen: Pen, { paint }: Picture, { done, paused, shown }: NodeMotion, hovered: boolean) {
-  const radius = mix(mix(4.8, 5.6, done), 8, paused) * (hovered ? 1.25 : 1);
-  pen.lineWidth = 1.6;
-  circle(pen, radius);
-  for (const [part, fill, line] of [[1, "bg-surface", "todo-mark"], [done, "past-done", "done-mark"], [paused, "paused-soft", "paused-mark"]] as const) {
-    if (part < 0.01) continue;
-    pen.globalAlpha = shown * clamp(part);
-    pen.fillStyle = paint[fill];
-    pen.strokeStyle = paint[line];
-    pen.fill();
-    pen.stroke();
-  }
-  if (paused < 0.5) return;
-  pen.lineWidth = 1.8;
-  pen.beginPath();
-  for (const x of [-2, 2]) {
-    pen.moveTo(x, -2.8);
-    pen.lineTo(x, 2.8);
-  }
-  pen.stroke();
-}
-
 /** 动-8：一圈光，从外面收拢到任务边上；说到下一件时散开。 */
 function drawMark(pen: Pen, { paint }: Picture, { marked, shown, paused }: NodeMotion, width: number) {
   if (marked < 0.02) return;
@@ -135,7 +145,7 @@ function drawMark(pen: Pen, { paint }: Picture, { marked, shown, paused }: NodeM
 export function drawNode(pen: Pen, picture: Picture, node: MapNode): void {
   const now = picture.motion.nodes.get(node.id);
   if (!now || now.shown < 0.02) return;
-  const breath = now.open > 0.5 ? 1 + 0.012 * breathOf(picture.time, phaseOf(node)) : 1;
+  const breath = now.glow > 0.5 ? 1 + 0.012 * breathOf(picture.time, phaseOf(node)) : 1;
   const scale = (now.size * breath) / picture.camera.zoom;
   const hovered = picture.hovered === node.id;
   pen.save();
@@ -147,6 +157,7 @@ export function drawNode(pen: Pen, picture: Picture, node: MapNode): void {
   if (now.open > 0.04) width = drawCapsule(pen, picture, node, now, picture.titles.get(node.id) ?? "");
   else if (now.status === null) drawFuture(pen, picture, hovered);
   else drawDot(pen, picture, now, hovered);
+  picture.widths.set(node.id, now.open > 0.5 ? width : 0);
   drawMark(pen, picture, now, now.open > 0.5 ? width : 0);
   pen.restore();
 }

@@ -13,8 +13,12 @@
   touch-action: none;
 }
 
-.canvas[data-over] {
+.canvas[data-over="task"] {
   cursor: pointer;
+}
+
+.canvas[data-over="card"] {
+  cursor: zoom-in;
 }
 
 .canvas[data-dragging] {

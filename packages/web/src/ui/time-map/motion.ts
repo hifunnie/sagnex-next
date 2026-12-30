@@ -34,6 +34,8 @@ export interface MotionGoal {
   status: ReadonlyMap<string, PastStatus>;
   /** 任务有多清楚，0 是看不见 */
   shownOf: (id: string, status: PastStatus) => number;
+  /** 展开成胶囊、写出名称的任务 */
+  named: ReadonlySet<string>;
   wires: readonly MapWire[];
   /** 字幕正说到哪个任务。key 变了，就重新亮一次 */
   mark: MapMark | null;
@@ -64,16 +66,14 @@ const STILL = 0.002;
 
 export const createMotion = (): Motion => ({ nodes: new Map(), ink: [], markKey: null });
 
-const isOpen = (status: PastStatus) => (status === "in_progress" ? 1 : 0);
 const flows = ({ from, to }: MapWire, status: MotionGoal["status"]) => status.get(from) === "done" && Boolean(status.get(to));
 
 /** 动-7：直接变成当时的样子，不弹，也没有波纹。 */
 export function jumpTo(motion: Motion, goal: MotionGoal): void {
   motion.nodes = new Map(
     [...goal.status].map(([id, status]) => {
-      const open = isOpen(status);
       const still = { openSpeed: 0, size: 1, sizeSpeed: 0, sinceDone: null };
-      return [id, { ...still, status, open, glow: open, paused: Number(status === "paused"), done: Number(status === "done"), shown: goal.shownOf(id, status), marked: Number(goal.mark?.id === id) }];
+      return [id, { ...still, status, open: Number(goal.named.has(id)), glow: Number(status === "in_progress"), paused: Number(status === "paused"), done: Number(status === "done"), shown: goal.shownOf(id, status), marked: Number(goal.mark?.id === id) }];
     }),
   );
   motion.ink = goal.wires.map((wire) => Number(flows(wire, goal.status)));
@@ -102,13 +102,12 @@ function moveSprings(node: NodeMotion, open: number, seconds: number): boolean {
   return Math.abs(node.openSpeed) + Math.abs(node.sizeSpeed) + Math.abs(open - node.open) > STILL;
 }
 
-function moveNode(node: NodeMotion, status: PastStatus, { shown, marked }: Pick<NodeMotion, "shown" | "marked">, seconds: number): boolean {
+function moveNode(node: NodeMotion, status: PastStatus, { open, shown, marked }: Pick<NodeMotion, "open" | "shown" | "marked">, seconds: number): boolean {
   node.sinceDone = rippleAfter(node, status, seconds);
   node.status = status;
-  const open = isOpen(status);
   let moving = moveSprings(node, open, seconds) || node.sinceDone !== null;
   const part = 1 - Math.exp(-seconds * EASE_SPEED);
-  const goals = { glow: open, paused: Number(status === "paused"), done: Number(status === "done"), shown, marked };
+  const goals = { glow: Number(status === "in_progress"), paused: Number(status === "paused"), done: Number(status === "done"), shown, marked };
   for (const key of ["glow", "paused", "done", "shown", "marked"] as const) {
     node[key] += (goals[key] - node[key]) * part;
     if (Math.abs(goals[key] - node[key]) > STILL) moving = true;
@@ -135,7 +134,7 @@ export function moveOn(motion: Motion, goal: MotionGoal, seconds: number): boole
   motion.markKey = mark?.key ?? null;
   for (const [id, node] of motion.nodes) {
     const status = goal.status.get(id) ?? null;
-    if (moveNode(node, status, { shown: goal.shownOf(id, status), marked: Number(mark?.id === id) }, seconds)) moving = true;
+    if (moveNode(node, status, { open: Number(goal.named.has(id)), shown: goal.shownOf(id, status), marked: Number(mark?.id === id) }, seconds)) moving = true;
   }
   return moving;
 }
