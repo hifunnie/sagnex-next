@@ -1,0 +1,80 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-main);
+  font-family: var(--font);
+  font-size: var(--size-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h1 {
+  font-size: var(--size-page);
+  line-height: 1.35;
+}
+
+h2 {
+  font-size: var(--size-title);
+}
+
+h3 {
+  font-size: var(--size-body);
+}
+
+button,
+input,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-selection);
+}
+
+/* 通-2：选了减少动画，或电脑设置了减少动画时，全部动画立即到位。 */
+:root[data-calm] {
+  --speed-hover: 0s;
+  --speed-floating: 0s;
+  --speed-drawer: 0s;
+}

@@ -1,0 +1,149 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  height: 44px;
+  padding: 0 var(--space-7);
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-faint);
+}
+
+.search:focus-within {
+  color: var(--accent);
+}
+
+.search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text-main);
+}
+
+.search input::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+}
+
+.rows {
+  max-height: min(360px, 56vh);
+  padding: var(--space-3);
+  overflow: auto;
+  scrollbar-color: var(--line-mid) transparent;
+  scrollbar-width: thin;
+}
+
+.group + .group {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.groupTitle {
+  padding: var(--space-3) var(--space-5) var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-medium);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  min-height: var(--height-row);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-small);
+  transition: background var(--speed-hover);
+}
+
+.row > svg {
+  color: var(--text-faint);
+}
+
+.row:hover,
+.row:focus-visible {
+  background: var(--bg-hover);
+}
+
+.row:focus-visible {
+  outline-offset: -2px;
+}
+
+.row:hover > svg {
+  color: var(--accent);
+}
+
+.row[aria-checked="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-weight: var(--weight-medium);
+}
+
+.row[data-danger],
+.row[data-danger] > svg {
+  color: var(--danger);
+}
+
+.row[data-danger]:hover,
+.row[data-danger]:focus-visible {
+  background: var(--danger-soft);
+}
+
+.row[aria-disabled="true"] {
+  background: none;
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.row[aria-disabled="true"] > svg {
+  color: var(--line-strong);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.name,
+.sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub,
+.hint {
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-normal);
+}
+
+.hint {
+  flex: none;
+}
+
+.check {
+  display: grid;
+  flex: none;
+  width: 16px;
+  color: var(--accent);
+}
+
+.empty {
+  padding: var(--space-9) var(--space-7);
+  color: var(--text-faint);
+  text-align: center;
+}

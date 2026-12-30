@@ -1,0 +1,91 @@
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  height: var(--height-control);
+  padding: 0 var(--space-7);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-soft);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  transition: background var(--speed-hover), border-color var(--speed-hover), color var(--speed-hover);
+}
+
+.button:hover {
+  border-color: var(--line-strong);
+  background: var(--bg-subtle);
+  color: var(--text-main);
+}
+
+.button[data-small] {
+  height: var(--height-small);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-small);
+  font-size: var(--size-small);
+}
+
+.button[aria-pressed="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.button[data-kind="primary"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-fill);
+}
+
+.button[data-kind="primary"]:hover {
+  background: var(--accent-deep);
+}
+
+.button[data-kind="quiet"] {
+  border-color: transparent;
+  background: none;
+}
+
+.button[data-kind="quiet"]:hover {
+  background: var(--bg-sunken);
+}
+
+.button[data-kind="danger"] {
+  color: var(--danger);
+}
+
+.button[data-kind="danger"]:hover {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+}
+
+.button[data-kind="danger-fill"] {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--text-on-fill);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.iconButton {
+  display: inline-grid;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: var(--radius-small);
+  color: var(--text-faint);
+  transition: background var(--speed-hover), color var(--speed-hover);
+}
+
+.iconButton:hover,
+.iconButton[aria-expanded="true"] {
+  background: var(--bg-sunken);
+  color: var(--text-main);
+}

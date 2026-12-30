@@ -1,0 +1,81 @@
+.toast,
+.tip {
+  position: fixed;
+  margin: 0;
+  border: 0;
+  background: var(--bg-inverse);
+  color: var(--text-on-fill);
+}
+
+.toast {
+  inset: auto auto 26px 50%;
+  max-width: 92vw;
+  min-height: 44px;
+  padding: 0 var(--space-7);
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-floating);
+  transform: translateX(-50%);
+}
+
+.toast:popover-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  animation: rise var(--speed-drawer) var(--ease);
+}
+
+.toast button {
+  flex: none;
+  height: 32px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-small);
+  color: var(--text-inverse-accent);
+  font-weight: var(--weight-bold);
+}
+
+.toast button:hover {
+  background: var(--bg-inverse-hover);
+}
+
+.toast button:focus-visible {
+  outline-color: var(--text-inverse-accent);
+}
+
+/* 剩余时间。时长和 toast.ts 里的 6 秒一致。 */
+.time {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--accent-inverse);
+  transform-origin: left;
+  animation: shrink var(--speed-undo) linear forwards;
+}
+
+.toast:hover .time {
+  animation-play-state: paused;
+}
+
+.tip {
+  inset: var(--at-top) auto auto var(--at-left);
+  width: max-content;
+  max-width: 280px;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-small);
+  box-shadow: var(--shadow-hover);
+  font-size: var(--size-tiny);
+  pointer-events: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+}
+
+@keyframes shrink {
+  to {
+    transform: scaleX(0);
+  }
+}

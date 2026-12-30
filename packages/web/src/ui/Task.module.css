@@ -1,0 +1,244 @@
+/* 任务都有左边一根状态竖条，用来和卡片区分。 */
+.task {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--st-line);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-rest);
+  text-align: left;
+  transition: box-shadow var(--speed-hover), border-color var(--speed-hover);
+}
+
+.task::before {
+  position: absolute;
+  inset: 11px auto 11px 6px;
+  width: 3px;
+  border-radius: var(--radius-round);
+  background: var(--st-mark);
+  content: "";
+}
+
+.task[data-status="paused"] {
+  background: var(--task-paused-bg);
+}
+
+.task[data-status="done"] {
+  background: var(--task-done-bg);
+  box-shadow: none;
+}
+
+.task:hover {
+  border-color: var(--st-mark);
+}
+
+.task[data-kind="focal"] {
+  height: 94px;
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-8);
+  box-shadow: var(--shadow-hover);
+}
+
+.task[data-kind="node"] {
+  width: 228px;
+  height: 76px;
+  padding: var(--space-5) var(--space-6) var(--space-4) var(--space-8);
+}
+
+.task[data-kind="node"]:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+.task[data-selected] {
+  border-color: var(--st-mark);
+  box-shadow: var(--st-ring), var(--shadow-hover);
+}
+
+.line,
+.foot,
+.meta {
+  display: flex;
+  align-items: center;
+}
+
+.line {
+  gap: var(--space-2);
+  height: 22px;
+}
+
+.title {
+  overflow: hidden;
+  font-weight: var(--weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line .title {
+  flex: 1;
+}
+
+.title:hover {
+  color: var(--st-ink);
+}
+
+.title[data-cover]::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.title:focus-visible {
+  outline-offset: -2px;
+}
+
+.reason {
+  height: 20px;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foot {
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.space {
+  flex: 1;
+}
+
+.meta {
+  gap: var(--space-3);
+  margin-top: auto;
+  white-space: nowrap;
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+}
+
+.meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.meta .status {
+  color: var(--st-ink);
+  font-weight: var(--weight-medium);
+}
+
+.meta [data-tone="danger"],
+.meta [data-tone="overdue"] {
+  color: var(--danger);
+  font-weight: var(--weight-bold);
+}
+
+.meta [data-tone="soon"] {
+  color: var(--paused-ink);
+  font-weight: var(--weight-bold);
+}
+
+.note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 26px;
+  height: 24px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-small);
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-bold);
+}
+
+.note[data-filled],
+.note:hover,
+.note[aria-expanded="true"] {
+  background: var(--st-soft);
+  color: var(--st-ink);
+}
+
+.mini {
+  display: grid;
+  width: 48px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--st-mark);
+  border-radius: var(--radius-control);
+  background: var(--st-soft);
+  transition: box-shadow var(--speed-hover);
+}
+
+.mini[data-status="todo"] {
+  border-style: dashed;
+}
+
+.mini:hover {
+  box-shadow: var(--st-ring);
+}
+
+.folded {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 58px;
+  height: 30px;
+  border: 1px dashed var(--done-mark);
+  border-radius: var(--radius-round);
+  background: var(--done-soft);
+  color: var(--done-ink);
+  font-size: var(--size-small);
+  font-weight: var(--weight-bold);
+}
+
+.folded:hover {
+  border-style: solid;
+}
+
+.stream {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: 32px;
+}
+
+.stream h3 {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream h3 button {
+  font-weight: var(--weight-bold);
+}
+
+.stream h3 button:hover {
+  color: var(--accent-deep);
+}
+
+.stream h3 button[data-unnamed] {
+  color: var(--text-faint);
+  font-weight: var(--weight-normal);
+}
+
+.about {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rule {
+  flex: 1;
+  min-width: 20px;
+  height: 1px;
+  background: var(--line-soft);
+}

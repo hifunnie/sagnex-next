@@ -1,0 +1,109 @@
+.card {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-rest);
+  transition: box-shadow var(--speed-hover), transform var(--speed-hover) var(--ease);
+}
+
+.card[data-status="in_progress"] {
+  --card-bg: var(--card-doing-bg);
+  --card-edge: var(--card-doing-edge);
+  --card-hair: var(--card-doing-hair);
+}
+
+.card[data-status="paused"] {
+  --card-bg: var(--card-paused-bg);
+  --card-edge: var(--card-paused-edge);
+  --card-hair: var(--card-paused-hair);
+}
+
+.card[data-status="todo"] {
+  --card-bg: var(--card-todo-bg);
+  --card-edge: var(--card-todo-edge);
+  --card-hair: var(--card-todo-hair);
+}
+
+.card[data-status="done"] {
+  --card-bg: var(--card-done-bg);
+  --card-edge: var(--line-soft);
+  --card-hair: var(--line-soft);
+}
+
+.card[data-status="empty"] {
+  --card-bg: var(--card-empty-bg);
+  --card-edge: var(--line-mid);
+  --card-hair: var(--line-soft);
+
+  border-style: dashed;
+}
+
+.card[data-archived] {
+  --card-bg: var(--card-archived-bg);
+  --card-edge: var(--line-soft);
+  --card-hair: var(--line-soft);
+
+  border-style: solid;
+  box-shadow: none;
+}
+
+.card[data-lift]:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-1px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: 28px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--size-title);
+}
+
+.title button {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: var(--weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title button:hover {
+  color: var(--accent-deep);
+}
+
+/* 把名称按钮的点击范围铺满整张卡片，其他按钮放在它上面。 */
+.title button[data-cover]::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.progress {
+  position: relative;
+  color: var(--text-soft);
+  font-size: var(--size-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+  height: 5px;
+  border-radius: var(--radius-round);
+  background: var(--bg-track);
+}
+
+.barFill {
+  fill: var(--done-mark);
+}

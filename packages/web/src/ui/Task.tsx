@@ -1,0 +1,151 @@
+import { dueState, type Priority, type TaskStatus, type Ymd } from "@sagnex/domain";
+import type { ReactNode } from "react";
+import { shortDay, STATUS_TEXT } from "@/design";
+import { Icon } from "./Icon";
+import { Chip, DueChip, PriorityChip, StatusChip, StatusMark } from "./Marks";
+import type { TriggerProps } from "./Popover";
+import styles from "./Task.module.css";
+
+export interface TaskBrief {
+  id: string;
+  title: string;
+  status: TaskStatus;
+}
+
+export interface FocalTaskInfo extends TaskBrief {
+  priority: Priority;
+  due: Ymd | null;
+  /** 最近一次状态变化的原因 */
+  reason: string | null;
+}
+
+export interface FocalTaskProps {
+  task: FocalTaskInfo;
+  today: Ymd;
+  onOpen: () => void;
+  /** 右上角的备注按钮 */
+  notes: ReactNode;
+}
+
+/** 卡片中间聚焦的任务，唯一显示文字的一个（样-4）。 */
+export function FocalTask({ task, today, onOpen, notes }: FocalTaskProps) {
+  const { title, status, priority, due, reason } = task;
+  return (
+    <div className={styles.task} data-status={status} data-kind="focal">
+      <div className={styles.line}>
+        <button type="button" className={styles.title} onClick={onOpen}>
+          {title}
+        </button>
+        {notes}
+      </div>
+      <p className={styles.reason} data-tip={reason ?? undefined}>
+        {reason}
+      </p>
+      <div className={styles.foot}>
+        <StatusChip status={status} />
+        <span className={styles.space} />
+        {due ? <DueChip due={due} today={today} /> : priority === "high" && <PriorityChip priority="high" />}
+      </div>
+    </div>
+  );
+}
+
+/** 备注按钮，有备注时带底色和数量。点开什么由使用的页面决定。 */
+export function NoteButton({ count, ...rest }: { count: number } & Partial<TriggerProps>) {
+  return (
+    <button {...rest} type="button" className={styles.note} data-filled={count > 0 || undefined} aria-label={`备注 ${count} 条`} data-tip="备注">
+      <Icon name="note" />
+      {count > 0 && count}
+    </button>
+  );
+}
+
+/** 前后的任务：只有状态符号，名称在鼠标停留时提示。 */
+export function MiniTask({ task: { title, status }, onChoose }: { task: TaskBrief; onChoose: () => void }) {
+  const text = `${title} · ${STATUS_TEXT[status]}`;
+  return (
+    <button type="button" className={styles.mini} data-status={status} data-tip={text} aria-label={text} onClick={onChoose}>
+      <StatusMark status={status} plain />
+    </button>
+  );
+}
+
+export interface TaskNodeProps {
+  task: TaskBrief & { priority: Priority; due: Ymd | null; notes: number; links: number };
+  today: Ymd;
+  selected?: boolean;
+  onOpen: () => void;
+}
+
+/** 详情页先后图里的任务。 */
+export function TaskNode({ task, today, selected = false, onOpen }: TaskNodeProps) {
+  const { title, status, priority, due, notes, links } = task;
+  const open = status !== "done";
+  return (
+    <div className={styles.task} data-status={status} data-kind="node" data-selected={selected || undefined}>
+      <button type="button" className={styles.title} data-cover onClick={onOpen}>
+        {title}
+      </button>
+      <div className={styles.meta}>
+        <span className={styles.status}>
+          <StatusMark status={status} plain />
+          {STATUS_TEXT[status]}
+        </span>
+        {open && priority === "high" && <span data-tone="danger">高优</span>}
+        <span className={styles.space} />
+        {open && due && <span data-tone={dueState(due, today)}>{shortDay(due)}</span>}
+        {notes > 0 && (
+          <span aria-label={`备注 ${notes} 条`}>
+            <Icon name="note" small />
+            {notes}
+          </span>
+        )}
+        {links > 0 && (
+          <span aria-label={`关联 ${links} 个`}>
+            <Icon name="link" small />
+            {links}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 收起来的已完成任务。 */
+export function FoldedTasks({ count, onOpen }: { count: number; onOpen: () => void }) {
+  return (
+    <button type="button" className={styles.folded} data-tip={`收起了 ${count} 个已完成的任务，点击全部显示`} aria-label="显示已完成的任务" onClick={onOpen}>
+      <Icon name="check" />
+      {count}
+    </button>
+  );
+}
+
+/** 任务流的标题：没有框，一行标题加一条细线。 */
+export function StreamHead({ title, about, status, done, total, onOpen, children }: {
+  /** 没起名时为 null */
+  title: string | null;
+  about?: string;
+  status: TaskStatus | "empty";
+  done: number;
+  total: number;
+  onOpen: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <header className={styles.stream}>
+      <StatusMark status={status} />
+      <h3>
+        <button type="button" data-unnamed={title === null || undefined} onClick={onOpen}>
+          {title ?? "未命名任务流"}
+        </button>
+      </h3>
+      {about && <span className={styles.about}>{about}</span>}
+      <span className={styles.rule} />
+      <Chip>
+        {done}/{total}
+      </Chip>
+      {children}
+    </header>
+  );
+}

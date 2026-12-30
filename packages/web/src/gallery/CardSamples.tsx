@@ -1,0 +1,84 @@
+import { useState } from "react";
+import { FocusCard, FoldedTasks, GraphCard, Menu, NoteButton, OverviewCard, Popover, showToast, StreamHead, TaskNode } from "@/ui";
+import styles from "./Gallery.module.css";
+import { FOCUS, NODES, OVERVIEW, TODAY } from "./samples";
+import { Row, Section } from "./Section";
+
+const say = (text: string) => () => showToast(text);
+
+function FocusSample({ sample }: { sample: (typeof FOCUS)[number] }) {
+  const { streams, tasks, ...rest } = sample;
+  const [stream, setStream] = useState(0);
+  const [at, setAt] = useState(0);
+  const task = tasks[at];
+  if (!task) return null;
+  return (
+    <FocusCard
+      {...rest}
+      today={TODAY}
+      task={task}
+      streamAt={{ index: stream, count: streams, onChange: setStream }}
+      taskAt={{ index: at, count: tasks.length, onChange: setAt }}
+      notes={
+        <Popover title="备注" side="end" trigger={(props) => <NoteButton {...props} count={2} />}>
+          {() => <p className={styles.note}>这里显示已有的备注，第 3 阶段再做内容。</p>}
+        </Popover>
+      }
+      onOpenCard={say(`打开卡片“${rest.title}”`)}
+      onOpenTask={say(`打开任务“${task.title}”`)}
+      onNeighbor={say("切换到这个任务")}
+    />
+  );
+}
+
+const cardMenu = (
+  <Menu
+    label="卡片操作"
+    groups={[
+      {
+        items: [
+          { id: "add", text: "添加任务", icon: "plus", onChoose: say("添加任务") },
+          { id: "archive", text: "归档", icon: "archive", onChoose: say("归档") },
+        ],
+      },
+      { items: [{ id: "delete", text: "删除卡片", icon: "trash", danger: true, onChoose: say("删除卡片") }] },
+    ]}
+  />
+);
+
+export function CardSamples() {
+  const [picked, setPicked] = useState("n2");
+  return (
+    <>
+      <Section title="卡片" about="同一个底子，三种内容。底色只跟卡片状态走，所以同一张卡片在聚焦、全部、关系图里颜色一样。">
+        <h3 className={styles.sub}>聚焦页</h3>
+        <div className={styles.grid} data-testid="focus-cards">
+          {FOCUS.map((sample) => (
+            <FocusSample key={sample.title} sample={sample} />
+          ))}
+        </div>
+        <h3 className={styles.sub}>全部页</h3>
+        <div className={styles.grid} data-testid="overview-cards">
+          {OVERVIEW.map((sample) => (
+            <OverviewCard key={sample.title} {...sample} menu={cardMenu} onOpen={say(`打开卡片“${sample.title}”`)} onAddTask={say("添加任务")} />
+          ))}
+        </div>
+        <h3 className={styles.sub}>关系图</h3>
+        <div className={styles.row} data-testid="graph-cards">
+          {OVERVIEW.slice(0, 3).map((sample) => (
+            <GraphCard key={sample.title} {...sample} onOpen={say(`打开卡片“${sample.title}”`)} />
+          ))}
+        </div>
+      </Section>
+      <Section title="任务和任务流" about="任务左边都有一根状态竖条，一眼能和卡片分开；任务流没有框，只有一行标题。">
+        <StreamHead title="开发上线" about="先能用，再好看" status="in_progress" done={3} total={7} onOpen={say("打开任务流")} />
+        <Row>
+          <FoldedTasks count={3} onOpen={say("显示已完成的任务")} />
+          {NODES.map((task) => (
+            <TaskNode key={task.id} task={task} today={TODAY} selected={task.id === picked} onOpen={() => setPicked(task.id)} />
+          ))}
+        </Row>
+      </Section>
+    </>
+  );
+}

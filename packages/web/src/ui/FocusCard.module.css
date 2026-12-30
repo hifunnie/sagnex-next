@@ -1,0 +1,116 @@
+.top {
+  padding: var(--space-7) var(--space-8) var(--space-4);
+}
+
+.top > * + * {
+  margin-top: var(--space-2);
+}
+
+.stream {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 34px;
+}
+
+.streamName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(48px, 1fr) 28px minmax(0, 230px) 28px minmax(48px, 1fr);
+  align-items: center;
+  height: 142px;
+  padding: 0 var(--space-7);
+}
+
+.stage::before {
+  position: absolute;
+  inset: 0 18px auto;
+  height: 1px;
+  background: var(--card-hair);
+  content: "";
+}
+
+.neighbors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.neighbors[data-side="before"] {
+  align-items: flex-end;
+}
+
+.wires {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 142px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wires path {
+  fill: none;
+  stroke: var(--st-mark);
+  stroke-width: 1.7;
+}
+
+.wires [data-status="todo"] path {
+  stroke-dasharray: 4 3;
+}
+
+.wires circle {
+  fill: var(--st-mark);
+  stroke: var(--bg-surface);
+  stroke-width: 1.2;
+}
+
+.rest {
+  position: absolute;
+  bottom: 6px;
+}
+
+.neighbors[data-side="before"] .rest {
+  left: 16px;
+}
+
+.neighbors[data-side="after"] .rest {
+  right: 16px;
+}
+
+.more {
+  height: 24px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-round);
+  background: var(--bg-surface);
+  color: var(--text-soft);
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-bold);
+}
+
+.more:hover {
+  border-color: var(--line-strong);
+}
+
+/* 窄屏：两侧让出位置，保证中间任务的文字放得下。 */
+@media (max-width: 480px) {
+  .stage {
+    grid-template-columns: minmax(36px, 1fr) 28px minmax(0, 230px) 28px minmax(36px, 1fr);
+    padding: 0 var(--space-3);
+  }
+
+  .stage .neighbors > button {
+    width: 36px;
+  }
+}

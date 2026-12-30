@@ -1,0 +1,56 @@
+.month {
+  flex: 1;
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+  width: 286px;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  text-align: center;
+}
+
+.weekday {
+  padding: var(--space-2) 0;
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+}
+
+.day {
+  height: 32px;
+  border-radius: var(--radius-small);
+  text-align: center;
+  transition: background var(--speed-hover);
+}
+
+.day[data-outside] {
+  color: var(--text-faint);
+  font-size: var(--size-tiny);
+}
+
+.day:hover {
+  background: var(--bg-hover);
+}
+
+.day[aria-current] {
+  box-shadow: var(--shadow-now);
+  color: var(--accent-deep);
+  font-weight: var(--weight-bold);
+}
+
+.day[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--text-on-fill);
+  font-weight: var(--weight-bold);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-top: 1px solid var(--line-soft);
+  background: var(--bg-subtle);
+}

@@ -1,0 +1,147 @@
+/*
+ * 外观总控：全站的颜色、字号、圆角、阴影、间距和动画时间只在这里定义。
+ * 其他文件只能写 var(--名称)。数值以《界面设计》第二节为准。
+ */
+:root {
+  color-scheme: light;
+
+  /* 底色 */
+  --bg-page: #EDF1EE;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3F6F4;
+  --bg-sunken: #E6ECE8;
+  --bg-floating: #FCFDFC;
+  --bg-head: linear-gradient(#EAF4EF, #F3F8F5);
+  --bg-hover: #E6F1EC;
+  --bg-inverse: #1F2E27;
+  --bg-inverse-hover: rgb(255 255 255 / 12%);
+  --bg-veil: rgb(24 42 34 / 34%);
+  --bg-topbar: rgb(250 251 250 / 92%);
+  --bg-track: rgb(60 90 76 / 13%);
+
+  /* 线 */
+  --line-soft: #D6DFDA;
+  --line-mid: #BFCCC5;
+  --line-strong: #85988E;
+
+  /* 文字 */
+  --text-main: #16211C;
+  --text-soft: #42524A;
+  --text-faint: #57685F;
+  --text-on-fill: #FFFFFF;
+  --text-inverse-accent: #8FE0BC;
+
+  /* 主色和警示 */
+  --accent: #0F7652;
+  --accent-deep: #0C5F42;
+  --accent-soft: #E2F3EB;
+  --accent-line: #ABD4C0;
+  --accent-selection: #CDE9DC;
+  --accent-inverse: #5CC79A;
+  --danger: #B23328;
+  --danger-soft: #FCECEB;
+  --danger-line: #E5B5B0;
+
+  /* 四种状态：-ink 文字，-mark 图形，-soft 浅底，-line 边线 */
+  --todo-ink: #465A64;
+  --todo-mark: #5D737E;
+  --todo-soft: #E8EEF1;
+  --todo-line: #C5D1D6;
+  --doing-ink: #0C5F42;
+  --doing-mark: #0F7652;
+  --doing-soft: #E2F3EB;
+  --doing-line: #ABD4C0;
+  --paused-ink: #924908;
+  --paused-mark: #B85D0E;
+  --paused-soft: #FBF0DA;
+  --paused-line: #E4CFA9;
+  --done-ink: #356350;
+  --done-mark: #318060;
+  --done-soft: #E4F1EA;
+  --done-line: #B5D3C4;
+
+  /* 卡片整块底色：-bg 底色，-edge 外框，-hair 里面的细线 */
+  --card-doing-bg: linear-gradient(180deg, #EAF7F0 0, #F7FBF9 48%, #FDFEFD 100%);
+  --card-doing-edge: #C4DDD0;
+  --card-doing-hair: #DDECE4;
+  --card-paused-bg: linear-gradient(180deg, #FAF1E1 0, #FCF9F3 48%, #FEFDFA 100%);
+  --card-paused-edge: #E6D9C2;
+  --card-paused-hair: #EFE7DA;
+  --card-todo-bg: linear-gradient(180deg, #EDF2F5 0, #F8FAFB 48%, #FEFEFE 100%);
+  --card-todo-edge: #CFD9DE;
+  --card-todo-hair: #E3EAED;
+  --card-done-bg: #F4F7F5;
+  --card-empty-bg: rgb(255 255 255 / 50%);
+  --card-archived-bg: #EEF1EF;
+
+  /* 任务块的底色，其余状态用卡面白 */
+  --task-paused-bg: #FFFCF6;
+  --task-done-bg: #F4F7F5;
+
+  /* 标签的 8 种颜色 */
+  --tag-emerald-ink: #0F6546;
+  --tag-emerald-soft: #E0F1E8;
+  --tag-cerulean-ink: #1E5B7A;
+  --tag-cerulean-soft: #E1EFF7;
+  --tag-indigo-ink: #49468A;
+  --tag-indigo-soft: #E9E8F7;
+  --tag-amber-ink: #8F4707;
+  --tag-amber-soft: #FBEBD5;
+  --tag-terracotta-ink: #9E332B;
+  --tag-terracotta-soft: #FAE5E3;
+  --tag-pine-ink: #15615B;
+  --tag-pine-soft: #DDF0ED;
+  --tag-ochre-ink: #7C4828;
+  --tag-ochre-soft: #F4E8DF;
+  --tag-slate-ink: #465862;
+  --tag-slate-soft: #E5EBEE;
+
+  /* 字 */
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --size-page: 22px;
+  --size-title: 16px;
+  --size-body: 14px;
+  --size-small: 13px;
+  --size-tiny: 12px;
+  --weight-normal: 400;
+  --weight-medium: 600;
+  --weight-bold: 700;
+
+  /* 圆角：小按钮、按钮和输入框、浮层、卡片和弹窗 */
+  --radius-small: 7px;
+  --radius-control: 10px;
+  --radius-floating: 14px;
+  --radius-card: 18px;
+  --radius-round: 99px;
+
+  /* 阴影：平放的卡片、鼠标经过、浮层和弹窗 */
+  --shadow-rest: 0 1px 2px rgb(22 50 38 / 5%), 0 2px 8px rgb(22 50 38 / 5%);
+  --shadow-hover: 0 2px 6px rgb(22 50 38 / 7%), 0 10px 24px rgb(22 50 38 / 10%);
+  --shadow-floating: 0 2px 6px rgb(22 50 38 / 8%), 0 18px 48px rgb(22 50 38 / 18%);
+  --shadow-field: 0 0 0 3px rgb(15 118 82 / 13%);
+  --shadow-now: inset 0 0 0 1px #ABD4C0;
+
+  /* 间距 */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 18px;
+  --space-9: 22px;
+
+  /* 高度 */
+  --height-topbar: 56px;
+  --height-control: 34px;
+  --height-small: 28px;
+  --height-row: 36px;
+
+  /* 动画：鼠标经过、浮层、抽屉，以及“撤销”停留的时间 */
+  --speed-hover: 0.15s;
+  --speed-floating: 0.16s;
+  --speed-drawer: 0.24s;
+  --speed-undo: 6s;
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}

@@ -1,0 +1,144 @@
+.mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--st-mark);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.halo {
+  fill: var(--st-mark);
+  stroke: none;
+  opacity: 0.18;
+}
+
+.dot {
+  fill: var(--st-mark);
+  stroke: none;
+}
+
+.chip,
+.tag,
+.count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--radius-round);
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.chip {
+  gap: var(--space-2);
+  height: 24px;
+  padding: 0 var(--space-5);
+}
+
+.chip[data-status] {
+  background: var(--st-soft);
+  color: var(--st-ink);
+}
+
+.chip[data-tone="plain"] {
+  background: var(--bg-sunken);
+  color: var(--text-faint);
+}
+
+.chip[data-tone="danger"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.chip[data-tone="near"] {
+  background: var(--paused-soft);
+  color: var(--paused-ink);
+}
+
+.tag {
+  height: 22px;
+  padding: 0 var(--space-5);
+  background: var(--tag-soft);
+  color: var(--tag-ink);
+}
+
+.colorDot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-round);
+  background: var(--tag-ink);
+}
+
+.tags {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 24px;
+  overflow: hidden;
+}
+
+.count {
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 var(--space-4);
+  background: var(--bg-sunken);
+  color: var(--text-soft);
+  font-weight: var(--weight-bold);
+}
+
+.key {
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-small);
+  background: var(--bg-surface);
+  color: var(--text-faint);
+  font-family: var(--font);
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-medium);
+  line-height: 18px;
+}
+
+[data-color="emerald"] {
+  --tag-ink: var(--tag-emerald-ink);
+  --tag-soft: var(--tag-emerald-soft);
+}
+
+[data-color="cerulean"] {
+  --tag-ink: var(--tag-cerulean-ink);
+  --tag-soft: var(--tag-cerulean-soft);
+}
+
+[data-color="indigo"] {
+  --tag-ink: var(--tag-indigo-ink);
+  --tag-soft: var(--tag-indigo-soft);
+}
+
+[data-color="amber"] {
+  --tag-ink: var(--tag-amber-ink);
+  --tag-soft: var(--tag-amber-soft);
+}
+
+[data-color="terracotta"] {
+  --tag-ink: var(--tag-terracotta-ink);
+  --tag-soft: var(--tag-terracotta-soft);
+}
+
+[data-color="pine"] {
+  --tag-ink: var(--tag-pine-ink);
+  --tag-soft: var(--tag-pine-soft);
+}
+
+[data-color="ochre"] {
+  --tag-ink: var(--tag-ochre-ink);
+  --tag-soft: var(--tag-ochre-soft);
+}
+
+[data-color="slate"] {
+  --tag-ink: var(--tag-slate-ink);
+  --tag-soft: var(--tag-slate-soft);
+}

@@ -1,0 +1,111 @@
+import type { TaskStatus } from "@sagnex/domain";
+import { type ReactNode, useId } from "react";
+import styles from "./Fields.module.css";
+import { isComposing } from "./keys";
+import { StatusMark } from "./Marks";
+
+interface FieldProps {
+  /** 输入框的名称 */
+  label: string;
+  /** 旁边已经写了名称时，只留给读屏软件 */
+  hideLabel?: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  readOnly?: boolean;
+  maxLength?: number;
+  onBlur?: () => void;
+}
+
+function Labelled({ label, hideLabel = false, children }: { label: string; hideLabel?: boolean; children: (id: string) => ReactNode }) {
+  const id = useId();
+  return (
+    <div className={styles.field}>
+      {!hideLabel && (
+        <label className={styles.label} htmlFor={id}>
+          {label}
+        </label>
+      )}
+      {children(id)}
+    </div>
+  );
+}
+
+const nameOf = ({ label, hideLabel }: FieldProps) => (hideLabel ? { "aria-label": label } : {});
+
+/** 一行文字。onEnter 在按回车时触发，正在打拼音时不会。 */
+export function TextField({ onEnter, ...props }: FieldProps & { onEnter?: () => void }) {
+  const { label, hideLabel = false, onChange, ...rest } = props;
+  return (
+    <Labelled label={label} hideLabel={hideLabel}>
+      {(id) => (
+        <input
+          {...rest}
+          {...nameOf(props)}
+          id={id}
+          className={styles.input}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !isComposing(event)) onEnter?.();
+          }}
+        />
+      )}
+    </Labelled>
+  );
+}
+
+/** 多行文字，随内容变高。 */
+export function TextArea(props: FieldProps) {
+  const { label, hideLabel = false, onChange, ...rest } = props;
+  return (
+    <Labelled label={label} hideLabel={hideLabel}>
+      {(id) => (
+        <textarea {...rest} {...nameOf(props)} id={id} rows={2} className={styles.input} onChange={(event) => onChange(event.target.value)} />
+      )}
+    </Labelled>
+  );
+}
+
+/** 看起来是文字，点一下就能改。用在详情里的名称和说明。 */
+export function InlineText({ title = false, ...props }: Omit<FieldProps, "hideLabel"> & { title?: boolean }) {
+  const { label, onChange, ...rest } = props;
+  return (
+    <textarea
+      {...rest}
+      aria-label={label}
+      rows={1}
+      className={styles.inline}
+      data-title={title || undefined}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}
+
+export function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return <button type="button" role="switch" aria-checked={on} aria-label={label} className={styles.switch} onClick={() => onChange(!on)} />;
+}
+
+export interface SegmentsProps<T extends string> {
+  label: string;
+  value: T;
+  /** status 有值时，前面加状态符号，选中后用这个状态的颜色 */
+  options: readonly { value: T; text: string; status?: TaskStatus }[];
+  onChange: (value: T) => void;
+  /** 占满一行，几项一样宽 */
+  wide?: boolean;
+  disabled?: boolean;
+}
+
+/** 件-2：分段切换，选项一直看得见。 */
+export function Segments<T extends string>({ label, value, options, onChange, wide = false, disabled = false }: SegmentsProps<T>) {
+  return (
+    <div role="group" aria-label={label} className={styles.segments} data-wide={wide || undefined}>
+      {options.map(({ value: option, text, status }) => (
+        <button key={option} type="button" data-status={status} aria-pressed={option === value} disabled={disabled} onClick={() => onChange(option)}>
+          {status && <StatusMark status={status} plain />}
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}

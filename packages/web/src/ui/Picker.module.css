@@ -1,0 +1,51 @@
+.pick {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  height: var(--height-control);
+  padding: 0 var(--space-5) 0 var(--space-6);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-soft);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  transition: border-color var(--speed-hover), color var(--speed-hover);
+}
+
+.pick:hover {
+  border-color: var(--line-strong);
+  color: var(--text-main);
+}
+
+.pick[aria-expanded="true"] {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-field);
+  color: var(--text-main);
+}
+
+.pick:disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.value {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arrow {
+  display: grid;
+  transition: transform var(--speed-floating);
+}
+
+.pick[aria-expanded="true"] .arrow {
+  transform: rotate(180deg);
+}

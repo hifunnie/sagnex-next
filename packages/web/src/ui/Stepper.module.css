@@ -1,0 +1,41 @@
+.stepper {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 26px;
+  border-radius: var(--radius-small);
+  background: var(--st-soft);
+  color: var(--st-ink);
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-bold);
+}
+
+.stepper button {
+  display: grid;
+  width: 22px;
+  height: 26px;
+  place-items: center;
+  border-radius: var(--radius-small);
+}
+
+.stepper button:hover {
+  background: var(--st-line);
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stepper[data-only] {
+  background: none;
+  outline: 1px solid var(--card-hair, var(--line-soft));
+  outline-offset: -1px;
+  color: var(--text-faint);
+}
+
+.stepper[data-only] button {
+  opacity: 0.35;
+  pointer-events: none;
+}

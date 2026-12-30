@@ -1,0 +1,36 @@
+import { globSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+/** 核对：已经做完的阶段里，每条规则都要有名称带着它编号的测试。 */
+
+/** 每做完一个阶段，把它加进来。 */
+const DONE_STAGES = [1];
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
+
+/** “样-1 到 样-7” 展开成每一个编号。 */
+function idsIn(text: string): string[] {
+  const ids: string[] = [];
+  const rest = text.replace(/([\u4e00-\u9fff]+)-(\d+) 到 \1-(\d+)/g, (_, name: string, from: string, to: string) => {
+    for (let n = Number(from); n <= Number(to); n += 1) ids.push(`${name}-${n}`);
+    return "";
+  });
+  return [...ids, ...Array.from(rest.matchAll(/[\u4e00-\u9fff]+-\d+/g), (match) => match[0])];
+}
+
+const table = read("docs/03-开发计划.md").split("### 每条规则排在哪个阶段")[1]?.split("\n## ")[0] ?? "";
+const wanted = Array.from(table.matchAll(/^\| (\d) \| (.+) \|$/gm))
+  .filter((row) => DONE_STAGES.includes(Number(row[1])))
+  .flatMap((row) => idsIn(row[2] ?? ""));
+
+const titles = globSync(["packages/*/src/**/*.test.ts", "e2e/**/*.test.ts"], { cwd: ROOT })
+  .flatMap((file) => Array.from(read(file).matchAll(/\b(?:it|test|describe)(?:\.each\(.*\))?\(\s*["'`](.+?)["'`],/g), (match) => match[1] ?? ""));
+const covered = new Set(titles.flatMap((title) => title.match(/[\u4e00-\u9fff]+-\d+/g) ?? []));
+
+const missing = wanted.filter((id) => !covered.has(id));
+if (wanted.length === 0 || missing.length > 0) {
+  console.error(wanted.length === 0 ? "没有从开发计划里读到规则编号。" : `这些规则还没有测试：${missing.join("、")}`);
+  process.exit(1);
+}
+console.log(`已核对 ${wanted.length} 条规则，都有对应的测试。`);

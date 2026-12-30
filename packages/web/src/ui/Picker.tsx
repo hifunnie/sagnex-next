@@ -1,0 +1,61 @@
+import type { ReactNode } from "react";
+import { IconButton } from "./Button";
+import { Icon, type IconName } from "./Icon";
+import { ListPopover, type ListPopoverProps, type ListProps } from "./List";
+import styles from "./Picker.module.css";
+import type { TriggerProps } from "./Popover";
+
+export interface PickButtonProps extends Partial<TriggerProps> {
+  /** 给读屏软件用的名称，例如“排序” */
+  label: string;
+  icon?: IconName;
+  disabled?: boolean;
+  children: ReactNode;
+}
+
+/** 点开列表或日历的按钮，代替浏览器自带的下拉框。 */
+export function PickButton({ label, icon, children, ...rest }: PickButtonProps) {
+  return (
+    <button {...rest} type="button" className={styles.pick} aria-label={typeof children === "string" ? `${label}：${children}` : label}>
+      {icon && <Icon name={icon} />}
+      <span className={styles.value}>{children}</span>
+      <span className={styles.arrow}>
+        <Icon name="down" small />
+      </span>
+    </button>
+  );
+}
+
+export interface PickerProps<T extends string> {
+  label: string;
+  value: T;
+  options: readonly { value: T; text: string; sub?: string; lead?: ReactNode }[];
+  onChange: (value: T) => void;
+  icon?: IconName;
+  search?: string;
+  wide?: boolean;
+  disabled?: boolean;
+}
+
+/** 件-3：选择框，从几项里选一项。 */
+export function Picker<T extends string>({ label, value, options, onChange, icon, search, wide = false, disabled = false }: PickerProps<T>) {
+  const items = options.map(({ value: id, ...rest }) => ({ ...rest, id, selected: id === value, onChoose: () => onChange(id) }));
+  return (
+    <ListPopover
+      title={label}
+      wide={wide}
+      groups={[{ items }]}
+      {...(search && { search })}
+      trigger={(props) => (
+        <PickButton {...props} label={label} disabled={disabled} {...(icon && { icon })}>
+          {options.find((option) => option.value === value)?.text ?? ""}
+        </PickButton>
+      )}
+    />
+  );
+}
+
+/** “···”菜单。 */
+export function Menu({ label, groups, side = "end" }: { label: string } & Pick<ListProps, "groups"> & Pick<ListPopoverProps, "side">) {
+  return <ListPopover title={label} side={side} groups={groups} trigger={(props) => <IconButton {...props} icon="more" label={label} />} />;
+}
