@@ -15,7 +15,8 @@ export interface TaskBrief {
 export interface FocalTaskInfo extends TaskBrief {
   priority: Priority;
   due: Ymd | null;
-  /** 最近一次状态变化的原因 */
+  description: string | null;
+  /** 最近一次状态变化的原因，鼠标停在状态上时显示 */
   reason: string | null;
 }
 
@@ -29,7 +30,7 @@ export interface FocalTaskProps {
 
 /** 卡片中间聚焦的任务，唯一显示文字的一个（样-4）。 */
 export function FocalTask({ task, today, onOpen, notes }: FocalTaskProps) {
-  const { title, status, priority, due, reason } = task;
+  const { title, status, priority, due, description, reason } = task;
   return (
     <div className={styles.task} data-status={status} data-kind="focal">
       <div className={styles.line}>
@@ -38,11 +39,11 @@ export function FocalTask({ task, today, onOpen, notes }: FocalTaskProps) {
         </button>
         {notes}
       </div>
-      <p className={styles.reason} data-tip={reason ?? undefined}>
-        {reason}
+      <p className={styles.description} data-tip={description ?? undefined}>
+        {description}
       </p>
       <div className={styles.foot}>
-        <StatusChip status={status} />
+        <StatusChip status={status} tip={reason} />
         <span className={styles.space} />
         {due ? <DueChip due={due} today={today} /> : priority === "high" && <PriorityChip priority="high" />}
       </div>
@@ -53,7 +54,7 @@ export function FocalTask({ task, today, onOpen, notes }: FocalTaskProps) {
 /** 备注按钮，有备注时带底色和数量。点开什么由使用的页面决定。 */
 export function NoteButton({ count, ...rest }: { count: number } & Partial<TriggerProps>) {
   return (
-    <button {...rest} type="button" className={styles.note} data-filled={count > 0 || undefined} aria-label={`备注 ${count} 条`} data-tip="备注">
+    <button {...rest} type="button" className={styles.note} data-filled={count > 0 || undefined} aria-label={`备注 ${count} 条`}>
       <Icon name="note" />
       {count > 0 && count}
     </button>
@@ -71,7 +72,7 @@ export function MiniTask({ task: { title, status }, onChoose }: { task: TaskBrie
 }
 
 export interface TaskNodeProps {
-  task: TaskBrief & { priority: Priority; due: Ymd | null; notes: number; links: number };
+  task: TaskBrief & { priority: Priority; due: Ymd | null; reason: string | null; notes: number; links: number };
   today: Ymd;
   selected?: boolean;
   onOpen: () => void;
@@ -81,7 +82,7 @@ export interface TaskNodeProps {
 
 /** 详情页先后图里的任务。 */
 export function TaskNode({ task, today, selected = false, onOpen, plus }: TaskNodeProps) {
-  const { title, status, priority, due, notes, links } = task;
+  const { title, status, priority, due, reason, notes, links } = task;
   const open = status !== "done";
   return (
     <div className={styles.task} data-status={status} data-kind="node" data-selected={selected || undefined}>
@@ -89,7 +90,7 @@ export function TaskNode({ task, today, selected = false, onOpen, plus }: TaskNo
         {title}
       </button>
       <div className={styles.meta}>
-        <span className={styles.status}>
+        <span className={styles.status} data-tip={reason ?? undefined} onClick={onOpen}>
           <StatusMark status={status} plain />
           {STATUS_TEXT[status]}
         </span>

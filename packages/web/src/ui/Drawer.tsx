@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./Icon";
 import { useEscape } from "./use-escape";
 
 const OPEN_LAYER = '[role="dialog"]:popover-open, dialog[open]';
-const NOT_BLANK = "button, a, input, textarea, [popover], dialog";
+const NOT_BLANK = "button, a, input, textarea, [popover], dialog, [data-kind]";
 
 /** 抽屉-4：点空白处关闭。点在按钮上、正在选文字、或者只是为了关掉浮层时不算。 */
 function useBlankClick(root: RefObject<HTMLElement | null>, onBlank: () => void) {

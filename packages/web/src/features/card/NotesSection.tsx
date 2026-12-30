@@ -1,9 +1,9 @@
 import { type Note, notesOf, type Workspace, type Ymd } from "@sagnex/domain";
 import { useState } from "react";
-import { useNoteDraft } from "@/data/drafts";
+import { useNewNote } from "@/data/new-note";
 import { perform } from "@/data/perform";
 import type { Target } from "@/data/route";
-import { DrawerSection, IconButton, Inline, NotesBox, TextArea } from "@/ui";
+import { Button, DrawerSection, IconButton, Inline, NotesBox, TextArea } from "@/ui";
 import { FormDialog } from "../shared/FormDialog";
 
 function EditNoteDialog({ note, onClose }: { note: Note; onClose: () => void }) {
@@ -23,7 +23,7 @@ function EditNoteDialog({ note, onClose }: { note: Note; onClose: () => void }) 
 
 /** 备注-1 到 备注-3，抽屉-9。 */
 export function NotesSection({ workspace, target, today, locked }: { workspace: Workspace; target: Target; today: Ymd; locked: boolean }) {
-  const { draft, setDraft, save } = useNoteDraft(target.type, target.id);
+  const writer = useNewNote(target.type, target.id);
   const [editing, setEditing] = useState<string | null>(null);
   const notes = notesOf(workspace, target.type, target.id);
   const edited = notes.find((note) => note.id === editing);
@@ -31,15 +31,17 @@ export function NotesSection({ workspace, target, today, locked }: { workspace: 
     const note = notes.find((row) => row.id === id);
     if (note) void perform({ name: "delete-note", input: { id, rev: note.rev } }, "备注已删除");
   };
+  const write = !locked && writer.text === null && (
+    <Button small icon="edit" onClick={writer.start}>
+      写备注
+    </Button>
+  );
   return (
-    <DrawerSection title="备注" count={notes.length}>
+    <DrawerSection title="备注" count={notes.length} action={write}>
       <NotesBox
         notes={notes}
         today={today}
-        draft={draft}
-        onDraft={setDraft}
-        onSave={save}
-        editable={!locked}
+        writer={writer}
         {...(!locked && {
           actions: ({ id }: { id: string }) => (
             <Inline>

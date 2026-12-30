@@ -1,7 +1,8 @@
-import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type PointerEvent as PointerOver, type ReactNode, type RefObject, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { place, type Side } from "./place";
 import styles from "./Popover.module.css";
 import { useEscape } from "./use-escape";
+import { useUnsaved } from "./unsaved";
 
 /** 要原样传给触发按钮的属性。 */
 export interface TriggerProps {
@@ -20,6 +21,12 @@ export interface PopoverProps {
   side?: Side;
   /** 触发按钮占满一行 */
   wide?: boolean;
+  /** 鼠标停在按钮上就先显示，移开收起；点一下固定住 */
+  hover?: boolean;
+  /** 里面有没保存的内容，点外面不关闭 */
+  unsaved?: boolean;
+  /** 收起之后做什么 */
+  onClosed?: () => void;
   children: (close: () => void) => ReactNode;
 }
 
@@ -78,15 +85,46 @@ function focusInside(panel: HTMLElement): void {
   (target ?? panel).focus({ preventScroll: true });
 }
 
+/** 收起、鼠标停着时先看看、固定住 */
+type Openness = "closed" | "peek" | "pinned";
+const PEEK_MS = 180;
+/** 鼠标从按钮移到浮层要经过一条缝，等一下再收起 */
+const LEAVE_MS = 240;
+
+/** 鼠标停留时先显示。已经开着别的浮层时不打扰。 */
+function usePeek(setState: (next: (now: Openness) => Openness) => void) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const later = (from: Openness, to: Openness, ms: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      if (to === "closed" || layers.length === 0) setState((now) => (now === from ? to : now));
+    }, ms);
+  };
+  return {
+    onPointerEnter: (event: PointerOver) => event.pointerType === "mouse" && later("closed", "peek", PEEK_MS),
+    onPointerLeave: () => later("peek", "closed", LEAVE_MS),
+    onPointerDown: () => clearTimeout(timer.current),
+  };
+}
+
 /** 全站唯一的浮层。位置、只开一个、Esc、点外面关闭、关闭后回到原处都在这里。 */
-export function Popover({ trigger, title, head, side, wide = false, children }: PopoverProps) {
-  const [open, setOpen] = useState(false);
+export function Popover({ trigger, title, head, side, wide = false, hover = false, unsaved = false, onClosed, children }: PopoverProps) {
+  const [state, setState] = useState<Openness>("closed");
+  const open = state !== "closed";
+  const pinned = state === "pinned";
   const root = useRef<HTMLSpanElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [dismiss] = useState(() => () => setOpen(false));
+  const [dismiss] = useState(() => () => setState("closed"));
   const id = useId();
   usePosition(open, side, root, panel);
   useOnlyOne(open, root, dismiss);
+  useUnsaved(unsaved, root);
+  const peek = usePeek(setState);
+  const afterClosed = useEffectEvent(() => onClosed?.());
+  useEffect(() => {
+    if (open) return () => afterClosed();
+  }, [open]);
 
   const close = () => {
     dismiss();
@@ -107,14 +145,14 @@ export function Popover({ trigger, title, head, side, wide = false, children }: 
 
   // 换成另一个列表时标题会变，光标也要重新放好。
   useEffect(() => {
-    if (open && panel.current) focusInside(panel.current);
-  }, [open, title]);
+    if (pinned && panel.current) focusInside(panel.current);
+  }, [pinned, title]);
 
   return (
-    <span ref={root} className={styles.root} data-wide={wide || undefined}>
-      {trigger({ onClick: () => (open ? close() : setOpen(true)), "aria-expanded": open, "aria-controls": id })}
+    <span ref={root} className={styles.root} data-wide={wide || undefined} {...(hover && peek)}>
+      {trigger({ onClick: () => (!pinned ? setState("pinned") : unsaved || close()), "aria-expanded": open, "aria-controls": id })}
       {open && (
-        <div ref={panel} id={id} popover="manual" role="dialog" aria-label={title} tabIndex={-1} className={styles.panel}>
+        <div ref={panel} id={id} popover="manual" role="dialog" aria-label={title} tabIndex={-1} className={styles.panel} onPointerDown={() => setState("pinned")}>
           <div className={styles.head}>{head ?? title}</div>
           {children(close)}
         </div>

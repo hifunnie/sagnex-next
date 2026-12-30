@@ -15,7 +15,7 @@ import {
   Hint,
   IconButton,
   Inline,
-  InlineText,
+  InlineTitle,
   Lane,
   LinkRow,
   ListPopover,
@@ -63,7 +63,7 @@ function SampleDrawer({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("写文章页模板");
   return (
     <Drawer label="任务详情" icon="check" head="任务" itemId="sample" editName={null} onClose={onClose}>
-      <InlineText title label="名称" value={name} onChange={setName} />
+      <InlineTitle label="名称" value={name} onChange={setName} />
       <FieldRow label="优先级">
         <PriorityChip priority="high" />
       </FieldRow>

@@ -51,7 +51,7 @@ export function CardBar({ workspace, detail: { card }, done, archived, onNewTask
           <Button kind="primary" icon="plus" collapse onClick={onNewTask}>
             新建任务
           </Button>
-          <CardMenu workspace={workspace} card={card} onRemoved={goBack} />
+          <CardMenu inside workspace={workspace} card={card} onRemoved={goBack} />
         </>
       )}
     </TopBar>

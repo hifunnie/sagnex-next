@@ -8,6 +8,7 @@ const made = { createdAt: T0, updatedAt: T0, rev: 1 };
 interface TaskSeed {
   id: string;
   title: string;
+  about?: string;
   status: TaskStatus;
   reason?: string;
   due?: string;
@@ -16,10 +17,12 @@ interface TaskSeed {
   day?: number;
 }
 
+const momentOf = (day = 2) => `2026-12-${String(day).padStart(2, "0")}T02:00:00.000Z`;
+
 function addTasks(ws: Workspace, streamId: string, seeds: readonly TaskSeed[], links: readonly string[] = []) {
-  for (const { id, title, status, reason = null, due = null, priority = "normal", day = 2 } of seeds) {
-    const occurredAt = `2026-12-${String(day).padStart(2, "0")}T02:00:00.000Z`;
-    const task: Task = { ...made, id, streamId, title, description: null, status, priority, dueAt: due, completedAt: status === "done" ? occurredAt : null };
+  for (const { id, title, about = null, status, reason = null, due = null, priority = "normal", day } of seeds) {
+    const occurredAt = momentOf(day);
+    const task: Task = { ...made, id, streamId, title, description: about, status, priority, dueAt: due, completedAt: status === "done" ? occurredAt : null };
     const event: StatusEvent = { id: `e-${id}`, taskId: id, seq: 1, fromStatus: "todo", toStatus: status, desc: reason, occurredAt, batchId: null, rev: 1 };
     ws.tasks.push(task);
     if (status !== "todo") ws.statusEvents.push(event);
@@ -48,8 +51,8 @@ export function focusWorkspace(): Workspace {
     "dev",
     [
       { id: "home", title: "设计首页", status: "done" },
-      { id: "page", title: "写文章页模板", status: "in_progress", priority: "high", due: "2027-01-08", reason: "首页定稿了，可以开始", day: 5 },
-      { id: "talk", title: "接上评论功能", status: "paused", reason: "两个方案都不满意", day: 4 },
+      { id: "page", title: "写文章页模板", about: "标题、正文、上一篇", status: "in_progress", priority: "high", due: "2027-01-08", reason: "首页定稿了，可以开始", day: 5 },
+      { id: "talk", title: "接上评论功能", about: "先比较两种现成的", status: "paused", reason: "两个方案都不满意", day: 4 },
       { id: "test", title: "整体测试", status: "todo" },
       { id: "seo", title: "提交收录", status: "todo" },
       { id: "feed", title: "加上订阅", status: "todo", due: "2026-12-31" },

@@ -29,8 +29,8 @@ export const FOCUS: FocusSample[] = [
     stream: { title: "开发上线", status: "in_progress" },
     streams: 2,
     tasks: [
-      { id: "b4", title: "写文章页模板", status: "in_progress", priority: "high", due: "2027-01-08", reason: null },
-      { id: "b5", title: "接上评论功能", status: "paused", priority: "normal", due: null, reason: "两个方案都不满意，再看看" },
+      { id: "b4", title: "写文章页模板", status: "in_progress", priority: "high", due: "2027-01-08", description: "标题、正文、上一篇和下一篇", reason: "首页定稿了，可以开始" },
+      { id: "b5", title: "接上评论功能", status: "paused", priority: "normal", due: null, description: "先比较两种现成的", reason: "两个方案都不满意，再看看" },
     ],
     before: [{ id: "b2", title: "设计首页", status: "done" }],
     after: [{ id: "b6", title: "整体测试", status: "todo" }],
@@ -44,7 +44,7 @@ export const FOCUS: FocusSample[] = [
     tags: [TAGS.life],
     stream: { title: "打包搬运", status: "paused" },
     streams: 1,
-    tasks: [{ id: "m3", title: "联系搬家公司", status: "paused", priority: "high", due: "2026-12-28", reason: "等房东确认退租时间" }],
+    tasks: [{ id: "m3", title: "联系搬家公司", status: "paused", priority: "high", due: "2026-12-28", description: "问三家，比较价格和时间", reason: "等房东确认退租时间" }],
     before: [
       { id: "m1", title: "清理不要的东西", status: "done" },
       { id: "m2", title: "打包书籍", status: "done" },
@@ -137,10 +137,10 @@ export const OVERVIEW: OverviewSample[] = [
 ];
 
 export const NODES: TaskNodeProps["task"][] = [
-  { id: "n1", title: "英语阅读", status: "todo", priority: "normal", due: "2027-01-04", notes: 0, links: 0 },
-  { id: "n2", title: "写文章页模板", status: "in_progress", priority: "high", due: "2027-01-08", notes: 2, links: 1 },
-  { id: "n3", title: "联系搬家公司", status: "paused", priority: "high", due: "2026-12-28", notes: 0, links: 0 },
-  { id: "n4", title: "设计首页", status: "done", priority: "normal", due: null, notes: 1, links: 0 },
+  { id: "n1", title: "英语阅读", status: "todo", priority: "normal", due: "2027-01-04", reason: null, notes: 0, links: 0 },
+  { id: "n2", title: "写文章页模板", status: "in_progress", priority: "high", due: "2027-01-08", reason: "首页定稿了，可以开始", notes: 2, links: 1 },
+  { id: "n3", title: "联系搬家公司", status: "paused", priority: "high", due: "2026-12-28", reason: "等房东确认退租时间", notes: 0, links: 0 },
+  { id: "n4", title: "设计首页", status: "done", priority: "normal", due: null, reason: null, notes: 1, links: 0 },
 ];
 
 export const NOTES: NoteInfo[] = [

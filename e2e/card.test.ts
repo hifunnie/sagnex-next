@@ -149,6 +149,7 @@ test("详情-8 全部完成的任务流收起时不显示，展开后在最下�
 test("详情-9 全部做完时写明几个任务全部完成，不像空卡片", async ({ page, program }) => {
   await open(page, program, "/cards/trip?task=ticket");
   await drawer(page).getByRole("group", { name: "状态" }).getByRole("button", { name: "已完成" }).click();
+  await page.keyboard.press("Enter");
   await expect(toast(page)).toContainText("已改为“已完成”");
   await expect(task(page, "订往返机票")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -256,4 +257,20 @@ test("卡片-8 空卡片可以删除，删除后回到来时的页面", async ({
   await item(page, "删除").click();
   await expect(page.getByRole("heading", { name: "正在进行" })).toBeVisible();
   expect(program.read().cards.some((row) => row.title === "试一下")).toBe(false);
+});
+
+test("全部-11 详情里的更多操作不重复“添加任务”和“修改名称和说明”", async ({ page, program }) => {
+  await open(page, program);
+  await button(page, "更多操作").click();
+  await expect(item(page, /^编辑标签/)).toBeVisible();
+  await expect(item(page, /添加任务|修改名称和说明/)).toHaveCount(0);
+});
+
+test("详情-4 停在任务的状态上显示原因，点它一样打开任务", async ({ page, program }) => {
+  await open(page, program);
+  const status = node(page, "写文章页模板").getByText("进行中");
+  await status.hover();
+  await expect(page.getByText("首页定稿了，可以开始")).toBeVisible();
+  await status.click();
+  await expect(page).toHaveURL(/task=page$/);
 });

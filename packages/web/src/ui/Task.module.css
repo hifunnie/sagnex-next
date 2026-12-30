@@ -92,7 +92,7 @@
   outline-offset: -2px;
 }
 
-.reason {
+.description {
   height: 20px;
   overflow: hidden;
   color: var(--text-faint);
@@ -122,6 +122,12 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* 浮在整块可点的名称上面，鼠标停留时才有提示。 */
+.meta .status[data-tip] {
+  position: relative;
+  cursor: pointer;
 }
 
 .meta .status {

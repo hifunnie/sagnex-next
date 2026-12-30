@@ -26,9 +26,10 @@ export function StatusMark({ status, plain = false }: { status: WorkStatus; plai
   );
 }
 
-export function StatusChip({ status }: { status: WorkStatus }) {
+/** tip 是鼠标停留时的补充，例如为什么改成这个状态。 */
+export function StatusChip({ status, tip }: { status: WorkStatus; tip?: string | null }) {
   return (
-    <span className={styles.chip} data-status={status}>
+    <span className={styles.chip} data-status={status} data-tip={tip ?? undefined}>
       <StatusMark status={status} plain />
       {STATUS_TEXT[status]}
     </span>

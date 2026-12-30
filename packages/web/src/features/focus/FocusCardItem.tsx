@@ -1,12 +1,12 @@
 import { type FocusCardView, latestReason, neighborsOf, notesOf, type Workspace, type Ymd } from "@sagnex/domain";
-import { useNoteDraft } from "@/data/drafts";
+import { useNewNote } from "@/data/new-note";
 import { openCard } from "@/data/route";
 import { FocusCard, NotesPopover } from "@/ui";
 import { usePick } from "./picks";
 
 function TaskNotes({ workspace, taskId, today }: { workspace: Workspace; taskId: string; today: Ymd }) {
-  const { draft, setDraft, save } = useNoteDraft("task", taskId);
-  return <NotesPopover notes={notesOf(workspace, "task", taskId)} today={today} draft={draft} onDraft={setDraft} onSave={save} />;
+  const writer = useNewNote("task", taskId);
+  return <NotesPopover notes={notesOf(workspace, "task", taskId)} today={today} writer={writer} />;
 }
 
 export function FocusCardItem({ view, workspace, today }: { view: FocusCardView; workspace: Workspace; today: Ymd }) {

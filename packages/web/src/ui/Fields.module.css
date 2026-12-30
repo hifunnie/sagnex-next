@@ -47,11 +47,11 @@ textarea.input {
   opacity: 1;
 }
 
-/* 文字和旁边的内容左边对齐，框往外多出一点。 */
+/* 文字和旁边的内容左边对齐，框两边各往外多出一点。 */
 .inline {
   display: block;
   translate: -9px;
-  width: 100%;
+  width: calc(100% + 18px);
   padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-small);
@@ -68,7 +68,14 @@ textarea.input {
   font-weight: var(--weight-bold);
 }
 
+.inline:not([data-title]) {
+  min-height: 50px;
+  max-height: 40vh;
+  color: var(--text-main);
+}
+
 .inline:hover:not(:focus, :read-only) {
+  border-color: var(--line-mid);
   background: var(--bg-subtle);
 }
 

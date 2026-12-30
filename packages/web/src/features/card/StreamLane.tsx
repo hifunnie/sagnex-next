@@ -1,6 +1,7 @@
 import {
   type DetailStream,
   foldDone,
+  latestReason,
   notesOf,
   softLinksOf,
   type Task,
@@ -52,7 +53,7 @@ function LaneMap({ workspace, lane, today, open, showDone, onNewTask, onShowDone
     const counts = { notes: notesOf(workspace, "task", task.id).length, links: softLinksOf(workspace, target).length };
     const content = (
       <TaskNode
-        task={{ ...task, due: task.dueAt, ...counts }}
+        task={{ ...task, due: task.dueAt, reason: latestReason(workspace, task.id), ...counts }}
         today={today}
         selected={task.id === selectedId}
         onOpen={() => openCard(lane.stream.cardId, target)}

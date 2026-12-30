@@ -2,7 +2,7 @@ import { createPlacer, type Hit, recentCards, search, summarizeWorkspace, type W
 import { useEffect, useState } from "react";
 import { createStore, useStore } from "@/base/store";
 import { openCard } from "@/data/route";
-import { Chip, Finder, Icon, type ListGroup, type ListItem, openDialogs, StatusMark } from "@/ui";
+import { Chip, Finder, hasUnsaved, Icon, type ListGroup, type ListItem, openDialogs, StatusMark } from "@/ui";
 
 const RECENT = 5;
 /** 再多就看不过来了，不如多打几个字 */
@@ -58,7 +58,7 @@ export function SearchBox({ workspace }: { workspace: Workspace | null }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "k") return;
       event.preventDefault();
-      if (openDialogs.get().length === 0) openSearch();
+      if (openDialogs.get().length === 0 && !hasUnsaved()) openSearch();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);

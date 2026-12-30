@@ -1,11 +1,13 @@
 import type { Ymd } from "@sagnex/domain";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef } from "react";
 import { formatMoment } from "@/design";
 import { Button } from "./Button";
 import { TextArea } from "./Fields";
 import styles from "./Notes.module.css";
 import { Popover } from "./Popover";
 import { NoteButton } from "./Task";
+import { useUnsaved } from "./unsaved";
+import { useEscape } from "./use-escape";
 
 export interface NoteInfo {
   id: string;
@@ -18,74 +20,99 @@ export interface NoteInfo {
 export interface NoteListProps {
   notes: readonly NoteInfo[];
   today: Ymd;
-  /** 每条备注右下角的按钮 */
+  /** 每条备注右上角的按钮 */
   actions?: (note: NoteInfo) => ReactNode;
 }
 
-/** 已有的备注，新的在前。改过的写“已修改”（备注-2）。 */
+/** 正在写的一条备注。由页面保管和保存。 */
+export interface NoteWriter {
+  /** 没在写时为 null */
+  text: string | null;
+  start: () => void;
+  change: (text: string) => void;
+  cancel: () => void;
+  save: () => void;
+}
+
+const isFilled = ({ text }: NoteWriter) => (text ?? "").trim() !== "";
+
+/** 已有的备注，先时间后内容，新的在前。改过的写“已修改”（备注-2）。 */
 export function NoteList({ notes, today, actions }: NoteListProps) {
   if (notes.length === 0) return <p className={styles.empty}>还没有备注</p>;
   return (
     <ul className={styles.notes}>
       {notes.map((note) => (
         <li key={note.id}>
-          <p>{note.content}</p>
-          <footer>
+          <header>
             <small>
               {formatMoment(note.createdAt, today)}
               {note.updatedAt && " · 已修改"}
             </small>
             {actions?.(note)}
-          </footer>
+          </header>
+          <p>{note.content}</p>
         </li>
       ))}
     </ul>
   );
 }
 
-export interface NotesPopoverProps {
-  notes: readonly NoteInfo[];
-  today: Ymd;
-  /** 正在写的内容。由页面保管，关掉浮层也不会丢 */
-  draft: string;
-  onDraft: (text: string) => void;
-  onSave: () => void;
-}
+const Input = ({ writer, placeholder }: { writer: NoteWriter; placeholder: string }) => (
+  <TextArea label="新备注" hideLabel focused value={writer.text ?? ""} onChange={writer.change} onSubmit={writer.save} placeholder={placeholder} />
+);
 
-/** 抽屉里的备注：上面随时可以写，下面是已有的（抽屉-9）。 */
-export function NotesBox({ draft, onDraft, onSave, editable, ...list }: NoteListProps & Omit<NotesPopoverProps, "notes" | "today"> & { editable: boolean }) {
+const Actions = ({ writer }: { writer: NoteWriter }) => (
+  <>
+    <Button small onClick={writer.cancel}>
+      取消
+    </Button>
+    <Button small kind="primary" disabled={!isFilled(writer)} onClick={writer.save}>
+      保存
+    </Button>
+  </>
+);
+
+function Composer({ writer }: { writer: NoteWriter }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEscape(true, writer.cancel);
+  useUnsaved(isFilled(writer), root);
   return (
-    <div className={styles.box}>
-      {editable && (
-        <>
-          <TextArea label="新备注" hideLabel value={draft} onChange={onDraft} onSubmit={onSave} placeholder="随手记一句" />
-          <div className={styles.send}>
-            <small>Ctrl + 回车保存</small>
-            <Button small kind="primary" disabled={draft.trim() === ""} onClick={onSave}>
-              保存备注
-            </Button>
-          </div>
-        </>
-      )}
-      {(list.notes.length > 0 || !editable) && <NoteList {...list} />}
+    <div ref={root} className={styles.composer}>
+      <Input writer={writer} placeholder="随手记一句" />
+      <div className={styles.send}>
+        <small>Ctrl + 回车保存</small>
+        <Actions writer={writer} />
+      </div>
     </div>
   );
 }
 
-/** 备注按钮：点开先看已有的，再点“写备注”（聚焦-12）。还没有备注，或上次没写完时，直接可以写。 */
-export function NotesPopover({ notes, today, draft, onDraft, onSave }: NotesPopoverProps) {
-  const [asked, setAsked] = useState(false);
-  const writing = asked || draft !== "" || notes.length === 0;
+/** 抽屉里的备注：先是已有的，点“写备注”才出现输入框（抽屉-9）。 */
+export function NotesBox({ writer, ...list }: NoteListProps & { writer: NoteWriter }) {
+  return (
+    <div className={styles.box}>
+      {writer.text !== null && <Composer writer={writer} />}
+      {(list.notes.length > 0 || writer.text === null) && <NoteList {...list} />}
+    </div>
+  );
+}
+
+/** 备注按钮：鼠标停着就能看，点一下固定住，点“写备注”才能写（聚焦-12）。还没有备注时，点按钮就直接写。 */
+export function NotesPopover({ notes, today, writer }: Omit<NoteListProps, "actions"> & { writer: NoteWriter }) {
+  const writing = writer.text !== null;
   return (
     <Popover
       title="备注"
       side="end"
+      hover
+      unsaved={isFilled(writer)}
+      onClosed={writer.cancel}
       trigger={({ onClick, ...props }) => (
         <NoteButton
           {...props}
           count={notes.length}
           onClick={() => {
-            setAsked(false);
+            if (notes.length === 0) writer.start();
             onClick();
           }}
         />
@@ -94,11 +121,9 @@ export function NotesPopover({ notes, today, draft, onDraft, onSave }: NotesPopo
         <>
           <span className={styles.title}>备注 {notes.length > 0 && notes.length}</span>
           {writing ? (
-            <Button small kind="primary" disabled={draft.trim() === ""} onClick={onSave}>
-              保存
-            </Button>
+            <Actions writer={writer} />
           ) : (
-            <Button small icon="edit" onClick={() => setAsked(true)}>
+            <Button small icon="edit" onClick={writer.start}>
               写备注
             </Button>
           )}
@@ -109,10 +134,10 @@ export function NotesPopover({ notes, today, draft, onDraft, onSave }: NotesPopo
         <div className={styles.panel}>
           {writing && (
             <div className={styles.write}>
-              <TextArea label="新备注" hideLabel focused value={draft} onChange={onDraft} onSubmit={onSave} placeholder="随手记一句，Ctrl + 回车保存" />
+              <Input writer={writer} placeholder="随手记一句，Ctrl + 回车保存" />
             </div>
           )}
-          <NoteList notes={notes} today={today} />
+          {(notes.length > 0 || !writing) && <NoteList notes={notes} today={today} />}
         </div>
       )}
     </Popover>

@@ -11,7 +11,7 @@ function FocusSample({ sample }: { sample: (typeof FOCUS)[number] }) {
   const [stream, setStream] = useState(0);
   const [at, setAt] = useState(0);
   const [notes, setNotes] = useState(NOTES);
-  const [draft, setDraft] = useState("");
+  const [text, setText] = useState<string | null>(null);
   const task = tasks[at];
   if (!task) return null;
   return (
@@ -25,11 +25,15 @@ function FocusSample({ sample }: { sample: (typeof FOCUS)[number] }) {
         <NotesPopover
           notes={notes}
           today={TODAY}
-          draft={draft}
-          onDraft={setDraft}
-          onSave={() => {
-            setNotes([{ id: String(notes.length), content: draft.trim(), createdAt: `${TODAY}T04:00:00.000Z`, updatedAt: null }, ...notes]);
-            setDraft("");
+          writer={{
+            text,
+            start: () => setText(""),
+            change: setText,
+            cancel: () => setText(null),
+            save: () => {
+              setNotes([{ id: String(notes.length), content: text ?? "", createdAt: `${TODAY}T04:00:00.000Z`, updatedAt: null }, ...notes]);
+              setText(null);
+            },
           }}
         />
       }

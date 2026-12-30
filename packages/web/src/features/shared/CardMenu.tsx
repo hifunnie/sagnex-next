@@ -11,6 +11,8 @@ import { CreateTagDialog, tagPage } from "./tag-list";
 export interface CardMenuProps {
   workspace: Workspace;
   card: Card;
+  /** 在详情里：外面已有“新建任务”和名称旁的笔，不再重复 */
+  inside?: boolean;
   /** 删除之后去哪里 */
   onRemoved: () => void;
 }
@@ -32,7 +34,7 @@ function pauseItems(workspace: Workspace, id: string, onPause: () => void): List
   ];
 }
 
-/** 一张卡片能做的事（全部-11），详情和“全部”用同一份。已归档的只能恢复（归档-4）。 */
+/** 一张卡片能做的事（全部-11）。已归档的只能恢复（归档-4）。 */
 export function CardMenu(props: CardMenuProps) {
   const { id, archivedAt } = props.card;
   if (archivedAt === null) return <OpenCardMenu {...props} />;
@@ -40,18 +42,21 @@ export function CardMenu(props: CardMenuProps) {
   return <Menu label="更多操作" title="卡片操作" groups={[{ items: [{ id: "restore", text: "恢复这张卡片", icon: "undo", onChoose: restore }] }]} />;
 }
 
-function OpenCardMenu({ workspace, card, onRemoved }: CardMenuProps) {
+function OpenCardMenu({ workspace, card, inside = false, onRemoved }: CardMenuProps) {
   const [dialog, setDialog] = useState<"task" | "tag" | "pause" | "remove" | null>(null);
   const { id, title } = card;
   const close = () => setDialog(null);
   const removal: Removal = { type: "card", id, title };
   const problem = removalProblem(workspace, "card", id);
   const archive = () => void perform({ name: "set-archived", input: { type: "card", id, archived: true } }, "卡片已归档");
+  const outside: ListItem[] = [
+    { id: "task", text: "添加任务", icon: "plus", onChoose: () => setDialog("task") },
+    { id: "edit", text: "修改名称和说明", icon: "edit", onChoose: () => openCard(id, { type: "card", id }, true) },
+  ];
   const groups: ListGroup[] = [
     {
       items: [
-        { id: "task", text: "添加任务", icon: "plus", onChoose: () => setDialog("task") },
-        { id: "edit", text: "修改名称和说明", icon: "edit", onChoose: () => openCard(id, { type: "card", id }, true) },
+        ...(inside ? [] : outside),
         { id: "tags", text: "编辑标签", icon: "tag", next: () => tagPage(workspace, id, () => setDialog("tag")) },
         ...pauseItems(workspace, id, () => setDialog("pause")),
       ],

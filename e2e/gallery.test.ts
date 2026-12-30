@@ -278,3 +278,8 @@ test("关系图-2 线的粗细分三档：1 个、2–3 个、4 个以上", asyn
   const widths = await lines.evaluateAll((all) => all.map((el) => getComputedStyle(el).strokeWidth));
   expect(widths).toEqual(["1.6px", "3px", "5px", "1.6px"]);
 });
+
+test("件-8 弹窗后面只变暗，不模糊", async ({ page }) => {
+  await floating(page).getByRole("button", { name: "打开弹窗" }).click();
+  expect(await panel(page, "删除任务").evaluate((el) => getComputedStyle(el, "::backdrop").backdropFilter)).toBe("none");
+});

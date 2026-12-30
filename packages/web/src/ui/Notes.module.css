@@ -47,13 +47,14 @@
   text-align: center;
 }
 
-.notes footer {
+.notes header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 22px;
 }
 
-/* 抽屉里跟着抽屉一起滚动，每条一个浅底的小块。 */
+/* 抽屉里跟着抽屉一起滚动。左边一条细线，不做成框，免得像输入框。 */
 .box .notes {
   max-height: none;
   padding: 0;
@@ -61,20 +62,34 @@
 }
 
 .box .notes li {
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-control);
-  background: var(--bg-subtle);
+  padding: 0 0 0 var(--space-6);
+  border: 0;
+  border-left: 2px solid var(--line-mid);
 }
 
 .box .notes li + li {
-  margin-top: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.box .empty {
+  padding: 0;
+  font-size: var(--size-tiny);
+  text-align: left;
+}
+
+.composer {
+  margin-bottom: var(--space-7);
 }
 
 .send {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: var(--space-3) 0 var(--space-5);
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.send small {
+  flex: 1;
   color: var(--text-faint);
   font-size: var(--size-tiny);
 }

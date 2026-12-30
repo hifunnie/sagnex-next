@@ -28,7 +28,6 @@
 
 .dialog::backdrop {
   background: var(--bg-veil);
-  backdrop-filter: blur(3px);
 }
 
 .box {

@@ -93,11 +93,14 @@ test("聚焦-7 样-4 前后的任务在两边用线连起来，不显示名称",
   await expect(blog(page).getByText("设计首页")).toHaveCount(0);
 });
 
-test("聚焦-8 聚焦的任务显示名称、最近一次的原因、状态、截止日期和备注", async ({ page }) => {
+test("聚焦-8 聚焦的任务显示名称、说明、状态、截止日期和备注；停在状态上才显示原因", async ({ page }) => {
   const focal = blog(page).locator('[data-kind="focal"]');
-  for (const text of ["写文章页模板", "首页定稿了，可以开始", "进行中", "01-08 截止"]) await expect(focal.getByText(text)).toBeVisible();
+  for (const text of ["写文章页模板", "标题、正文、上一篇", "进行中", "01-08 截止"]) await expect(focal.getByText(text)).toBeVisible();
   await expect(focal.getByRole("button", { name: "备注 2 条" })).toBeVisible();
   await expect(focal.getByText("高优")).toHaveCount(0);
+  await expect(page.getByText("首页定稿了，可以开始")).toHaveCount(0);
+  await focal.getByText("进行中").hover();
+  await expect(page.getByText("首页定稿了，可以开始")).toBeVisible();
   await blog(page).getByRole("button", { name: "下一个任务流" }).click();
   await expect(focal.getByText("高优")).toBeVisible();
 });
@@ -118,11 +121,54 @@ test("聚焦-10 两边各最多两个，多的收进“+N”，点开是列表",
 
 test("聚焦-11 点进行中或已暂停的切换过去，点其他的进入详情并打开它", async ({ page }) => {
   await blog(page).getByRole("button", { name: "接上评论功能 · 已暂停" }).click();
-  await expect(blog(page).getByText("两个方案都不满意")).toBeVisible();
+  await expect(blog(page).getByText("先比较两种现成的")).toBeVisible();
   await blog(page).getByRole("button", { name: "写文章页模板 · 进行中" }).click();
   await blog(page).getByRole("button", { name: "设计首页 · 已完成" }).click();
   await expect(page).toHaveURL(/\/cards\/blog\?task=home$/);
   await expect(page.getByRole("complementary").getByRole("textbox", { name: "名称" })).toHaveValue("设计首页");
+});
+
+test("聚焦-12 鼠标停在备注上就显示，移开收起；点一下固定，点别处收起", async ({ page }) => {
+  const button = blog(page).getByRole("button", { name: "备注 2 条" });
+  const notes = panel(page, "备注");
+  await button.hover();
+  await expect(notes.getByRole("listitem")).toHaveCount(2);
+  await expect(button).not.toBeFocused();
+  await notes.getByText("目录以后再加").hover();
+  await page.waitForTimeout(400);
+  await expect(notes).toBeVisible();
+  await page.mouse.move(5, 500);
+  await expect(notes).toHaveCount(0);
+  await button.click();
+  await page.mouse.move(5, 500);
+  await page.waitForTimeout(400);
+  await expect(notes).toBeVisible();
+  await page.mouse.click(5, 500);
+  await expect(notes).toHaveCount(0);
+  await button.hover();
+  await notes.getByText("目录以后再加").click();
+  await page.mouse.move(5, 500);
+  await page.waitForTimeout(400);
+  await expect(notes).toBeVisible();
+});
+
+test("抽屉-3 聚焦页的备注写到一半，点别处不关闭并提示；取消后不留草稿", async ({ page }) => {
+  await writeNote(page, "没写完");
+  await page.getByRole("navigation").getByRole("button", { name: "全部" }).click();
+  await expect(toast(page)).toContainText("请先保存或取消");
+  await expect(page).toHaveURL(/\/$/);
+  const input = page.getByRole("textbox", { name: "新备注" });
+  await expect(input).toHaveValue("没写完");
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Control+k");
+  await expect(panel(page, "搜索")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(panel(page, "备注")).toHaveCount(0);
+  await writeNote(page, "");
+  await expect(input).toHaveValue("");
+  await panel(page, "备注").getByRole("button", { name: "取消" }).click();
+  await expect(input).toHaveCount(0);
+  await expect(panel(page, "备注").getByRole("listitem")).toHaveCount(2);
 });
 
 test("聚焦-12 先看已有的备注，新的在前，改过的写“已修改”；再点“写备注”", async ({ page, program }) => {
@@ -139,7 +185,7 @@ test("聚焦-12 先看已有的备注，新的在前，改过的写“已修改�
   await input.press("Control+Enter");
   await expect(toast(page)).toContainText("备注已保存");
   await expect(panel(page, "备注").getByRole("listitem")).toHaveCount(3);
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveCount(0);
   expect(program.read().notes.filter((note) => note.content === "新写的")).toMatchObject([{ targetType: "task", targetId: "page" }]);
 });
 
@@ -173,7 +219,7 @@ test("补-1 件-9 可以从提示里撤销，提示消失或刷新页面后用 C
     await page.keyboard.press("Escape");
     await writeNote(page, text);
     await page.keyboard.press("Control+Enter");
-    await expect(page.getByRole("textbox")).toHaveValue("");
+    await expect(page.getByRole("textbox")).toHaveCount(0);
   }
   await page.reload();
   const count = (n: number) => expect(blog(page).getByRole("button", { name: `备注 ${n} 条` })).toBeVisible();
@@ -192,7 +238,8 @@ test("补-1 在输入框里 Ctrl + Z 只撤销打字", async ({ page }) => {
   await page.keyboard.type("保存的");
   await page.keyboard.press("Control+Enter");
   const input = page.getByRole("textbox", { name: "新备注" });
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveCount(0);
+  await panel(page, "备注").getByRole("button", { name: "写备注" }).click();
   await page.keyboard.type("abc");
   await page.keyboard.press("Control+z");
   await expect(input).not.toHaveValue("abc");
@@ -222,12 +269,10 @@ test("补-7 连不上时红色提示和重试，写的内容不丢，重试成�
   await expect(page.getByRole("alert")).toContainText("还没有保存");
   await expect(page.getByRole("alert").getByRole("button", { name: "重试" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "新备注" })).toHaveValue("断线时写的");
-  await page.keyboard.press("Escape");
-  await blog(page).getByRole("button", { name: "备注 2 条" }).click();
-  await expect(page.getByRole("textbox", { name: "新备注" })).toHaveValue("断线时写的");
   await program.start();
   await page.getByRole("alert").getByRole("button", { name: "重试" }).click();
   await expect(toast(page)).toContainText("备注已保存");
+  await expect(page.getByRole("textbox", { name: "新备注" })).toHaveCount(0);
   expect(program.read().notes.filter((note) => note.content === "断线时写的")).toHaveLength(1);
 });
 

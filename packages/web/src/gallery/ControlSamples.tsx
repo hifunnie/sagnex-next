@@ -1,7 +1,7 @@
 import { TASK_STATUSES, type TaskStatus, type Ymd } from "@sagnex/domain";
 import { useState } from "react";
 import { PRIORITY_TEXT, setCalm, STATUS_TEXT } from "@/design";
-import { Button, DateField, IconButton, InlineText, Key, Picker, Segments, Stepper, Switch, TextArea, TextField } from "@/ui";
+import { Button, DateField, IconButton, InlineTitle, Key, Picker, Segments, Stepper, Switch, TextArea, TextField } from "@/ui";
 import { TODAY } from "./samples";
 import { Row, Sample, Section } from "./Section";
 
@@ -102,7 +102,7 @@ function Inputs() {
         <TextField label="名称" value={name} onChange={setName} placeholder="想做什么" />
         <TextArea label="说明" value={about} onChange={setAbout} placeholder="可以不写" />
         <Sample name="直接修改">
-          <InlineText title label="任务名称" value={title} onChange={setTitle} />
+          <InlineTitle label="任务名称" value={title} onChange={setTitle} />
         </Sample>
       </Row>
     </Section>

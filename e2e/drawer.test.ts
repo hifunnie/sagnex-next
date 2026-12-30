@@ -35,18 +35,18 @@ test("抽屉-2 名称和说明直接改，离开就保存；名称不能空着�
   await name.fill("写文章模板");
   await drawer(page).getByRole("textbox", { name: "说明" }).fill("第一行\n第二行");
   await expect(toast(page)).toContainText("名称已保存");
-  await part(page, "备注").getByRole("textbox").focus();
+  await drawer(page).getByRole("textbox", { name: "说明" }).blur();
   await expect(toast(page)).toContainText("说明已保存");
   expect(program.read().tasks.find((row) => row.id === "page")).toMatchObject({ title: "写文章模板", description: "第一行\n第二行" });
   await undo(page);
-  await expect(drawer(page).getByRole("textbox", { name: "说明" })).toHaveValue("");
+  await expect(drawer(page).getByRole("textbox", { name: "说明" })).toHaveValue("标题、正文、上一篇");
   await name.fill(" ");
   await name.press("Enter");
   await expect(page.getByRole("alert")).toContainText("名称不能空着");
   await expect(name).toHaveValue("写文章模板");
 });
 
-test("抽屉-3 正在写的内容不会因为点别处、按 Esc 或返回而丢掉", async ({ page, program }) => {
+test("抽屉-2 名称和说明在点别处、按 Esc 或返回时都会保存", async ({ page, program }) => {
   await page.goto(program.url);
   await page.getByRole("button", { name: "搭建个人博客", exact: true }).click();
   await task(page, "写文章页模板").click();
@@ -56,25 +56,45 @@ test("抽屉-3 正在写的内容不会因为点别处、按 Esc 或返回而丢
   await task(page, "整体测试").click();
   await expect.poll(saved).toBe("点了别的任务");
   await task(page, "写文章页模板").click();
-  await part(page, "备注").getByRole("textbox").fill("没写完");
   await about.fill("按了 Esc");
   await page.keyboard.press("Escape");
   await expect.poll(saved).toBe("按了 Esc");
   await task(page, "写文章页模板").click();
-  await expect(part(page, "备注").getByRole("textbox")).toHaveValue("没写完");
   await about.fill("后退了");
   await page.goBack();
   await expect.poll(saved).toBe("后退了");
 });
 
-test("抽屉-3 补-7 连不上时，改到一半的文字留着，重试后保存", async ({ page, program }) => {
+test("抽屉-3 备注写到一半，点别处不关闭并提示；按 Esc 算取消，不留草稿", async ({ page, program }) => {
+  await open(page, program, "/cards/blog?task=page");
+  const notes = part(page, "备注");
+  const input = notes.getByRole("textbox", { name: "新备注" });
+  await expect(input).toHaveCount(0);
+  await notes.getByRole("button", { name: "写备注" }).click();
+  await expect(input).toBeFocused();
+  await input.fill("没写完");
+  for (const elsewhere of [task(page, "整体测试"), drawer(page).getByRole("button", { name: "关闭" }), button(page, "返回")]) {
+    await elsewhere.click();
+    await expect(toast(page)).toContainText("请先保存或取消");
+    await expect(input).toHaveValue("没写完");
+    await expect(input).toBeFocused();
+  }
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveCount(0);
+  await expect(drawer(page)).toBeVisible();
+  await notes.getByRole("button", { name: "写备注" }).click();
+  await expect(input).toHaveValue("");
+  await task(page, "整体测试").click();
+  await expect(page).toHaveURL(/task=test$/);
+});
+
+test("补-7 连不上时，说明里写的内容还在，重试后保存", async ({ page, program }) => {
   await open(page, program, "/cards/blog?task=page");
   const about = drawer(page).getByRole("textbox", { name: "说明" });
   await about.fill("断线时改的");
   await program.stop();
-  await page.keyboard.press("Escape");
+  await about.blur();
   await expect(page.getByRole("alert")).toContainText("还没有保存");
-  await task(page, "写文章页模板").click();
   await expect(about).toHaveValue("断线时改的");
   await program.start();
   await page.getByRole("alert").getByRole("button", { name: "重试" }).click();
@@ -102,27 +122,53 @@ test("抽屉-4 件-13 点空白处、叉或 Esc 关闭；每次只关最上面�
   await expect(start).toBeFocused();
 });
 
-test("抽屉-5 改状态立即生效，原因之后再写；更早的也能补写", async ({ page, program }) => {
+test("抽屉-5 记录-2 选新状态后写原因，确定才一起保存；取消不变；之后只能看", async ({ page, program }) => {
   await open(page, program, "/cards/blog?task=test");
   const status = drawer(page).getByRole("group", { name: "状态" });
-  const reason = page.getByRole("textbox", { name: "这次变化的原因" });
+  const reason = drawer(page).getByRole("textbox", { name: /^为什么改成/ });
+  const events = () => program.read().statusEvents.filter((row) => row.taskId === "test").sort((a, b) => a.seq - b.seq);
   await expect(status.getByRole("button")).toHaveText(["待开始", "进行中", "已暂停", "已完成"]);
   await expect(reason).toHaveCount(0);
   await status.getByRole("button", { name: "已暂停" }).click();
-  await expect(node(page, "整体测试")).toHaveAttribute("data-status", "paused");
+  await expect(drawer(page).getByRole("textbox", { name: "为什么改成“已暂停”" })).toBeFocused();
+  await expect(node(page, "整体测试")).toHaveAttribute("data-status", "todo");
   await reason.fill("等模板");
-  await reason.press("Enter");
-  await expect(toast(page)).toContainText("原因已保存");
-  await status.getByRole("button", { name: "待开始" }).click();
+  await task(page, "写文章页模板").click();
+  await expect(toast(page)).toContainText("请先保存或取消");
+  await drawer(page).getByRole("button", { name: "取消" }).click();
+  await expect(reason).toHaveCount(0);
+  await expect(status.getByRole("button", { pressed: true })).toHaveText("待开始");
+  expect(events()).toEqual([]);
+
+  await status.getByRole("button", { name: "已暂停" }).click();
   await expect(reason).toHaveValue("");
+  await reason.fill("等模板写完");
+  await reason.press("Enter");
+  await expect(node(page, "整体测试")).toHaveAttribute("data-status", "paused");
+  await expect(reason).toHaveCount(0);
+  await status.getByRole("button", { name: "待开始" }).click();
+  await drawer(page).getByRole("button", { name: "确定" }).click();
+  await expect(toast(page)).toContainText("已改为“待开始”");
+  expect(events().map((row) => [row.toStatus, row.desc])).toEqual([["paused", "等模板写完"], ["todo", null]]);
   await drawer(page).getByText("状态记录").click();
-  const old = drawer(page).getByRole("textbox", { name: "原因", exact: true }).last();
-  await expect(old).toHaveValue("等模板");
-  await old.fill("等模板写完");
-  await old.blur();
-  await expect(toast(page)).toContainText("原因已保存");
-  const events = program.read().statusEvents.filter((row) => row.taskId === "test").sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
-  expect(events.map((row) => [row.toStatus, row.desc])).toEqual([["paused", "等模板写完"], ["todo", null]]);
+  await expect(drawer(page).getByText("等模板写完")).toBeVisible();
+  await expect(drawer(page).getByRole("textbox")).toHaveCount(2);
+});
+
+test("补-7 连不上时，写好的原因还在，重试后状态和原因一起保存", async ({ page, program }) => {
+  await open(page, program, "/cards/blog?task=test");
+  await drawer(page).getByRole("group", { name: "状态" }).getByRole("button", { name: "已暂停" }).click();
+  const reason = drawer(page).getByRole("textbox", { name: /^为什么改成/ });
+  await reason.fill("断线");
+  await program.stop();
+  await reason.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("还没有保存");
+  await expect(reason).toHaveValue("断线");
+  await program.start();
+  await page.getByRole("alert").getByRole("button", { name: "重试" }).click();
+  await expect(node(page, "整体测试")).toHaveAttribute("data-status", "paused");
+  await expect(reason).toHaveCount(0);
+  expect(program.read().statusEvents.filter((row) => row.taskId === "test").map((row) => row.desc)).toEqual(["断线"]);
 });
 
 test("抽屉-5 卡片-6 卡片-7 整卡暂停、一起恢复", async ({ page, program }) => {
@@ -141,6 +187,7 @@ test("抽屉-5 卡片-6 卡片-7 整卡暂停、一起恢复", async ({ page, pr
 test("抽屉-6 前一步没做完时照样能改，提示里说一句", async ({ page, program }) => {
   await open(page, program, "/cards/blog?task=seo");
   await drawer(page).getByRole("group", { name: "状态" }).getByRole("button", { name: "进行中" }).click();
+  await page.keyboard.press("Enter");
   await expect(toast(page)).toContainText("已改为“进行中”，前一步“写文章页模板”还没有做完");
   expect(program.read().tasks.find((row) => row.id === "seo")!.status).toBe("in_progress");
 });
@@ -175,6 +222,7 @@ test("抽屉-8 卡片的关联包括里面的，写明来自哪一个；能添�
 test("抽屉-9 备注新的在上，改过的写“已修改”，能删除和撤销", async ({ page, program }) => {
   await open(page, program, "/cards/blog?task=page");
   const notes = part(page, "备注");
+  await notes.getByRole("button", { name: "写备注" }).click();
   await notes.getByRole("textbox").fill("最新的");
   await notes.getByRole("textbox").press("Control+Enter");
   await expect(notes.getByRole("listitem")).toContainText(["最新的", "先做最简单的", "目录以后再加"]);

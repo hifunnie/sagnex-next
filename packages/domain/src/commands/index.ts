@@ -38,8 +38,8 @@ export const commandInputs = {
   "update-task": z.object({ id, from: taskFields.partial(), to: taskFields.partial() }),
   /** rest：删除后会断开时，前后接上还是断开（任务-6） */
   "delete-task": z.object({ id, rest: z.enum(["join", "split"]).default("join") }),
-  "set-task-status": z.object({ id, from: taskSchema.shape.status, to: taskSchema.shape.status }),
-  "set-status-reason": z.object({ eventId: id, from: statusEventSchema.shape.desc, to: statusEventSchema.shape.desc }),
+  /** desc 是为什么改，和状态一起写下，之后不能改（记录-2） */
+  "set-task-status": z.object({ id, from: taskSchema.shape.status, to: taskSchema.shape.status, desc: statusEventSchema.shape.desc.default(null) }),
   "link-tasks": z.object({ fromTaskId: id, toTaskId: id }),
   "unlink-tasks": z.object({ fromTaskId: id, toTaskId: id }),
   "update-stream": z.object({ id, from: streamFields.partial(), to: streamFields.partial() }),

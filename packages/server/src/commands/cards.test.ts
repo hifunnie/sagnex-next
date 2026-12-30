@@ -62,7 +62,6 @@ describe("卡片", () => {
       { name: "delete-task", input: { id: "t2" } },
       { name: "link-tasks", input: { fromTaskId: "t3", toTaskId: "t4" } },
       { name: "unlink-tasks", input: { fromTaskId: "t1", toTaskId: "t2" } },
-      { name: "set-status-reason", input: { eventId: "e3", from: "等数据", to: null } },
       { name: "add-note", input: { id: "n9", targetType: "task", targetId: "t2", content: "x" } },
       { name: "update-note", input: { id: "n1", from: "第三页待确认", to: "x" } },
       { name: "delete-note", input: { id: "n1", rev: 1 } },

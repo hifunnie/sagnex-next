@@ -25,7 +25,6 @@ import { renameFilter } from "./rename-filter.ts";
 import { resumeCard } from "./resume-card.ts";
 import { saveFilter } from "./save-filter.ts";
 import { setArchived } from "./set-archived.ts";
-import { setStatusReason } from "./set-status-reason.ts";
 import { setTaskStatus } from "./set-task-status.ts";
 import { tagCard } from "./tag-card.ts";
 import { undoProblem } from "./undo-check.ts";
@@ -49,7 +48,6 @@ const COMMANDS: { [N in WorkspaceCommand]: RunCommand<N> } = {
   "update-task": updateTask,
   "delete-task": deleteTask,
   "set-task-status": setTaskStatus,
-  "set-status-reason": setStatusReason,
   "link-tasks": linkTasks,
   "unlink-tasks": unlinkTasks,
   "add-soft-link": addSoftLink,

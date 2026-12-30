@@ -15,9 +15,10 @@ interface FieldProps {
   readOnly?: boolean;
   maxLength?: number;
   onBlur?: () => void;
+  /** 出现时光标就放进去 */
+  focused?: boolean;
 }
 
-/** 出现时光标就放进去。 */
 const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
 function Labelled({ label, hideLabel = false, children }: { label: string; hideLabel?: boolean; children: (id: string) => ReactNode }) {
@@ -45,7 +46,7 @@ export const Stack = ({ label, children }: { label: string; children: ReactNode 
 const nameOf = ({ label, hideLabel }: FieldProps) => (hideLabel ? { "aria-label": label } : {});
 
 /** 一行文字。onEnter 在按回车时触发，正在打拼音时不会。 */
-export function TextField({ onEnter, ...props }: FieldProps & { onEnter?: () => void }) {
+export function TextField({ onEnter, focused = false, ...props }: FieldProps & { onEnter?: () => void }) {
   const { label, hideLabel = false, onChange, ...rest } = props;
   return (
     <Labelled label={label} hideLabel={hideLabel}>
@@ -53,6 +54,7 @@ export function TextField({ onEnter, ...props }: FieldProps & { onEnter?: () => 
         <input
           {...rest}
           {...nameOf(props)}
+          ref={focused ? focusOnShow : undefined}
           id={id}
           className={styles.input}
           onChange={(event) => onChange(event.target.value)}
@@ -65,8 +67,8 @@ export function TextField({ onEnter, ...props }: FieldProps & { onEnter?: () => 
   );
 }
 
-/** 多行文字，随内容变高。onSubmit 在按 Ctrl + 回车时触发，正在打拼音时不会。 */
-export function TextArea({ onSubmit, focused = false, ...props }: FieldProps & { onSubmit?: () => void; focused?: boolean }) {
+/** 多行文字，随内容变高。onSubmit 在按 Ctrl + 回车时触发，正在打拼音时不会。quiet：平时没有边框，鼠标经过时才有。 */
+export function TextArea({ onSubmit, focused = false, quiet = false, ...props }: FieldProps & { onSubmit?: () => void; quiet?: boolean }) {
   const { label, hideLabel = false, onChange, ...rest } = props;
   return (
     <Labelled label={label} hideLabel={hideLabel}>
@@ -77,7 +79,7 @@ export function TextArea({ onSubmit, focused = false, ...props }: FieldProps & {
           ref={focused ? focusOnShow : undefined}
           id={id}
           rows={2}
-          className={styles.input}
+          className={quiet ? styles.inline : styles.input}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || isComposing(event)) return;
@@ -90,21 +92,21 @@ export function TextArea({ onSubmit, focused = false, ...props }: FieldProps & {
   );
 }
 
-/** 看起来是文字，点一下就能改。用在详情里的名称和说明。 */
-export function InlineText({ title = false, ...props }: Omit<FieldProps, "hideLabel"> & { title?: boolean }) {
+/** 看起来是标题，点一下就能改。用在详情里的名称。 */
+export function InlineTitle(props: Omit<FieldProps, "hideLabel" | "focused">) {
   const { label, onChange, ...rest } = props;
   // 名称只有一行：回车就是写完了，粘贴进来的换行变成空格。
-  const clean = (text: string) => (title ? text.replace(/\s*\n\s*/g, " ") : text);
+  const clean = (text: string) => text.replace(/\s*\n\s*/g, " ");
   return (
     <textarea
       {...rest}
       aria-label={label}
       rows={1}
       className={styles.inline}
-      data-title={title || undefined}
+      data-title
       onChange={(event) => onChange(clean(event.target.value))}
       onKeyDown={(event) => {
-        if (!title || event.key !== "Enter" || isComposing(event)) return;
+        if (event.key !== "Enter" || isComposing(event)) return;
         event.preventDefault();
         event.currentTarget.blur();
       }}

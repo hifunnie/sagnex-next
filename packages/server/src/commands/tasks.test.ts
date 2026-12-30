@@ -165,12 +165,13 @@ describe("连先后", () => {
 });
 
 describe("状态记录和备注", () => {
-  it("记录-2 原因可以补写、修改、清空，最多 140 字", () => {
-    const reason = (from: string | null, to: string | null): AnyCommand => ({ name: "set-status-reason", input: { eventId: "e3", from, to } });
-    const after = runAndUndo(reason("等数据", " "));
-    expect(eventsOf(after, "t2")).toMatchObject([{ desc: null, occurredAt: "2026-12-03T01:00:00.000Z", toStatus: "paused" }]);
-    expect(() => run(reason("等数据", "长".repeat(141)))).toThrow();
-    expect(() => run(reason(null, "x"))).toThrow("别处改过");
+  it("记录-2 原因在切换状态时一起写下，可以不写，最多 140 字；没有单独改原因的操作", () => {
+    const change = (desc?: string): AnyCommand => ({ name: "set-task-status", input: { id: "t2", from: "paused", to: "done", desc } });
+    expect(eventsOf(runAndUndo(change(" 数据齐了 ")), "t2").at(-1)).toMatchObject({ toStatus: "done", desc: "数据齐了" });
+    expect(eventsOf(runAndUndo(change(" ")), "t2").at(-1)).toMatchObject({ toStatus: "done", desc: null });
+    expect(eventsOf(runAndUndo(change()), "t2").at(-1)).toMatchObject({ toStatus: "done", desc: null });
+    expect(() => run(change("长".repeat(141)))).toThrow();
+    expect(Object.keys(commandInputs).filter((name) => name.includes("reason"))).toEqual([]);
   });
 
   it("记录-5 撤销状态变化会去掉那条记录，手动改回去算新的变化", () => {
