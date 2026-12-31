@@ -50,6 +50,12 @@ it("备份-2、备份-44：按规则清理旧的；恢复前、更新前存的�
   expect(files().some((name) => name.endsWith("before-import.json"))).toBe(false);
 });
 
+it("备份-44：同一秒里存的几份，也按存的先后排", async () => {
+  const { drop, keeper } = await ready();
+  for (const what of ["before-import.json", "before-1.2.0.json", "daily.json"]) drop(1, what);
+  expect((await keeper.shelf.list(LOCAL)).map(({ reason }) => reason)).toEqual(["restore", null, "update"]);
+});
+
 it("备份-3：和手动导出的是同一种文件，能用来恢复；没成功时程序照常运行，并写明原因", async () => {
   const { files, folder, keeper, state, view } = await ready();
   await keeper.run(LOCAL, day(1));

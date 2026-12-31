@@ -29,6 +29,20 @@ test("抽屉-1 选中的任务看得见，不被抽屉挡住；窄屏上抽屉�
   await expect.poll(async () => (await drawer(page).boundingBox())!.width).toBeCloseTo(wide, 1);
 });
 
+test("抽屉-1 打开抽屉时左边不动，只有会被挡住的那条任务流自己滚动", async ({ page, program }) => {
+  for (const width of [1100, 1500, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, program);
+    const title = page.getByRole("heading", { level: 1 });
+    await node(page, "写第一篇").scrollIntoViewIfNeeded();
+    const before = { title: await title.boundingBox(), task: await node(page, "写第一篇").boundingBox() };
+    await task(page, "写第一篇").click();
+    await expect(drawer(page)).toBeVisible();
+    const after = { title: await title.boundingBox(), task: await node(page, "写第一篇").boundingBox() };
+    expect([after.title!.x, after.title!.y, after.task!.x]).toEqual([before.title!.x, before.title!.y, before.task!.x]);
+  }
+});
+
 test("抽屉-2 名称和说明直接改，离开就保存；名称不能空着；可以撤销", async ({ page, program }) => {
   await open(page, program, "/cards/blog?task=page");
   const name = drawer(page).getByRole("textbox", { name: "名称" });

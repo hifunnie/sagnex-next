@@ -274,6 +274,7 @@
 }
 
 .task:hover .plus,
+[data-link="from"] .plus,
 .plus:has(button:focus-visible, [aria-expanded="true"]) {
   opacity: 1;
   transform: none;

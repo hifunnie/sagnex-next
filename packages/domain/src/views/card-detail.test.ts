@@ -5,7 +5,7 @@ import { hasLoop } from "../rules/order.ts";
 import { partsUnlinked, partsWithout } from "../rules/removal.ts";
 import { sampleWorkspace } from "../testing.ts";
 import { buildCardDetail, foldDone } from "./card-detail.ts";
-import { cardLinksOf, linkableTasks, relatable } from "./choices.ts";
+import { cardLinksOf, dragTargets, linkableTasks, relatable } from "./choices.ts";
 
 const ids = (rows: readonly { id: string }[]) => rows.map((row) => row.id);
 
@@ -59,6 +59,16 @@ describe("卡片详情", () => {
     expect(ids(linkableTasks(ws, "t1", "before"))).toEqual(["t4"]);
     ws.streams[1]!.archivedAt = "2026-12-09T00:00:00.000Z";
     expect(ids(linkableTasks(ws, "t1", "before"))).toEqual([]);
+  });
+
+  it("详情-15 详情-16 拖线能连的：同一条任务流里直接连，别的任务流里没关联过的还能选软关联", () => {
+    const ws = sampleWorkspace();
+    expect(dragTargets(ws, "t1")).toEqual([
+      { id: "t3", sameStream: true, soft: false },
+      { id: "t4", sameStream: false, soft: true },
+    ]);
+    ws.softLinks.push({ ...ws.softLinks[0]!, id: "l2", fromType: "task", fromId: "t4", toType: "task", toId: "t1" });
+    expect(dragTargets(ws, "t1")[1]).toEqual({ id: "t4", sameStream: false, soft: false });
   });
 
   it("关联-2 只列出能关联的；抽屉-8 卡片的关联包括里面的，并知道来自哪一个", () => {

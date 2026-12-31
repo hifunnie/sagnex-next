@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { nextTagColor, placeOf, Refusal, type Scope, tagKey, type Target, type Workspace } from "@sagnex/domain";
+import { nextTagColor, placeOf, Refusal, type Scope, tagNamed, type Target, type Workspace } from "@sagnex/domain";
 import type { AgentInput, AgentWriteName } from "@sagnex/domain/agent";
 import type { Apply } from "../commands/index.ts";
 import { buildStream, newTask } from "./build-streams.ts";
@@ -28,7 +28,7 @@ function edits<T extends { id: string; rev: number }>(rows: readonly T[], { id, 
 
 /** 按名称贴标签，没有就新建。 */
 function tagByName(workspace: Workspace, apply: Apply, cardId: string, name: string): Workspace {
-  const tag = workspace.tags.find((row) => tagKey(row.name) === tagKey(name));
+  const tag = tagNamed(workspace.tags, name);
   if (tag) return apply(workspace, "tag-card", { cardId, tagId: tag.id, on: true });
   return apply(workspace, "create-tag", { id: randomUUID(), name, color: nextTagColor(workspace.tags), cardId });
 }
@@ -75,7 +75,7 @@ export const WRITES: { [N in AgentWriteName]: Write<N> } = {
   }),
   tag_card: (workspace, { cardId, tag: name, on }, apply) => {
     if (on) return { workspace: tagByName(workspace, apply, cardId, name), target: card(cardId) };
-    const tag = workspace.tags.find((row) => tagKey(row.name) === tagKey(name));
+    const tag = tagNamed(workspace.tags, name);
     if (!tag) throw new Refusal(`没有“${name}”这个标签。`);
     return { workspace: apply(workspace, "tag-card", { cardId, tagId: tag.id, on: false }), target: card(cardId) };
   },

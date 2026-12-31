@@ -16,6 +16,7 @@ const streamFields = streamSchema.pick({ title: true, description: true });
 const cardFields = cardSchema.pick({ title: true, description: true });
 const tagFields = tagSchema.pick({ name: true, color: true });
 const id = taskSchema.shape.id;
+const newTag = tagFields.extend({ id });
 
 /** 新任务放在哪里：单独一条新任务流、放进空的任务流、接在某个任务后面或前面。 */
 const taskPlace = z.discriminatedUnion("kind", [
@@ -44,7 +45,8 @@ export const commandInputs = {
   "unlink-tasks": z.object({ fromTaskId: id, toTaskId: id }),
   "update-stream": z.object({ id, from: streamFields.partial(), to: streamFields.partial() }),
   "delete-stream": z.object({ id }),
-  "create-card": cardFields.extend({ id, tagIds: z.array(id) }),
+  /** newTags 是当场新建的标签，和卡片一起保存；要贴上的都写在 tagIds 里（顶-4） */
+  "create-card": cardFields.extend({ id, tagIds: z.array(id), newTags: z.array(newTag).default([]) }),
   "update-card": z.object({ id, from: cardFields.partial(), to: cardFields.partial() }),
   "delete-card": z.object({ id }),
   /** 归档或恢复一张卡片、一条任务流 */
@@ -56,7 +58,7 @@ export const commandInputs = {
   "update-soft-link": z.object({ id, from: softLinkSchema.shape.description, to: softLinkSchema.shape.description }),
   "delete-soft-link": z.object({ id }),
   /** 写了 cardId 时，同时贴到这张卡片上 */
-  "create-tag": tagFields.extend({ id, cardId: id.nullable() }),
+  "create-tag": newTag.extend({ cardId: id.nullable() }),
   "update-tag": z.object({ id, from: tagFields.partial(), to: tagFields.partial() }),
   "delete-tag": z.object({ id }),
   /** 把 id 并入 intoId，id 不再存在 */
@@ -77,6 +79,7 @@ export type CommandInput<N extends CommandName> = z.input<(typeof commandInputs)
 export type CheckedInput<N extends CommandName> = z.output<(typeof commandInputs)[N]>;
 
 export type TaskPlace = z.infer<typeof taskPlace>;
+export type NewTag = z.infer<typeof newTag>;
 export type TaskFields = z.infer<typeof taskFields>;
 export type CardFields = z.infer<typeof cardFields>;
 export type StreamFields = z.infer<typeof streamFields>;

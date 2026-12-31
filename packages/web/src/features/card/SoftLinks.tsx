@@ -4,6 +4,7 @@ import { perform } from "@/data/perform";
 import { openCard, type Target } from "@/data/route";
 import { Button, DrawerSection, Hint, Icon, IconButton, LinkRow, ListPopover, StatusMark, TextField } from "@/ui";
 import { FormDialog } from "../shared/FormDialog";
+import { relate } from "./connect";
 
 const MAX_DESCRIPTION = 140;
 const KINDS = { card: "卡片", stream: "任务流", task: "任务" };
@@ -27,17 +28,13 @@ function DescriptionDialog({ link, onClose }: { link: SoftLink; onClose: () => v
 
 /** 和谁有关：能选卡片、任务流、任务，不能建立的不出现（关联-1、关联-2）。 */
 function AddLink({ workspace, target }: { workspace: Workspace; target: Target }) {
-  const add = (to: Target, title: string) => {
-    const ends = { fromType: target.type, fromId: target.id, toType: to.type, toId: to.id };
-    void perform({ name: "add-soft-link", input: { id: crypto.randomUUID(), ...ends, description: null } }, `已关联“${title}”`);
-  };
   const items = () =>
     relatable(workspace, target).map(({ target: to, place }) => ({
       id: `${to.type} ${to.id}`,
       text: titleOf(place),
       sub: to.type === "card" ? KINDS.card : `${KINDS[to.type]} · ${place.card.title}`,
       lead: leadOf(to.type, place),
-      onChoose: () => add(to, titleOf(place)),
+      onChoose: () => relate(target, to, titleOf(place)),
     }));
   return (
     <ListPopover

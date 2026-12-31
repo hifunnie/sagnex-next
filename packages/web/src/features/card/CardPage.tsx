@@ -2,10 +2,11 @@ import { buildCardDetail, type CardDetail, type DetailStream, placeOf, type Task
 import { useMemo, useState } from "react";
 import { openCard, openPage, type Route, type Target } from "@/data/route";
 import { useToday } from "@/data/use-today";
-import { Banner, BarSpace, Blank, Button, Divider, Page, TopBar } from "@/ui";
+import { Banner, BarSpace, Blank, Button, Divider, LinkArea, Page, TopBar } from "@/ui";
 import { CreateTaskDialog } from "../shared/CreateTaskDialog";
 import { BackButton, CardBar } from "./CardBar";
 import { CardHero } from "./CardHero";
+import { dropLink, linkLines } from "./connect";
 import { ItemDrawer } from "./ItemDrawer";
 import { type LaneActions, StreamLane } from "./StreamLane";
 
@@ -114,7 +115,9 @@ export function CardPage({ workspace, route: { cardId, open, edit } }: { workspa
       <Page reading beside={opened !== null}>
         {detail.card.archivedAt && <Banner>这张卡片已归档，只能看，不能改。要修改请先恢复。</Banner>}
         <CardHero workspace={workspace} detail={detail} />
-        <Lanes {...shared} detail={detail} open={opened?.open ?? null} showDone={done.on} showArchived={old.on} onShowDone={done.toggle} />
+        <LinkArea targetsOf={(from) => linkLines(workspace, from)} onLink={(from, to) => dropLink(workspace, from, to)}>
+          <Lanes {...shared} detail={detail} open={opened?.open ?? null} showDone={done.on} showArchived={old.on} onShowDone={done.toggle} />
+        </LinkArea>
       </Page>
       {opened && <ItemDrawer {...shared} target={opened.open} place={opened.place} edit={edit} onClose={close} />}
       {newTask && <CreateTaskDialog workspace={workspace} cardId={cardId} place={newTask} onClose={() => setNewTask(null)} />}

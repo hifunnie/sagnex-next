@@ -38,6 +38,14 @@ describe("卡片", () => {
     expect(() => run({ name: "create-card", input: { ...card, id: "c7", tagIds: ["无"] } })).toThrow("标签已经不在");
   });
 
+  it("顶-4 当场新建的标签和卡片一起保存、一起撤销，重名时都不保存", () => {
+    const input = { id: "c9", title: "搬家", description: null, tagIds: ["g1", "g9"], newTags: [{ id: "g9", name: " 旅行 ", color: "amber" as const }] };
+    const after = runAndUndo({ name: "create-card", input });
+    expect(after.tags.find((tag) => tag.id === "g9")).toMatchObject({ name: "旅行", color: "amber" });
+    expect(after.cardTags.filter((row) => row.cardId === "c9").map((row) => row.tagId)).toEqual(["g1", "g9"]);
+    expect(() => run({ name: "create-card", input: { ...input, newTags: [{ ...input.newTags[0]!, name: "工作" }] } })).toThrow("已经有标签");
+  });
+
   it("卡片-2 改名称和说明，别处刚改过时拒绝", () => {
     const edit = (from: string, to: string): AnyCommand => ({ name: "update-card", input: { id: "c1", from: { title: from }, to: { title: to } } });
     expect(runAndUndo(edit("年终总结", "总结")).cards[0]).toMatchObject({ title: "总结", rev: 2 });

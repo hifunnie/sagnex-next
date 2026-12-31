@@ -17,6 +17,7 @@ import {
   Inline,
   InlineTitle,
   Lane,
+  LinkArea,
   LinkRow,
   ListPopover,
   Options,
@@ -119,7 +120,9 @@ export function DetailSamples() {
       <Banner>这张卡片已归档，只能看，不能改。要修改请先恢复。</Banner>
       <Lane label="示例任务流" selected={false}>
         <StreamHead title="开发上线" about={null} status="in_progress" done={3} total={7} onOpen={say("打开任务流")} />
-        <FlowMap nodes={nodes} links={links} selectedId={picked} />
+        <LinkArea targetsOf={() => new Map(others.map(({ id }, index) => [id, index % 2 ? "dashed" : "solid"]))} onLink={(_, to) => ({ title: "连成什么", groups: [{ items: [{ id: to, text: "作为后一步", icon: "merge", onChoose: say("已连接") }] }] })}>
+          <FlowMap nodes={nodes} links={links} selectedId={picked} />
+        </LinkArea>
       </Lane>
       <Divider title="已全部完成的任务流" count={1} />
       <EmptySlot onClick={say("添加第一个任务")}>添加第一个任务</EmptySlot>

@@ -22,7 +22,8 @@ interface FieldProps {
   about?: string | undefined;
 }
 
-const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+/** 一出现就把光标放进去。 */
+export const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
 function Labelled({ label, hideLabel = false, about, children }: { label: string; hideLabel?: boolean; about?: string | undefined; children: (id: string) => ReactNode }) {
   const id = useId();

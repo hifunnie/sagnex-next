@@ -34,9 +34,11 @@ function backupOf({ name, bytes }: StoredFile, { naming, pinned }: Viewer): Stor
 /** 一个位置里的全部备份，新的在前。 */
 export const backupsIn = async (place: Place, viewer: Viewer, stop: AbortSignal) => backupsAmong(await step(stop, (signal) => place.list(signal)), viewer);
 
-function backupsAmong(files: readonly StoredFile[], viewer: Viewer): StoredBackup[] {
-  return files.flatMap((file) => backupOf(file, viewer) ?? []).toSorted((a, b) => (a.savedAt < b.savedAt ? 1 : -1));
-}
+/** 时间只记到秒。同一秒里的：更新前存的最早，恢复前存的最晚。 */
+const turnOf = ({ reason }: StoredBackup) => ({ update: 0, none: 1, restore: 2 })[reason ?? "none"];
+const newerFirst = (a: StoredBackup, b: StoredBackup) => (a.savedAt === b.savedAt ? turnOf(b) - turnOf(a) : a.savedAt < b.savedAt ? 1 : -1);
+
+const backupsAmong = (files: readonly StoredFile[], viewer: Viewer): StoredBackup[] => files.flatMap((file) => backupOf(file, viewer) ?? []).toSorted(newerFirst);
 
 /** 一共几份、多大。有一份不知道大小，就不说总共多大。 */
 export const stockOf = (backups: readonly StoredBackup[]): BackupStock => ({

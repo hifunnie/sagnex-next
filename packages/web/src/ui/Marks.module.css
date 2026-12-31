@@ -153,6 +153,33 @@
   height: var(--height-small);
 }
 
+/* 按钮和输入框一样大，换过来时别的东西不动。 */
+.newTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 116px;
+  height: var(--height-small);
+  padding: 0 var(--space-5);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-round);
+  outline: none;
+  color: var(--text-soft);
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-medium);
+}
+
+.newTag:hover,
+.newTag:focus {
+  border-color: var(--accent);
+}
+
+input.newTag {
+  border-style: solid;
+  background: var(--bg-surface);
+}
+
 .choices button[aria-pressed="true"] {
   box-shadow: var(--shadow-chosen);
 }

@@ -41,7 +41,7 @@ export function FlowMap({ nodes, links, selectedId }: FlowMapProps) {
   }, [selectedId, left, top]);
 
   return (
-    <div ref={root} className={styles.scroll}>
+    <div ref={root} className={styles.scroll} data-flow-scroll>
       <div className={styles.map} style={{ width: layout.width + ROOM, height: layout.height }}>
         <svg width={layout.width} height={layout.height} aria-hidden="true">
           {layout.routes.map(({ link: { from, to }, boxes }) => {
@@ -57,7 +57,7 @@ export function FlowMap({ nodes, links, selectedId }: FlowMapProps) {
         {nodes.map(({ id, content }) => {
           const box = layout.boxes.get(id);
           return (
-            <div key={id} className={styles.node} data-selected-node={id === selectedId || undefined} style={{ left: box?.left, top: box?.top }}>
+            <div key={id} className={styles.node} data-flow-node={id} data-selected-node={id === selectedId || undefined} style={{ left: box?.left, top: box?.top }}>
               {content}
             </div>
           );

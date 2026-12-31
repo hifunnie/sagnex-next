@@ -41,3 +41,21 @@
   position: absolute;
   scroll-margin: 110px 24px 24px;
 }
+
+/* 正在拖线：能连的亮，不能连的淡（详情-15）。 */
+.node[data-link] {
+  border-radius: var(--radius-control);
+  transition: opacity var(--speed-hover), box-shadow var(--speed-hover);
+}
+
+.node[data-link="no"] {
+  opacity: 0.35;
+}
+
+.node[data-link="yes"] {
+  box-shadow: var(--shadow-linkable);
+}
+
+.node[data-link="over"] {
+  box-shadow: var(--shadow-link-over);
+}

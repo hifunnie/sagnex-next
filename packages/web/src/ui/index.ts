@@ -12,8 +12,11 @@ export { GraphMap, type GraphEdge, type GraphMapProps, type GraphNode } from "./
 export * from "./Icon";
 export * from "./List";
 export * from "./Layout";
+export { LinkArea } from "./LinkArea";
+export type { LinkLine } from "./link-line";
 export * from "./Marks";
 export * from "./News";
+export { NewTag } from "./NewTag";
 export * from "./Notes";
 export * from "./OverviewCard";
 export { Overlays } from "./Overlays";

@@ -71,7 +71,7 @@ export function TagChip({ name, color }: Pick<TagInfo, "name" | "color">) {
 }
 
 /** 点一下选上，再点一下取消的标签。 */
-export function TagChoices({ tags, value, onChange }: { tags: readonly TagInfo[]; value: readonly string[]; onChange: (ids: string[]) => void }) {
+export function TagChoices({ tags, value, onChange, children }: { tags: readonly TagInfo[]; value: readonly string[]; onChange: (ids: string[]) => void; children?: ReactNode }) {
   return (
     <div role="group" aria-label="标签" className={styles.choices}>
       {tags.map(({ id, name, color }) => {
@@ -82,6 +82,7 @@ export function TagChoices({ tags, value, onChange }: { tags: readonly TagInfo[]
           </button>
         );
       })}
+      {children}
     </div>
   );
 }

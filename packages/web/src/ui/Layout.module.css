@@ -1,6 +1,10 @@
+/* 左右各留多少是算出来的，不用 auto：抽屉打开、右边让出位置时，左边停在原处（抽屉-1）。 */
 .page {
-  max-width: 1720px;
-  margin-inline: auto;
+  --page-max: 1720px;
+  --page-side: max(0px, (100% - var(--page-max)) / 2);
+
+  max-width: var(--page-max);
+  margin-inline: var(--page-side);
   padding: var(--space-9) var(--space-10) var(--space-13);
 }
 
@@ -50,7 +54,7 @@
 }
 
 .page[data-reading="true"] {
-  max-width: 1296px;
+  --page-max: 1296px;
 }
 
 @media (min-width: 721px) {

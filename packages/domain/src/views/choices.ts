@@ -11,6 +11,16 @@ export function linkableTasks(ws: Workspace, taskId: string, side: "before" | "a
     .toSorted(byCreation);
 }
 
+/** 从一个任务拖线出去，能连到哪些任务。soft 是还能选“只是有关联”（详情-16）。 */
+export function dragTargets(ws: Workspace, taskId: string): { id: string; sameStream: boolean; soft: boolean }[] {
+  const streamId = ws.tasks.find((task) => task.id === taskId)?.streamId;
+  return linkableTasks(ws, taskId, "after").map((task) => ({
+    id: task.id,
+    sameStream: task.streamId === streamId,
+    soft: softLinkProblem(ws, { type: "task", id: taskId }, { type: "task", id: task.id }) === null,
+  }));
+}
+
 /** 可以建立软关联的内容：每张卡片后面跟着它的任务流和任务。 */
 export function relatable(ws: Workspace, from: Target): { target: Target; place: Place }[] {
   const placeOf = createPlacer(ws);

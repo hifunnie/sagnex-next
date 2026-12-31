@@ -1,19 +1,18 @@
-import { type DragEvent, type MouseEvent, type PointerEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { Button } from "./Button";
 import { layoutGraph } from "./graph-layout";
 import { arrange, settle } from "./graph-settle";
 import styles from "./GraphMap.module.css";
 import { type ListGroup, ListPopover } from "./List";
 import type { Point, Size } from "./pack";
-import { closePopovers, Popover } from "./Popover";
+import { Popover } from "./Popover";
+import { useDrag } from "./use-drag";
 import { useSize } from "./use-size";
 
 const CARD = { width: 200, height: 74 };
 const GAP = { width: 56, height: 52 };
 /** 线弯一点点，两张卡片正对着时也看得出是一条线 */
 const BEND = 0.06;
-/** 移动得比这还少，算是点了一下 */
-const DRAG_FROM = 4;
 
 export interface GraphNode {
   id: string;
@@ -101,43 +100,10 @@ interface NodeProps {
   onDrag: (to: Point) => void;
 }
 
-/** 按住拖动。拖完松手时不算点击。 */
-function useDrag(at: Point, onDrag: NodeProps["onDrag"]) {
-  const start = useRef<{ pointer: Point; at: Point; moved: boolean } | null>(null);
-  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    const from = start.current;
-    if (!from) return;
-    const by = { x: event.clientX - from.pointer.x, y: event.clientY - from.pointer.y };
-    if (!from.moved && Math.hypot(by.x, by.y) < DRAG_FROM) return;
-    if (!from.moved) {
-      event.currentTarget.setPointerCapture(event.pointerId);
-      closePopovers();
-    }
-    from.moved = true;
-    onDrag({ x: from.at.x + by.x, y: from.at.y + by.y });
-  };
-  return {
-    onDragStart: (event: DragEvent) => event.preventDefault(),
-    onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      if (event.button === 0) start.current = { pointer: { x: event.clientX, y: event.clientY }, at, moved: false };
-    },
-    onPointerMove,
-    onPointerUp: () => {
-      // 拖完松手时会跟着一次点击，等它过去再清掉。
-      if (!start.current?.moved) start.current = null;
-      else setTimeout(() => (start.current = null));
-    },
-    onPointerCancel: () => (start.current = null),
-    onClickCapture: (event: MouseEvent) => {
-      if (start.current?.moved) event.stopPropagation();
-    },
-  };
-}
-
 /** 一张小卡片。鼠标停留时，旁边显示完整的卡片（关系图-3、件-15）。 */
 function Node({ node, at, look, onFocus, onDrag }: NodeProps) {
   const root = useRef<HTMLDivElement>(null);
-  const drag = useDrag(at, onDrag);
+  const { handlers } = useDrag({ begin: () => at, move: (from, _, by) => onDrag({ x: from.x + by.x, y: from.y + by.y }) });
   const related = () => [...(root.current?.parentElement?.querySelectorAll('[data-look="on"]:not(svg)') ?? [])].filter((other) => other !== root.current);
   return (
     <div
@@ -156,7 +122,7 @@ function Node({ node, at, look, onFocus, onDrag }: NodeProps) {
         title={node.title}
         clear={related}
         trigger={() => (
-          <div className={styles.grip} {...drag}>
+          <div className={styles.grip} {...handlers}>
             {node.content}
           </div>
         )}

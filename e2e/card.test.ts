@@ -18,24 +18,6 @@ test("顶-2 顶栏换成返回等按钮；在卡片里换来换去，返回仍�
   await expect(page.getByRole("heading", { name: "正在进行" })).toBeVisible();
 });
 
-test("顶-3 顶-4 在主页面新建卡片，名称必填，完成后直接打开", async ({ page, program }) => {
-  await page.goto(`${program.url}/all`);
-  await button(page, "新建").click();
-  const form = dialog(page, "新建卡片");
-  await expect(form.getByRole("button", { name: "新建并打开" })).toBeDisabled();
-  await form.getByRole("textbox", { name: "名称" }).fill("学做饭");
-  await form.getByRole("textbox", { name: "说明，可以不写" }).fill("先学三道菜");
-  await form.getByRole("button", { name: "学习" }).click();
-  await form.getByRole("button", { name: "新建并打开" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "学做饭" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "还没有任务" })).toBeVisible();
-  const { cards, cardTags, streams } = program.read();
-  const made = cards.find((card) => card.title === "学做饭")!;
-  expect(made.description).toBe("先学三道菜");
-  expect(cardTags.filter((row) => row.cardId === made.id)).toHaveLength(1);
-  expect(streams.filter((row) => row.cardId === made.id)).toHaveLength(0);
-});
-
 test("顶-3 顶-5 在详情里新建任务，状态只有两种，可以选放在哪里", async ({ page, program }) => {
   await open(page, program);
   await button(page, "新建任务").click();
@@ -162,7 +144,7 @@ test("详情-9 全部做完时写明几个任务全部完成，不像空卡片",
   await expect(task(page, "订往返机票")).toBeVisible();
 });
 
-test("详情-10 补-8 鼠标经过出现“+”，可以新建前后一步、连到已有的；不能拖线", async ({ page, program }) => {
+test("详情-10 鼠标经过出现“+”，可以新建前后一步、连到已有的", async ({ page, program }) => {
   await open(page, program);
   const add = node(page, "整体测试").getByRole("button", { name: "接着做什么" });
   await page.mouse.move(5, 500);
