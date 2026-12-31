@@ -62,6 +62,13 @@ npm ci && npm run build && npm start
 - 改数据库结构：只在 `storage/migrations.ts` 末尾加一步，不改旧的。
 - 发新版：改全部 `package.json` 里的版本号，写更新记录，检查通过后打标签。
 
-## 来源
+## 作者
 
-理念、界面方向和标志来自 [DestineG/SagnexV3](https://github.com/DestineG/SagnexV3)，代码重新编写。
+- [hifunnie](https://github.com/hifunnie)：提出想法、决定设计、试用和把关
+- [Claude](https://claude.com/claude-code)（Anthropic 的 AI）：合作者，编写代码、测试和文档
+
+## 来源和授权
+
+代码用 [MIT](LICENSE) 授权，可以随意使用、修改和分发，保留版权说明就行。
+
+理念、界面方向和标志来自 [DestineG/SagnexV3](https://github.com/DestineG/SagnexV3)，代码重新编写。标志属于原作者，不在 MIT 授权的范围里。
