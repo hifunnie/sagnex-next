@@ -32,7 +32,7 @@ WantedBy=default.target
 `;
 
 /** 设置文件一开始的样子：全部不起作用，等用户自己写。 */
-export const SETTINGS_TEMPLATE = `# Sagnex 的部署设置。去掉行首的 # 才起作用，改完要重新启动。说明见 docs/08-部署.md
+export const SETTINGS_TEMPLATE = `# Sagnex 的部署设置。去掉行首的 # 才起作用，改完要重新启动。说明见 docs/10-部署步骤.md
 
 # 从私人网络打开时，下面三项都要写
 #SAGNEX_LOGIN=tailscale
