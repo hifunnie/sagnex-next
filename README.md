@@ -1,8 +1,22 @@
 # Sagnex
 
-自己电脑上用的个人计划。一张卡片是一件事，里面有几条任务流，每条流里是有先后的任务。
+个人计划软件，在自己的电脑上运行，也可以放到自己的服务器上。一张卡片是一件事，里面有几条任务流，每条流里是有先后的任务。
 
 默认只在本机运行，别的电脑访问不到，数据都在这台电脑上。想在手机或别的电脑上用自己的这一份，见 [部署步骤](docs/10-部署步骤.md)。
+
+## 第一次使用
+
+需要 [Node](https://nodejs.org) 24.15 以上。
+
+```bash
+git clone https://github.com/hifunnie/sagnex-next.git && cd sagnex-next
+```
+
+```bash
+npm ci && npm run build && npm start
+```
+
+再打开 http://127.0.0.1:4320 。想先看看有内容的样子，可以在另一个终端里运行 `npm run demo`，它会加进模拟数据。
 
 ## 使用
 
@@ -47,3 +61,7 @@
 - 加一种备份服务：在 `packages/server/src/backup/services` 写一个文件，登记到 `index.ts`，再加进 `contract.test.ts`。
 - 改数据库结构：只在 `storage/migrations.ts` 末尾加一步，不改旧的。
 - 发新版：改全部 `package.json` 里的版本号，写更新记录，检查通过后打标签。
+
+## 来源
+
+理念、界面方向和标志来自 [DestineG/SagnexV3](https://github.com/DestineG/SagnexV3)，代码重新编写。
