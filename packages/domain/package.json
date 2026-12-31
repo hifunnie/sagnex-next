@@ -1,6 +1,7 @@
 {
   "name": "@sagnex/domain",
   "version": "1.6.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "exports": {
