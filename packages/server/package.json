@@ -1,6 +1,6 @@
 {
   "name": "@sagnex/server",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "@hono/node-server": "2.2.0",
     "@sagnex/domain": "*",
     "hono": "5.0.7",
-    "putget": "file:../../vendor/putget-0.1.0.tgz",
+    "putget": "https://github.com/hifunnie/putget/releases/download/v0.1.1/putget-0.1.1.tgz",
     "zod": "4.6.7"
   }
 }

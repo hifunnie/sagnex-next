@@ -1,5 +1,10 @@
 # 更新记录
 
+## 1.7.1（2027-01-01）
+
+- putget 改成从它自己的发布页安装，仓库里不再放一份安装包。用起来没有变化。
+- 加上 [备份到 Google Drive](docs/11-Google-Drive备份.md) 的说明。
+
 ## 1.7.0（2027-01-01）
 
 - **可以备份到 Google Drive**：设置 → 备份 → 添加。要先在 Google Cloud 里建一个自己的客户端，步骤见 [备份到 Google Drive](docs/11-Google-Drive备份.md)。
