@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { temporaryFolder } from "../testing.ts";
 
-/** 假的 Sagnex：只依赖自己里面的一个包，不用上网。UPGRADE 会升级数据库；BROKEN 启动不了；PICKY 只在真的数据上启动不了。 */
+/** 假的 Sagnex：只依赖自己里面的一个包，不用上网。UPGRADE 会升级数据库；BROKEN 启动不了；PICKY 只在真的数据上启动不了；UNREADABLE 读不出内容。 */
 const PROGRAM = `
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -20,7 +20,7 @@ const db = new DatabaseSync(folder + "/sagnex.sqlite");
 if (!has("UPGRADE") && db.prepare("PRAGMA user_version").get().user_version === 2) throw new Error("数据库太新");
 if (has("UPGRADE")) db.exec("PRAGMA user_version = 2");
 if (has("BROKEN") || (has("PICKY") && folder === "data")) { console.error("故意坏掉"); process.exit(1); }
-createServer((_, res) => res.setHeader("content-type", "application/json").end('{"ok":true}')).listen(Number(process.env.SAGNEX_PORT ?? 4320), "127.0.0.1");
+createServer(({ url }, res) => Object.assign(res, { statusCode: has("UNREADABLE") && url === "/api/workspace" ? 500 : 200 }).setHeader("content-type", "application/json").end('{"ok":true}')).listen(Number(process.env.SAGNEX_PORT ?? 4320), "127.0.0.1");
 `;
 const BUILD = `
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -46,7 +46,7 @@ const write = (folder: string, file: string, text: string) => {
 
 /** 在来源那里发布一版。 */
 function release(version: string, flags = ""): void {
-  const info = { name: "fake", version, private: true, type: "module", workspaces: ["packages/part"], scripts: { build: "node build.js", update: "node packages/server/src/update/main.ts" } };
+  const info = { name: "fake", version, private: true, type: "module", workspaces: ["packages/part"], scripts: { build: "node build.js", update: "node packages/server/src/update/main.ts", "update:read": "node packages/server/src/update/main.ts --read" } };
   write(origin, "package.json", JSON.stringify(info));
   write(origin, "package-lock.json", JSON.stringify({ name: "fake", version, lockfileVersion: 3, requires: true, packages: { "": { name: "fake", version, workspaces: ["packages/part"] }, "node_modules/part": { resolved: "packages/part", link: true }, "packages/part": { version: "1.0.0" } } }));
   write(origin, "flags", flags);
@@ -124,6 +124,16 @@ describe("一条命令更新", { timeout: 60_000 }, () => {
     expect(failed.stderr).toContain(reason);
     expect(failed.stderr).toContain("已经退回原来的版本");
     expectOld();
+  });
+
+  it("部署-28 读一遍是可选的：选了，读不出来就退回；没选就不读", () => {
+    release("1.1.0", "UNREADABLE");
+    const failed = npm(["run", "-s", "update:read"]);
+    expect([failed.status, failed.stderr]).toEqual([1, expect.stringMatching(/读不出你的全部内容[^]*已经退回原来的版本/)]);
+    expectOld();
+    expect(update().status).toBe(0);
+    release("1.2.0");
+    expect(npm(["run", "-s", "update:read"]).stdout).toMatch(/读一遍全部内容[^]*更新好了/);
   });
 
   it("部署-26 更新到一半断电，下次先退回再更新", () => {

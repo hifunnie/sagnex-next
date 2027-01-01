@@ -8,6 +8,8 @@ import { placeOf, runningService, type Service } from "./service.ts";
 import { type Before, forget, interrupted, putBack, remember, savedDatabase, setAside, settle } from "./set-aside.ts";
 
 const ROOT = fileURLToPath(new URL("../../../..", import.meta.url)).replace(/[\\/]$/, "");
+/** 部署-28：要不要用新版把内容读一遍。 */
+const READ = process.argv.includes("--read");
 const say = (text: string) => console.log(text);
 /** 版本号后面带上提交编号：两次发布之间也可能有新代码。 */
 function versionNow(): string {
@@ -86,9 +88,9 @@ async function replace(next: string, before: Before, service: Service | null): P
       npm(ROOT, "安装", "ci", "--include=dev");
     });
     await step("打包…", () => npm(ROOT, "打包", "run", "build"));
-    await step("用数据的副本试着启动…", async () => {
+    await step(READ ? "用数据的副本试着启动，并读一遍全部内容…" : "用数据的副本试着启动…", async () => {
       copyDatabase((service ?? placeOf(ROOT, process.env)).data, savedDatabase(ROOT));
-      await tryOut(ROOT, savedDatabase(ROOT));
+      await tryOut(ROOT, savedDatabase(ROOT), READ);
     });
   } catch (error) {
     await giveUp(error, () => goBack(before, service));

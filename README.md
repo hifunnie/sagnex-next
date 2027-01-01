@@ -51,6 +51,7 @@ npm ci && npm run build && npm start
 |---|---|
 | `npm run dev` | 边改边看样式总览，地址 http://127.0.0.1:4321/gallery |
 | `npm run check` | 运行全部检查。浏览器测试用电脑上的 Chrome |
+| `npm run check-data` | 让以前的版本造出数据，核对新版都认。发布前运行 |
 | `npm run check-update` | 用提交过的代码，在临时文件夹里真的更新一遍 |
 | `npm run smooth` | 测流畅度，用自己的临时数据 |
 | `npm run demo` | 把模拟数据加进正在 4320 端口运行的程序，会先自动备份 |
