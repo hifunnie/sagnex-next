@@ -3,8 +3,11 @@ import { z } from "zod";
 import { checksumOf } from "./checksum.ts";
 
 const FORMAT = "sagnex-backup";
-/** 备份内容的写法改变时加一，并在 readBackup 里保留读旧版的办法。 */
-const VERSION = 1;
+/**
+ * 备份内容的写法改变时加一，并在 readBackup 里保留读旧版的办法。
+ * 第 2 版：写法和第 1 版一样，只是一条任务流里的任务可以没有先后，旧版程序不认。
+ */
+const VERSION = 2;
 
 const headSchema = z.object({ format: z.literal(FORMAT), version: z.int() });
 const fileSchema = headSchema.extend({

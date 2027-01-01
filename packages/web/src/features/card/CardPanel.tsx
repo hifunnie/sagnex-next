@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button, DrawerSection, Hint, Inline, ListPopover, TagChip } from "@/ui";
 import { CreateTagDialog, tagPage } from "../shared/tag-list";
 import { Computed } from "./Computed";
+import type { OnConnect } from "./connect";
 import { NameFields } from "./NameFields";
 import { NotesSection } from "./NotesSection";
 import { SoftLinks } from "./SoftLinks";
@@ -34,7 +35,7 @@ function Tags({ workspace, card, locked }: { workspace: Workspace; card: Card; l
   );
 }
 
-export function CardPanel({ workspace, today, locked, card }: { workspace: Workspace; today: Ymd; locked: boolean; card: Card }) {
+export function CardPanel({ workspace, today, locked, card, onConnect }: { workspace: Workspace; today: Ymd; locked: boolean; card: Card; onConnect: OnConnect }) {
   const target = { type: "card", id: card.id } as const;
   const summary = buildCardDetail(workspace, card.id)?.summary;
   return (
@@ -42,7 +43,7 @@ export function CardPanel({ workspace, today, locked, card }: { workspace: Works
       <NameFields target={target} title={card.title} description={card.description} locked={locked} />
       {summary && <Computed summary={summary} />}
       <Tags workspace={workspace} card={card} locked={locked} />
-      <SoftLinks workspace={workspace} target={target} locked={locked} />
+      <SoftLinks workspace={workspace} target={target} locked={locked} onConnect={onConnect} />
       <NotesSection workspace={workspace} target={target} today={today} locked={locked} />
     </>
   );

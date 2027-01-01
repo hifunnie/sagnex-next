@@ -29,7 +29,7 @@ function addTasks(ws: Workspace, streamId: string, seeds: readonly TaskSeed[], l
   }
   for (const link of links) {
     const [fromTaskId = "", toTaskId = ""] = link.split(" ");
-    ws.hardLinks.push({ fromTaskId, toTaskId, createdAt: T0 });
+    ws.hardLinks.push({ fromTaskId, toTaskId, description: null, createdAt: T0 });
   }
 }
 

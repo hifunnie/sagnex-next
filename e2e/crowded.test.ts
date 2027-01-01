@@ -14,7 +14,7 @@ test("抽屉-2 抽屉-4 内容很多、名称很长时，名称仍看得全，�
   const name = drawer.getByRole("textbox", { name: "名称" });
   await expect(name).toHaveValue("写文章页模板");
   expect((await name.boundingBox())!.height).toBeGreaterThan(28);
-  await expect(drawer.getByRole("button", { name: title })).toBeVisible();
+  await expect(drawer.getByRole("region", { name: "所在的任务流" }).getByText(title)).toBeVisible();
   // 被别的东西盖住时，这一下点不到。
   await drawer.getByRole("button", { name: "关闭" }).click();
   await expect(drawer).toHaveCount(0);

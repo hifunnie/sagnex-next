@@ -101,7 +101,7 @@ function addCard(ws: Workspace, { id, title, about = null, made, tags = [], arch
       const ids = chain.trim().split(">");
       return ids.slice(1).map((to, index) => [ids[index] ?? "", to] as const);
     });
-    ws.hardLinks.push(...pairs.map(([fromTaskId, toTaskId]) => ({ fromTaskId, toTaskId, createdAt })));
+    ws.hardLinks.push(...pairs.map(([fromTaskId, toTaskId]) => ({ fromTaskId, toTaskId, description: null, createdAt })));
   }
 }
 

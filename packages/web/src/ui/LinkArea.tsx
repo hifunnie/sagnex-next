@@ -1,16 +1,14 @@
 import { type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { followLink, idOf, type LinkDrag, type LinkTargets, nodeAt, targetAt } from "./link-line";
 import styles from "./LinkArea.module.css";
-import { type ListPage, ListPopover } from "./List";
-import type { Point } from "./pack";
 import { useDrag } from "./use-drag";
 import { useEscape } from "./use-escape";
 
 export interface LinkAreaProps {
   /** 从这一项拖出来，能连到哪些，各用哪种线 */
   targetsOf: (fromId: string) => LinkTargets;
-  /** 在另一项上松手。还要再选一次的，返回要显示的列表 */
-  onLink: (fromId: string, toId: string) => ListPage | null;
+  /** 在另一项上松手 */
+  onLink: (fromId: string, toId: string) => void;
   children: ReactNode;
 }
 
@@ -26,7 +24,6 @@ export function LinkArea({ targetsOf, onLink, children }: LinkAreaProps) {
   const svg = useRef<SVGSVGElement>(null);
   const live = useRef<LinkDrag | null>(null);
   const [linking, setLinking] = useState(false);
-  const [menu, setMenu] = useState<{ page: ListPage; at: Point } | null>(null);
 
   const finish = () => {
     live.current = null;
@@ -44,8 +41,7 @@ export function LinkArea({ targetsOf, onLink, children }: LinkAreaProps) {
     drop: (source, at) => {
       const target = live.current && targetAt(at, live.current.targets);
       finish();
-      const page = target && onLink(idOf(source), idOf(target));
-      if (page) setMenu({ page, at });
+      if (target) onLink(idOf(source), idOf(target));
     },
     cancel: finish,
   });
@@ -62,14 +58,6 @@ export function LinkArea({ targetsOf, onLink, children }: LinkAreaProps) {
           <path />
           <circle r="4" />
         </svg>
-      )}
-      {menu && (
-        <ListPopover
-          {...menu.page}
-          opened
-          onState={(state) => state === "closed" && setMenu(null)}
-          trigger={(props) => <button {...props} type="button" tabIndex={-1} className={styles.spot} style={{ left: menu.at.x, top: menu.at.y }} aria-label={menu.page.title} />}
-        />
       )}
     </div>
   );

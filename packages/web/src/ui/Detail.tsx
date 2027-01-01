@@ -64,10 +64,19 @@ export function EmptySlot({ children, onClick }: { children: string; onClick: ()
   );
 }
 
+/** 任务流节点的“+”：点一下新建任务，一直显示，所以用浅的（详情-19）。也能拖出线来。 */
+export function AddButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className={styles.plus} data-quiet aria-label="新建任务" data-tip="新建任务；按住拖到别的任务或任务流上，可以连接" data-link-grip onClick={onClick}>
+      <Icon name="plus" />
+    </button>
+  );
+}
+
 /** 任务右边的“+”，鼠标经过任务或用键盘走到时出现，触屏上一直在（详情-10、部署-21）。放在 LinkArea 里时能拖出线来。 */
 export function PlusButton(props: TriggerProps) {
   return (
-    <button {...props} type="button" className={styles.plus} aria-label="接着做什么" data-tip="按住拖到别的任务上，可以连接" data-link-grip>
+    <button {...props} type="button" className={styles.plus} aria-label="接着做什么" data-tip="按住拖到别的任务或任务流上，可以连接" data-link-grip>
       <Icon name="plus" />
     </button>
   );

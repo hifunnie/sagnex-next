@@ -1,8 +1,9 @@
 import { type Place, type TaskPlace, type Workspace, type Ymd } from "@sagnex/domain";
 import { useMemo } from "react";
-import { openCard, type Target } from "@/data/route";
-import { Button, Drawer, type IconName } from "@/ui";
+import type { Target } from "@/data/route";
+import { Drawer, type IconName } from "@/ui";
 import { CardPanel } from "./CardPanel";
+import type { OnConnect } from "./connect";
 import { StreamMenu } from "./StreamMenu";
 import { StreamPanel } from "./StreamPanel";
 import { TaskMenu } from "./TaskMenu";
@@ -15,6 +16,7 @@ export interface ItemDrawerProps {
   place: Place;
   edit: boolean;
   onNewTask: (place: TaskPlace) => void;
+  onConnect: OnConnect;
   onClose: () => void;
 }
 
@@ -25,11 +27,11 @@ const HEADS: Record<Target["type"], { name: string; icon: IconName }> = {
 };
 
 /** 右边的抽屉。卡片、任务流、任务共用一个样子，只是内容不同。 */
-export function ItemDrawer({ workspace, today, target, place, edit, onNewTask, onClose }: ItemDrawerProps) {
+export function ItemDrawer({ workspace, today, target, place, edit, onNewTask, onConnect, onClose }: ItemDrawerProps) {
   const { card, stream, task, archived } = place;
   const { name, icon } = HEADS[target.type];
   const editName = useMemo(() => (edit ? { target } : null), [edit, target]);
-  const common = { workspace, today, locked: archived };
+  const common = { workspace, today, locked: archived, onConnect };
   const menu = () => {
     if (archived) return null;
     if (task) return <TaskMenu workspace={workspace} task={task} onRemoved={onClose} />;
@@ -43,16 +45,7 @@ export function ItemDrawer({ workspace, today, target, place, edit, onNewTask, o
       editName={editName}
       onClose={onClose}
       menu={menu()}
-      head={
-        <>
-          {name}
-          {task && stream && (
-            <Button small kind="quiet" onClick={() => openCard(card.id, { type: "stream", id: stream.id })}>
-              {stream.title ?? "未命名任务流"}
-            </Button>
-          )}
-        </>
-      }
+      head={name}
     >
       {task && <TaskPanel {...common} task={task} onNewTask={onNewTask} />}
       {!task && stream && <StreamPanel {...common} stream={stream} />}

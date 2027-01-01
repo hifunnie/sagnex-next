@@ -9,6 +9,8 @@ export const open = async (page: Page, program: Program, address = "/cards/blog"
 export const lane = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 export const task = (page: Page, name: string) => page.getByRole("main").getByRole("button", { name, exact: true });
 export const node = (page: Page, name: string) => page.locator('[data-kind="node"]').filter({ has: page.getByRole("button", { name, exact: true }) });
+/** 任务流自己的节点。 */
+export const root = (page: Page, name: string) => lane(page, name).locator('[data-kind="stream"]');
 export const drawer = (page: Page) => page.getByRole("complementary");
 export const part = (page: Page, name: string) => drawer(page).getByRole("region", { name, exact: true });
 export const dialog = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
@@ -16,6 +18,8 @@ export const item = (page: Page, name: string | RegExp) => page.getByRole("menui
 export const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
 export const toast = (page: Page) => page.getByRole("status");
 export const doneButton = (page: Page) => button(page, /^显示已完成 \d/);
+/** 连接弹窗里点“确定”。 */
+export const confirm = (page: Page) => page.getByRole("dialog").getByRole("button", { name: "确定", exact: true }).click();
 export const undo = async (page: Page) => {
   await toast(page).getByRole("button", { name: "撤销" }).click();
   await expect(toast(page)).toHaveText("已撤销");

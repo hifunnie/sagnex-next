@@ -3,7 +3,7 @@ import { useState } from "react";
 import { perform } from "@/data/perform";
 import { openCard } from "@/data/route";
 import { type ListGroup, type ListItem, Menu } from "@/ui";
-import { CreateTaskDialog } from "./CreateTaskDialog";
+import { CreateStreamDialog } from "./CreateStreamDialog";
 import { PauseCardDialog } from "./PauseCardDialog";
 import { needsWarning, type Removal, remove, RemoveDialog } from "./removal";
 import { CreateTagDialog, tagPage } from "./tag-list";
@@ -11,7 +11,7 @@ import { CreateTagDialog, tagPage } from "./tag-list";
 export interface CardMenuProps {
   workspace: Workspace;
   card: Card;
-  /** 在详情里：外面已有“新建任务”，名称、说明和标签用名称旁的笔改，不再重复 */
+  /** 在详情里：外面已有“新建任务流”，名称、说明和标签用名称旁的笔改，不再重复 */
   inside?: boolean;
   /** 删除之后去哪里 */
   onRemoved: () => void;
@@ -43,14 +43,14 @@ export function CardMenu(props: CardMenuProps) {
 }
 
 function OpenCardMenu({ workspace, card, inside = false, onRemoved }: CardMenuProps) {
-  const [dialog, setDialog] = useState<"task" | "tag" | "pause" | "remove" | null>(null);
+  const [dialog, setDialog] = useState<"stream" | "tag" | "pause" | "remove" | null>(null);
   const { id, title } = card;
   const close = () => setDialog(null);
   const removal: Removal = { type: "card", id, title };
   const problem = removalProblem(workspace, "card", id);
   const archive = () => void perform({ name: "set-archived", input: { type: "card", id, archived: true } }, "卡片已归档");
   const outside: ListItem[] = [
-    { id: "task", text: "添加任务", icon: "plus", onChoose: () => setDialog("task") },
+    { id: "stream", text: "新建任务流", icon: "plus", onChoose: () => setDialog("stream") },
     { id: "edit", text: "修改名称和说明", icon: "edit", onChoose: () => openCard(id, { type: "card", id }, true) },
     { id: "tags", text: "编辑标签", icon: "tag", next: () => tagPage(workspace, id, () => setDialog("tag")) },
   ];
@@ -78,7 +78,7 @@ function OpenCardMenu({ workspace, card, inside = false, onRemoved }: CardMenuPr
   return (
     <>
       <Menu label="更多操作" title="卡片操作" groups={groups} />
-      {dialog === "task" && <CreateTaskDialog workspace={workspace} cardId={id} onClose={close} />}
+      {dialog === "stream" && <CreateStreamDialog cardId={id} onClose={close} />}
       {dialog === "tag" && <CreateTagDialog workspace={workspace} cardId={id} onClose={close} />}
       {dialog === "pause" && <PauseCardDialog workspace={workspace} card={card} onClose={close} />}
       {dialog === "remove" && <RemoveDialog workspace={workspace} removal={removal} onDone={onRemoved} onClose={close} />}

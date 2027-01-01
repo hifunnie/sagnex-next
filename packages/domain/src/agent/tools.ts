@@ -1,5 +1,5 @@
 import { PRIORITIES, TASK_STATUSES } from "../model/task.ts";
-import { cardSchema, noteSchema, softLinkSchema, statusEventSchema, streamSchema, taskSchema } from "../model/workspace.ts";
+import { cardSchema, hardLinkSchema, noteSchema, softLinkSchema, statusEventSchema, streamSchema, taskSchema } from "../model/workspace.ts";
 import { z } from "../model/zod.ts";
 
 const id = taskSchema.shape.id;
@@ -17,12 +17,12 @@ const taskPlan = z.strictObject({
   priority: z.enum(PRIORITIES).default("normal"),
   dueAt: day.optional().describe("截止日期，例如 2027-01-06"),
   status: z.enum(["todo", "in_progress"]).default("todo"),
-  after: z.array(z.string()).optional().describe("接在哪几个代号后面，要写在它们之后。不写就接在上一个任务后面；写 [] 表示这也是一个开头，之后必须和其他任务汇合"),
+  after: z.array(z.string()).optional().describe("接在哪几个代号后面，要写在它们之后。不写就接在上一个任务后面；写 [] 表示没有前一步，直接挂在任务流下面"),
 });
 const streamPlan = z.strictObject({
-  title: z.string().optional().describe("任务流的名称，只有一个任务时可以不写"),
+  title: title.describe("任务流的名称"),
   description: z.string().optional(),
-  tasks: z.array(taskPlan).min(1).describe("按先后写"),
+  tasks: z.array(taskPlan).default([]).describe("按先后写，可以先空着"),
 });
 export type StreamPlan = z.output<typeof streamPlan>;
 
@@ -58,7 +58,13 @@ export const agentTools = {
     "新建一张卡片，可以连同任务流和任务一次建好整个计划，撤销时也是一步。没有的标签会新建。",
     z.strictObject({ title: cardSchema.shape.title, description: z.string().optional(), tags: z.array(z.string()).default([]).describe("标签名称"), streams: z.array(streamPlan).default([]) }),
   ),
-  add_tasks: tool("write", "加任务流和任务", "在已有的卡片里新加一条或几条任务流。要接在已有任务前后时，用 insert_task。", z.strictObject({ cardId: id, streams: z.array(streamPlan).min(1) })),
+  add_tasks: tool("write", "加任务流和任务", "在已有的卡片里新加一条或几条任务流。要加到已有的任务流里，用 add_to_stream 或 insert_task。", z.strictObject({ cardId: id, streams: z.array(streamPlan).min(1) })),
+  add_to_stream: tool(
+    "write",
+    "往任务流里加任务",
+    "在已有的任务流里加几个任务。和里面原有的任务没有先后，直接挂在任务流下面；这次加的几个之间的先后写法和建计划时一样。",
+    z.strictObject({ streamId: id, tasks: z.array(taskPlan).min(1) }),
+  ),
   insert_task: tool(
     "write",
     "插入任务",
@@ -67,6 +73,14 @@ export const agentTools = {
   ),
   update_card: tool("write", "改卡片", "改卡片的名称或说明，只写要改的。", z.strictObject({ id, rev, title: title.optional(), description: description.optional() })),
   update_stream: tool("write", "改任务流", "改任务流的名称或说明，只写要改的。", z.strictObject({ id, rev, title: streamSchema.shape.title.optional(), description: description.optional() })),
+  combine_streams: tool("write", "并入任务流", "把 streamId 的任务都移到同一张卡片的 intoId 里，原来的先后不变，不另外排先后，streamId 不再存在。适合把没有先后的任务放到一起。", z.strictObject({ streamId: id, intoId: id })),
+  split_stream: tool("write", "单独成一条任务流", "把一个任务和跟它连在一起的任务移到一条新的任务流。整条都连在一起时不能拆，要先取消先后。", z.strictObject({ taskId: id, title })),
+  move_task: tool(
+    "write",
+    "移到另一条任务流",
+    "把一个任务和跟它连在一起的任务移到同一张卡片的另一条任务流，不另外排先后。原来那条空了也会留着，什么都没写的才自动消失。",
+    z.strictObject({ taskId: id, streamId: id }),
+  ),
   update_task: tool(
     "write",
     "改任务",
@@ -75,8 +89,8 @@ export const agentTools = {
   ),
   set_task_status: tool("write", "改任务状态", "todo 待开始、in_progress 进行中、paused 已暂停、done 已完成。用户说过原因时一起写上。", z.strictObject({ id, status: z.enum(TASK_STATUSES), reason: reason.optional() })),
   add_note: tool("write", "写备注", "给卡片、任务流或任务写一条备注。", z.strictObject({ type: scope, id, content: noteSchema.shape.content })),
-  link_tasks: tool("write", "排先后", "同一张卡片里，先做 beforeId，再做 afterId。两个任务在不同任务流时会并成一条。", z.strictObject({ beforeId: id, afterId: id })),
-  unlink_tasks: tool("write", "取消先后", "取消两个任务的先后。断开后不相连的部分会成为新的任务流。", z.strictObject({ beforeId: id, afterId: id })),
+  link_tasks: tool("write", "排先后", "同一张卡片里，先做 beforeId，再做 afterId。两个任务在不同任务流时会并成一条；只想放到一起、没有先后时用 move_task。", z.strictObject({ beforeId: id, afterId: id, reason: hardLinkSchema.shape.description.unwrap().unwrap().optional().describe("为什么要先做前一个，不超过 140 个字") })),
+  unlink_tasks: tool("write", "取消先后", "取消两个任务的先后，它们仍在同一条任务流里。", z.strictObject({ beforeId: id, afterId: id })),
   relate: tool(
     "write",
     "建关联",

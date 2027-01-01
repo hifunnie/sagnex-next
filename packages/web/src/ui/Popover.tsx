@@ -27,8 +27,6 @@ export interface PopoverProps {
   hover?: boolean;
   /** 鼠标由别处接管时（画布），由它告诉鼠标在不在按钮上 */
   near?: boolean;
-  /** 一出现就打开，不等点击 */
-  opened?: boolean;
   /** 收起、先看看、固定住，变化时告诉外面 */
   onState?: (state: Openness) => void;
   /** 里面有没保存的内容，点外面不关闭 */
@@ -156,8 +154,8 @@ function usePeek(setState: (next: (now: Openness) => Openness) => void, near: bo
 }
 
 /** 全站唯一的浮层。位置、只开一个、Esc、点外面关闭、关闭后回到原处都在这里。 */
-export function Popover({ trigger, title, head, side, clear, wide = false, hover = false, near, opened = false, unsaved = false, onState, onClosed, children }: PopoverProps) {
-  const [state, setState] = useState<Openness>(opened ? "pinned" : "closed");
+export function Popover({ trigger, title, head, side, clear, wide = false, hover = false, near, unsaved = false, onState, onClosed, children }: PopoverProps) {
+  const [state, setState] = useState<Openness>("closed");
   const open = state !== "closed";
   const pinned = state === "pinned";
   const root = useRef<HTMLSpanElement>(null);

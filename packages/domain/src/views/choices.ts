@@ -1,8 +1,9 @@
-import type { Task, Workspace } from "../model/workspace.ts";
+import type { Stream, Task, Workspace } from "../model/workspace.ts";
+import { type Connection, connectionOf } from "../rules/matrix.ts";
 import { byCreation } from "../rules/order.ts";
-import { createPlacer, type Place } from "../rules/place.ts";
+import { createPlacer, type Place, placeOf } from "../rules/place.ts";
 import { linkEnds, softLinkProblem, type LinkedItem, type Target } from "../rules/soft-links.ts";
-import { linkProblem } from "../rules/streams.ts";
+import { linkProblem, mergeProblem } from "../rules/streams.ts";
 
 /** 可以选作前一步或后一步的任务。会绕圈、重复的不在里面（详情-11）。 */
 export function linkableTasks(ws: Workspace, taskId: string, side: "before" | "after"): Task[] {
@@ -11,14 +12,25 @@ export function linkableTasks(ws: Workspace, taskId: string, side: "before" | "a
     .toSorted(byCreation);
 }
 
-/** 从一个任务拖线出去，能连到哪些任务。soft 是还能选“只是有关联”（详情-16）。 */
-export function dragTargets(ws: Workspace, taskId: string): { id: string; sameStream: boolean; soft: boolean }[] {
-  const streamId = ws.tasks.find((task) => task.id === taskId)?.streamId;
-  return linkableTasks(ws, taskId, "after").map((task) => ({
-    id: task.id,
-    sameStream: task.streamId === streamId,
-    soft: softLinkProblem(ws, { type: "task", id: taskId }, { type: "task", id: task.id }) === null,
-  }));
+/** 可以并入的任务流：同一张卡片里没归档的其他几条（流-4）。 */
+export function mergeableStreams(ws: Workspace, streamId: string): Stream[] {
+  const cardId = ws.streams.find((stream) => stream.id === streamId)?.cardId;
+  // 每条任务流的菜单都要用，先挑出这张卡片里的，再逐条判断。
+  const near = { ...ws, streams: ws.streams.filter((stream) => stream.cardId === cardId), tasks: [] };
+  return near.streams.filter((stream) => mergeProblem(near, streamId, stream.id) === null).toSorted(byCreation);
+}
+
+/** 从一个任务或任务流拖线出去，在同一张卡片里能连到哪些（详情-15）。 */
+export function connectionsFrom(ws: Workspace, from: Target): Connection[] {
+  const cardId = placeOf(ws, from.type, from.id)?.card.id;
+  const streams = ws.streams.filter((stream) => stream.cardId === cardId);
+  const inside = new Set(streams.map((stream) => stream.id));
+  // 只看这张卡片里的，卡片很多时也不会慢。
+  const tasks = ws.tasks.filter((task) => inside.has(task.streamId));
+  const own = new Set(tasks.map((task) => task.id));
+  const near = { ...ws, streams, tasks, hardLinks: ws.hardLinks.filter((link) => own.has(link.fromTaskId)) };
+  const targets: Target[] = [...near.streams.map(({ id }) => ({ type: "stream" as const, id })), ...near.tasks.map(({ id }) => ({ type: "task" as const, id }))];
+  return targets.flatMap((target) => connectionOf(near, from, target) ?? []);
 }
 
 /** 可以建立软关联的内容：每张卡片后面跟着它的任务流和任务。 */

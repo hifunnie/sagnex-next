@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FocusCard, FoldedTasks, GraphCard, Menu, NotesPopover, OverviewCard, showToast, StreamHead, TaskNode } from "@/ui";
+import { FocusCard, FoldedTasks, GraphCard, Menu, NotesPopover, OverviewCard, showToast, StreamNode, TaskNode } from "@/ui";
 import styles from "./Gallery.module.css";
 import { FOCUS, NODES, NOTES, OVERVIEW, TODAY } from "./samples";
 import { Row, Section } from "./Section";
@@ -73,7 +73,7 @@ export function CardSamples() {
         <h3 className={styles.sub}>全部页</h3>
         <div className={styles.grid} data-testid="overview-cards">
           {OVERVIEW.map((sample) => (
-            <OverviewCard key={sample.title} {...sample} menu={cardMenu} onOpen={say(`打开卡片“${sample.title}”`)} onAddTask={say("添加任务")} />
+            <OverviewCard key={sample.title} {...sample} menu={cardMenu} onOpen={say(`打开卡片“${sample.title}”`)} first={{ text: "新建第一条任务流", onChoose: say("新建任务流") }} />
           ))}
         </div>
         <h3 className={styles.sub}>关系图</h3>
@@ -83,9 +83,9 @@ export function CardSamples() {
           ))}
         </div>
       </Section>
-      <Section title="任务和任务流" about="任务左边都有一根状态竖条，一眼能和卡片分开；任务流没有框，只有一行标题。">
-        <StreamHead title="开发上线" about="先能用，再好看" status="in_progress" done={3} total={7} onOpen={say("打开任务流")} />
+      <Section title="任务和任务流" about="任务左边都有一根状态竖条，一眼能和卡片分开；任务流是最前面的节点，没有底色、边框和竖条。">
         <Row>
+          <StreamNode stream={{ title: "开发上线", description: "先能用，再好看", status: "in_progress", done: 3, total: 7, notes: 1, links: 0 }} onOpen={say("打开任务流")} />
           <FoldedTasks count={3} onOpen={say("显示已完成的任务")} />
           {NODES.map((task) => (
             <TaskNode key={task.id} task={task} today={TODAY} selected={task.id === picked} onOpen={() => setPicked(task.id)} />

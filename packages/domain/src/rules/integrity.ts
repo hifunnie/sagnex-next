@@ -1,5 +1,5 @@
 import type { Scope, StatusEvent, Task, Workspace } from "../model/workspace.ts";
-import { connectedGroups, hasLoop } from "./order.ts";
+import { hasLoop, inOrder } from "./order.ts";
 import { pairKey } from "./soft-links.ts";
 import { tagKey } from "./tag-name.ts";
 
@@ -91,26 +91,16 @@ const checkOrder: Check = (ws) => {
   const streamOf = new Map(ws.tasks.map((task) => [task.id, task.streamId]));
   const crossing = ws.hardLinks.filter((link) => streamOf.get(link.fromTaskId) !== streamOf.get(link.toTaskId));
   if (crossing.length > 0) return [`有 ${crossing.length} 条硬连接跨了任务流`];
-  const tasksOf = Map.groupBy(ws.tasks, (task) => task.streamId);
   const linksOf = Map.groupBy(ws.hardLinks, (link) => streamOf.get(link.fromTaskId));
-  return [...tasksOf].flatMap(([streamId, tasks]) => {
-    const links = linksOf.get(streamId) ?? [];
-    const groups = connectedGroups(
-      tasks.map((task) => task.id),
-      links,
-    );
-    return [
-      ...(hasLoop(links) ? [`任务流 ${streamId} 的先后顺序绕成了一圈`] : []),
-      ...(groups.length > 1 ? [`任务流 ${streamId} 里有任务没有连在一起`] : []),
-    ];
-  });
+  return [...linksOf].flatMap(([streamId, links]) => (hasLoop(links) ? [`任务流 ${streamId} 的先后顺序绕成了一圈`] : []));
 };
 
 const checkSoftLinks: Check = (ws) => {
   const streamOf = new Map(ws.tasks.map((task) => [task.id, task.streamId]));
   return ws.softLinks.flatMap(({ id, fromId, toId }) => {
+    // 不在同一条任务流里就不会有先后，不用再查。
     const sameStream = streamOf.has(fromId) && streamOf.get(fromId) === streamOf.get(toId);
-    return fromId === toId || sameStream ? [`软关联 ${id} 连接了自己或同一条任务流里的任务`] : [];
+    return fromId === toId || (sameStream && inOrder(ws.hardLinks, fromId, toId)) ? [`软关联 ${id} 连接了自己或已经有先后的任务`] : [];
   });
 };
 

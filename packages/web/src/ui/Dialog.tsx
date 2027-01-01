@@ -47,7 +47,7 @@ function Modal({ onClose, named, shape, children }: ModalProps) {
     closePopovers();
     el.showModal();
     openDialogs.set([...openDialogs.get(), el]);
-    if (shape !== "tabs" && shape !== "wide") el.querySelector<HTMLElement>("input, textarea")?.focus();
+    if (shape !== "tabs" && shape !== "wide") el.querySelector<HTMLElement>("input, textarea, [data-start]")?.focus();
     return () => {
       openDialogs.set(openDialogs.get().filter((other) => other !== el));
       // 浏览器会把光标还给打开弹窗之前的位置。

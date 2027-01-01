@@ -65,7 +65,10 @@ describe("卡片", () => {
     run(archive("card", "c1"));
     expect(run(archive("card", "c1"))).toBeNull();
     const refused: AnyCommand[] = [
-      { name: "create-task", input: { id: "t9", title: "新", description: null, priority: "normal", dueAt: null, status: "todo", place: { kind: "new-stream", cardId: "c1" } } },
+      { name: "create-task", input: { id: "t9", title: "新", description: null, priority: "normal", dueAt: null, status: "todo", place: { kind: "in-stream", streamId: "s1" } } },
+      { name: "create-stream", input: { id: "s9", cardId: "c1", title: "新", description: null } },
+      { name: "merge-streams", input: { id: "s2", intoId: "s1" } },
+      { name: "split-stream", input: { id: "s9", taskId: "t1", title: "新" } },
       { name: "update-task", input: { id: "t2", from: { title: "制作幻灯片" }, to: { title: "x" } } },
       { name: "delete-task", input: { id: "t2" } },
       { name: "link-tasks", input: { fromTaskId: "t3", toTaskId: "t4" } },
@@ -149,6 +152,45 @@ describe("卡片", () => {
 });
 
 describe("任务流", () => {
+  it("流-1 新建要写名称，可以同时写几个没有先后的任务，按写的次序排，也可以先空着", () => {
+    const create = (title: string, tasks: { id: string; title: string }[] = []): AnyCommand => ({ name: "create-stream", input: { id: "s9", cardId: "c1", title, description: " ", tasks } });
+    const made = runAndUndo(create(" 云南准备 ", [{ id: "z", title: "订酒店" }, { id: "a", title: "买保险" }]));
+    expect(made.streams.find((row) => row.id === "s9")).toMatchObject({ title: "云南准备", description: null, cardId: "c1" });
+    const tasks = made.tasks.filter((row) => row.streamId === "s9").toSorted((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+    expect(tasks.map((row) => [row.title, row.status])).toEqual([["订酒店", "todo"], ["买保险", "todo"]]);
+    expect(made.hardLinks).toHaveLength(2);
+    expect(() => run(create(" "))).toThrow();
+    run(create("空的"));
+    expect(run(create("空的"))).toBeNull();
+  });
+
+  it("流-4 并入另一条：先后不变、不另外加，名称用那一条的，说明、备注和关联都留下", () => {
+    run({ name: "update-stream", input: { id: "s1", from: { description: null }, to: { description: "甲" } } });
+    run({ name: "add-note", input: { id: "n9", targetType: "stream", targetId: "s1", content: "留着" } });
+    run({ name: "add-soft-link", input: { id: "l9", fromType: "stream", fromId: "s1", toType: "card", toId: "c1", description: null } });
+    const before = read().hardLinks;
+    const merged = runAndUndo({ name: "merge-streams", input: { id: "s1", intoId: "s2" } });
+    expect(merged.streams).toMatchObject([{ id: "s2", title: "汇报材料", description: "甲" }]);
+    expect(merged.hardLinks).toEqual(before);
+    expect(merged.tasks.every((row) => row.streamId === "s2")).toBe(true);
+    expect(merged.notes.find((row) => row.id === "n9")?.targetId).toBe("s2");
+    // 原来 t4 和 s1 的关联，并入后是任务流和它自己里面的任务，去掉。
+    expect(merged.softLinks).toMatchObject([{ id: "l9", fromId: "s2" }]);
+    expect(() => run({ name: "merge-streams", input: { id: "s1", intoId: "s1" } })).toThrow("自己");
+  });
+
+  it("流-5 单独成一条：连在一起的跟着走，写给任务流的留下；整条都连着时拒绝", () => {
+    const split: AnyCommand = { name: "split-stream", input: { id: "s9", taskId: "t3", title: " 彩排 " } };
+    expect(() => run(split)).toThrow("请先断开");
+    run({ name: "unlink-tasks", input: { fromTaskId: "t1", toTaskId: "t2" } });
+    const after = runAndUndo(split);
+    expect(after.streams.find((row) => row.id === "s9")).toMatchObject({ title: "彩排", cardId: "c1" });
+    expect(after.tasks.filter((row) => row.streamId === "s9").map((row) => row.id)).toEqual(["t2", "t3"]);
+    expect(after.softLinks).toEqual(read().softLinks);
+    run(split);
+    expect(run(split)).toBeNull();
+  });
+
   it("流-2 改名称和说明，清空后变成没有", () => {
     const named = runAndUndo({ name: "update-stream", input: { id: "s2", from: { title: null }, to: { title: "明年计划" } } });
     expect(named.streams.find((row) => row.id === "s2")?.title).toBe("明年计划");

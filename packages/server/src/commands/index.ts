@@ -9,6 +9,7 @@ import { addNote } from "./add-note.ts";
 import { addSoftLink } from "./add-soft-link.ts";
 import type { RunCommand } from "./command.ts";
 import { createCard } from "./create-card.ts";
+import { createStream } from "./create-stream.ts";
 import { createTag } from "./create-tag.ts";
 import { createTask } from "./create-task.ts";
 import { deleteCard } from "./delete-card.ts";
@@ -19,19 +20,23 @@ import { deleteStream } from "./delete-stream.ts";
 import { deleteTag } from "./delete-tag.ts";
 import { deleteTask } from "./delete-task.ts";
 import { linkTasks } from "./link-tasks.ts";
+import { mergeStreams } from "./merge-streams.ts";
 import { mergeTags } from "./merge-tags.ts";
+import { moveTask } from "./move-task.ts";
 import { pauseCard } from "./pause-card.ts";
 import { renameFilter } from "./rename-filter.ts";
 import { resumeCard } from "./resume-card.ts";
 import { saveFilter } from "./save-filter.ts";
 import { setArchived } from "./set-archived.ts";
 import { setTaskStatus } from "./set-task-status.ts";
+import { splitStream } from "./split-stream.ts";
 import { tagCard } from "./tag-card.ts";
 import { undoProblem } from "./undo-check.ts";
 import { type Step, UndoHistory, USER } from "./undo-history.ts";
 import { unlinkTasks } from "./unlink-tasks.ts";
 import { updateCard } from "./update-card.ts";
 import { updateNote } from "./update-note.ts";
+import { updateLink } from "./update-link.ts";
 import { updateSoftLink } from "./update-soft-link.ts";
 import { updateStream } from "./update-stream.ts";
 import { updateTag } from "./update-tag.ts";
@@ -50,20 +55,25 @@ const COMMANDS: { [N in WorkspaceCommand]: RunCommand<N> } = {
   "set-task-status": setTaskStatus,
   "link-tasks": linkTasks,
   "unlink-tasks": unlinkTasks,
+  "update-link": updateLink,
+  "move-task": moveTask,
   "add-soft-link": addSoftLink,
   "create-card": createCard,
+  "create-stream": createStream,
   "create-tag": createTag,
   "delete-card": deleteCard,
   "delete-stream": deleteStream,
   "delete-filter": deleteFilter,
   "delete-soft-link": deleteSoftLink,
   "delete-tag": deleteTag,
+  "merge-streams": mergeStreams,
   "merge-tags": mergeTags,
   "pause-card": pauseCard,
   "rename-filter": renameFilter,
   "resume-card": resumeCard,
   "save-filter": saveFilter,
   "set-archived": setArchived,
+  "split-stream": splitStream,
   "tag-card": tagCard,
   "update-card": updateCard,
   "update-soft-link": updateSoftLink,

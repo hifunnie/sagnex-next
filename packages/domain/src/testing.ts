@@ -27,8 +27,8 @@ export function sampleWorkspace(): Workspace {
       { ...event, id: "e3", taskId: "t2", seq: 1, fromStatus: "todo", toStatus: "paused", desc: "等数据", occurredAt: T3 },
     ],
     hardLinks: [
-      { fromTaskId: "t1", toTaskId: "t2", createdAt: T1 },
-      { fromTaskId: "t2", toTaskId: "t3", createdAt: T1 },
+      { fromTaskId: "t1", toTaskId: "t2", description: null, createdAt: T1 },
+      { fromTaskId: "t2", toTaskId: "t3", description: null, createdAt: T1 },
     ],
     softLinks: [{ ...made, id: "l1", fromType: "task", fromId: "t4", toType: "stream", toId: "s1", description: "有关" }],
     notes: [

@@ -66,6 +66,11 @@ export function lookAtCard(ws: Workspace, cardId: string) {
   if (!detail) throw new Refusal("这张卡片已经不在了。");
   const { card, summary, tags, streams, finished, archived } = detail;
   const events = lastEvents(ws);
+  /** 有说明的先后：接在谁后面，为什么。都没有说明时不写这一项。 */
+  const reasonsOf = (before: Workspace["hardLinks"]) => {
+    const told = before.flatMap(({ fromTaskId, description }) => (description ? [{ after: fromTaskId, reason: description }] : []));
+    return told.length > 0 ? { afterReasons: told } : {};
+  };
   const task = (row: Task, links: Workspace["hardLinks"]) => ({
     id: row.id,
     rev: row.rev,
@@ -76,6 +81,7 @@ export function lookAtCard(ws: Workspace, cardId: string) {
     priority: row.priority,
     dueAt: row.dueAt,
     after: links.filter((link) => link.toTaskId === row.id).map((link) => link.fromTaskId),
+    ...reasonsOf(links.filter((link) => link.toTaskId === row.id)),
     ...attached(ws, { type: "task", id: row.id }),
   });
   const about = ({ id, rev, title, description, archivedAt }: Stream) => ({ id, rev, title, description, ...(archivedAt ? { archived: true } : {}) });

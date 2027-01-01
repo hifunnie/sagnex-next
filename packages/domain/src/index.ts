@@ -12,6 +12,7 @@ export * from "./rules/due-tasks.ts";
 export * from "./rules/due.ts";
 export * from "./rules/filters.ts";
 export * from "./rules/integrity.ts";
+export * from "./rules/matrix.ts";
 export * from "./rules/order.ts";
 export * from "./rules/pause.ts";
 export * from "./rules/place.ts";

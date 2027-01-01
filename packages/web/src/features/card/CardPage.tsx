@@ -3,10 +3,12 @@ import { useMemo, useState } from "react";
 import { openCard, openPage, type Route, type Target } from "@/data/route";
 import { useToday } from "@/data/use-today";
 import { Banner, BarSpace, Blank, Button, Divider, LinkArea, Page, TopBar } from "@/ui";
+import { CreateStreamDialog } from "../shared/CreateStreamDialog";
 import { CreateTaskDialog } from "../shared/CreateTaskDialog";
 import { BackButton, CardBar } from "./CardBar";
 import { CardHero } from "./CardHero";
-import { dropLink, linkLines } from "./connect";
+import { linkLines, targetOf } from "./connect";
+import { ConnectDialog, type Connecting } from "./ConnectDialog";
 import { ItemDrawer } from "./ItemDrawer";
 import { type LaneActions, StreamLane } from "./StreamLane";
 
@@ -46,12 +48,13 @@ interface LanesProps extends LaneActions {
   open: Target | null;
   showDone: boolean;
   showArchived: boolean;
+  onNewStream: () => void;
 }
 
 /** 没做完的在上面；全部做完的、已归档的打开后放在最下面，用细线隔开（详情-8、详情-14）。 */
-function Lanes({ detail, showArchived, ...rest }: LanesProps) {
+function Lanes({ detail, showArchived, onNewStream, ...rest }: LanesProps) {
   const { card, summary, streams, finished, archived } = detail;
-  const { open, showDone, onNewTask, onShowDone } = rest;
+  const { open, showDone, onShowDone } = rest;
   const locked = card.archivedAt !== null;
   const lanes = (rows: readonly DetailStream[]) => rows.map((row) => <StreamLane key={row.stream.id} {...rest} lane={row} cardArchived={locked} />);
   // 正在看一条全部做完的任务流时，它自己要显示出来。
@@ -61,10 +64,10 @@ function Lanes({ detail, showArchived, ...rest }: LanesProps) {
     <>
       {lanes(streams)}
       {streams.length + finished.length === 0 && (
-        <Blank title="还没有任务" about="想一想第一步是什么，不用大，能马上开始就行">
+        <Blank title="还没有任务流" about="把要做的几件事写在一起，有没有先后都可以">
           {!locked && (
-            <Button kind="primary" icon="plus" onClick={() => onNewTask({ kind: "new-stream", cardId: card.id })}>
-              添加第一个任务
+            <Button kind="primary" icon="plus" onClick={onNewStream}>
+              新建第一条任务流
             </Button>
           )}
         </Blank>
@@ -90,18 +93,27 @@ function openedIn(workspace: Workspace, cardId: string, open: Target | null) {
   return open && place?.card.id === cardId ? { open, place } : null;
 }
 
+/** 正在填写什么：新建任务流、在某个位置新建任务，或者连接两样已有的东西。 */
+type Adding = "stream" | TaskPlace | Connecting;
+
+function AddDialog({ adding, ...rest }: { workspace: Workspace; cardId: string; adding: Adding; onClose: () => void }) {
+  if (adding === "stream") return <CreateStreamDialog cardId={rest.cardId} onClose={rest.onClose} />;
+  if ("from" in adding) return <ConnectDialog workspace={rest.workspace} connecting={adding} onClose={rest.onClose} />;
+  return <CreateTaskDialog {...rest} place={adding} />;
+}
+
 /** 卡片详情：上面是概况，下面每条任务流一段，右边是抽屉。 */
 export function CardPage({ workspace, route: { cardId, open, edit } }: { workspace: Workspace; route: CardRoute }) {
   const today = useToday();
   const detail = useMemo(() => buildCardDetail(workspace, cardId), [workspace, cardId]);
-  const [newTask, setNewTask] = useState<TaskPlace | null>(null);
+  const [adding, setAdding] = useState<Adding | null>(null);
   const opened = openedIn(workspace, cardId, open);
   const close = () => openCard(cardId);
   const done = useReveal(opened?.place.task?.status === "done", close);
   const old = useReveal(Boolean(opened?.place.stream?.archivedAt), close);
   if (!detail) return <Missing />;
 
-  const shared = { workspace, today, onNewTask: setNewTask };
+  const shared = { workspace, today, onNewTask: setAdding, onConnect: setAdding };
   const oldDone = old.on ? detail.archived.reduce((sum, row) => sum + row.summary.done, 0) : 0;
   return (
     <>
@@ -110,17 +122,17 @@ export function CardPage({ workspace, route: { cardId, open, edit } }: { workspa
         detail={detail}
         done={{ on: done.on, count: detail.summary.done + oldDone, onToggle: done.toggle }}
         archived={{ on: old.on, count: detail.archived.length, onToggle: old.toggle }}
-        onNewTask={() => setNewTask({ kind: "new-stream", cardId })}
+        onNewStream={() => setAdding("stream")}
       />
       <Page reading beside={opened !== null}>
         {detail.card.archivedAt && <Banner>这张卡片已归档，只能看，不能改。要修改请先恢复。</Banner>}
         <CardHero workspace={workspace} detail={detail} />
-        <LinkArea targetsOf={(from) => linkLines(workspace, from)} onLink={(from, to) => dropLink(workspace, from, to)}>
-          <Lanes {...shared} detail={detail} open={opened?.open ?? null} showDone={done.on} showArchived={old.on} onShowDone={done.toggle} />
+        <LinkArea targetsOf={(from) => linkLines(workspace, from)} onLink={(from, to) => setAdding({ from: targetOf(workspace, from), to: targetOf(workspace, to) })}>
+          <Lanes {...shared} detail={detail} open={opened?.open ?? null} showDone={done.on} showArchived={old.on} onShowDone={done.toggle} onNewStream={() => setAdding("stream")} />
         </LinkArea>
       </Page>
       {opened && <ItemDrawer {...shared} target={opened.open} place={opened.place} edit={edit} onClose={close} />}
-      {newTask && <CreateTaskDialog workspace={workspace} cardId={cardId} place={newTask} onClose={() => setNewTask(null)} />}
+      {adding && <AddDialog workspace={workspace} cardId={cardId} adding={adding} onClose={() => setAdding(null)} />}
     </>
   );
 }

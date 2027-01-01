@@ -24,8 +24,8 @@ export interface OverviewCardProps {
   /** 放在关系图的预览里：只有名称能点，点空白处是固定住 */
   preview?: boolean;
   onOpen: () => void;
-  /** 不写就不能在这里添加 */
-  onAddTask?: () => void;
+  /** 还没有任务时，进度条的位置写什么、点了做什么（全部-12） */
+  first?: { text: string; onChoose: () => void };
 }
 
 function News({ news }: Pick<OverviewCardProps, "news">) {
@@ -46,7 +46,7 @@ function News({ news }: Pick<OverviewCardProps, "news">) {
 
 /** 全部页的卡片。 */
 export function OverviewCard(props: OverviewCardProps) {
-  const { title, about, status, archived = false, priority, tags, done, total, streams, links, news, menu, preview = false, onAddTask } = props;
+  const { title, about, status, archived = false, priority, tags, done, total, streams, links, news, menu, preview = false, first } = props;
   return (
     <Card status={status} archived={archived} lift={!preview}>
       <div className={styles.body}>
@@ -63,9 +63,9 @@ export function OverviewCard(props: OverviewCardProps) {
               <Progress done={done} total={total} />
             </>
           )}
-          {total === 0 && !archived && onAddTask && (
-            <Button small icon="plus" onClick={onAddTask}>
-              添加第一个任务
+          {total === 0 && !archived && first && (
+            <Button small icon="plus" onClick={first.onChoose}>
+              {first.text}
             </Button>
           )}
         </div>

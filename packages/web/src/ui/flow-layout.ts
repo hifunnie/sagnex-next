@@ -1,3 +1,5 @@
+import { connectedGroups } from "@sagnex/domain";
+
 export interface FlowItem {
   id: string;
   width: number;
@@ -7,6 +9,8 @@ export interface FlowItem {
 export interface FlowLink {
   from: string;
   to: string;
+  /** 先后的说明，在线的中间加一个圆点 */
+  about?: string | null;
 }
 
 export interface Box {
@@ -22,6 +26,8 @@ export interface FlowLayout {
   boxes: Map<string, Box>;
   /** 每条线依次经过的位置。中间经过的是留出来的空位，所以线不会压在任务上（详情-3） */
   routes: { link: FlowLink; boxes: Box[] }[];
+  /** 没有前一步的，都在第一列，从上到下。任务流的节点连到它们（详情-17） */
+  starts: Box[];
   width: number;
   height: number;
 }
@@ -35,7 +41,7 @@ export interface FlowGaps {
 const HOLE_HEIGHT = 16;
 const SWEEPS = 6;
 
-/** 每一项在第几列：前面的一定在左边。没有前一步的，紧挨着它的后一步放。 */
+/** 每一项在第几列：前面的一定在左边，没有前一步的都在第一列（详情-3）。 */
 function columnsOf(items: readonly FlowItem[], links: readonly FlowLink[]): Map<string, number> {
   const columns = new Map(items.map(({ id }) => [id, 0]));
   const at = (id: string) => columns.get(id) ?? 0;
@@ -43,11 +49,6 @@ function columnsOf(items: readonly FlowItem[], links: readonly FlowLink[]): Map<
     const late = links.filter(({ from, to }) => at(to) <= at(from));
     if (late.length === 0) break;
     for (const { from, to } of late) columns.set(to, Math.max(at(to), at(from) + 1));
-  }
-  for (const { id } of items) {
-    if (links.some((link) => link.to === id)) continue;
-    const after = links.filter((link) => link.from === id).map((link) => at(link.to));
-    if (after.length > 0) columns.set(id, Math.min(...after) - 1);
   }
   return columns;
 }
@@ -96,8 +97,8 @@ function arrange(layers: readonly FlowItem[][], chains: readonly { chain: readon
   return rows;
 }
 
-/** 算出每一项放在哪里、线怎么走。整体从左到右，每一列上下居中。 */
-export function layoutFlow(items: readonly FlowItem[], links: readonly FlowLink[], gaps: FlowGaps): FlowLayout {
+/** 连在一起的一组放在哪里、线怎么走。整体从左到右，每一列上下居中。 */
+function layoutGroup(items: readonly FlowItem[], links: readonly FlowLink[], gaps: FlowGaps): FlowLayout {
   const { layers, chains } = addHoles(items, links);
   const rows = arrange(layers, chains);
   const heightOf = (layer: readonly FlowItem[]) => layer.reduce((sum, item) => sum + item.height, (layer.length - 1) * gaps.y);
@@ -119,9 +120,28 @@ export function layoutFlow(items: readonly FlowItem[], links: readonly FlowLink[
   return {
     boxes: new Map(items.map(({ id }) => [id, boxOf(id)])),
     routes: chains.map(({ link, chain }) => ({ link, boxes: chain.map(boxOf) })),
+    starts: (rows[0] ?? []).map(({ id }) => boxOf(id)),
     width: Math.max(0, left - gaps.x),
     height,
   };
+}
+
+/** 算出每一项放在哪里、线怎么走。没有先后的几组从上到下排开，各占各的地方，线不会互相交叉。 */
+export function layoutFlow(items: readonly FlowItem[], links: readonly FlowLink[], gaps: FlowGaps): FlowLayout {
+  const groups = connectedGroups(items.map(({ id }) => id), links.map(({ from, to }) => ({ fromTaskId: from, toTaskId: to })));
+  const all: FlowLayout = { boxes: new Map(), routes: [], starts: [], width: 0, height: 0 };
+  for (const group of groups) {
+    const inside = new Set(group);
+    const part = layoutGroup(items.filter(({ id }) => inside.has(id)), links.filter(({ from }) => inside.has(from)), gaps);
+    const top = all.height > 0 ? all.height + gaps.y : 0;
+    const lower = (box: Box): Box => ({ ...box, top: box.top + top });
+    for (const [id, box] of part.boxes) all.boxes.set(id, lower(box));
+    all.routes.push(...part.routes.map(({ link, boxes }) => ({ link, boxes: boxes.map(lower) })));
+    all.starts.push(...part.starts.map(lower));
+    all.width = Math.max(all.width, part.width);
+    all.height = top + part.height;
+  }
+  return all;
 }
 
 const middle = (box: Box) => box.top + box.height / 2;
@@ -139,4 +159,33 @@ export function pathOf(boxes: readonly Box[]): string {
       return `C${bend} ${middle(last)} ${bend} ${y} ${box.column.left} ${y}H${end}`;
     })
     .join("");
+}
+
+interface Spot {
+  x: number;
+  y: number;
+}
+/** 圆点先放在一段弯线的正中，太挤时往一边挪。 */
+const SPOTS = [0.5, 0.3, 0.7];
+/** 两个圆点至少隔这么远，才分得开、点得到 */
+const APART = 20;
+
+/** 每条有说明的线，圆点放在哪里：在中间那一段上，互相不盖住（详情-26）。 */
+export function aboutSpots(routes: FlowLayout["routes"]): { link: FlowLink; about: string; spot: Spot }[] {
+  const taken: Spot[] = [];
+  return routes.flatMap(({ link, boxes }) => {
+    const index = Math.floor((boxes.length - 1) / 2);
+    const [from, to] = [boxes[index], boxes[index + 1]];
+    if (!link.about || !from || !to) return [];
+    const [start, end] = [{ x: from.column.right, y: middle(from) }, { x: to.column.left, y: middle(to) }];
+    // 和 pathOf 里的弯线是同一条：两个控制点都在正中间。
+    const at = (t: number): Spot => ({
+      x: start.x + (end.x - start.x) * (1.5 * t * (1 - t) + t ** 3),
+      y: start.y + (end.y - start.y) * (3 * t ** 2 - 2 * t ** 3),
+    });
+    const free = (spot: Spot) => taken.every(({ x, y }) => Math.hypot(x - spot.x, y - spot.y) >= APART);
+    const spot = SPOTS.map(at).find(free) ?? at(0.5);
+    taken.push(spot);
+    return [{ link, about: link.about, spot }];
+  });
 }

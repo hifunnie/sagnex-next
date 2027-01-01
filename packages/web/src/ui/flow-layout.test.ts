@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Box, layoutFlow, pathOf } from "./flow-layout";
+import { aboutSpots, type Box, layoutFlow, pathOf } from "./flow-layout";
 
 const GAPS = { x: 50, y: 20 };
 const layout = (ids: string, ...pairs: string[]) =>
@@ -26,14 +26,22 @@ describe("详情-3 任务的位置和连线", () => {
     expect(["a", "b", "c", "d"].map((id) => fork.get(id)?.top)).toEqual([50, 0, 100, 50]);
   });
 
-  it("后来加的前一步紧挨着它的后一步", () => {
-    const { boxes } = layout("abxc", "ab", "bc", "xc");
-    expect(boxes.get("x")?.left).toBe(boxes.get("b")?.left);
+  it("没有前一步的都在第一列", () => {
+    const { boxes, starts } = layout("abxc", "ab", "bc", "xc");
+    expect(boxes.get("x")?.left).toBe(0);
+    expect(starts).toHaveLength(2);
+  });
+
+  it("没有先后的从上到下按次序排；有先后的一组自己占一段，仍是一条直线", () => {
+    const { boxes, starts, height } = layout("abcd", "cd");
+    expect(["a", "b", "c", "d"].map((id) => boxes.get(id)?.top)).toEqual([0, 100, 200, 200]);
+    expect([starts.length, height]).toEqual([3, 280]);
   });
 
   it("前面的总在左边，任务不重叠，线不穿过别的任务", () => {
     for (let seed = 1; seed <= 300; seed += 1) {
-      const { boxes, routes } = random(seed);
+      const { boxes, routes, starts } = random(seed);
+      expect(starts.every((box) => box.column.left === 0)).toBe(true);
       const all = [...boxes];
       for (const [id, box] of all) for (const [other, that] of all) expect(id === other || apart(box, that), `${seed}`).toBe(true);
       for (const { link, boxes: route } of routes) {
@@ -50,5 +58,22 @@ describe("详情-3 任务的位置和连线", () => {
   it("线从右边出、左边进", () => {
     const { routes } = layout("Ab", "Ab");
     expect(pathOf(routes[0]!.boxes)).toBe("M60 40H60C85 40 85 40 110 40H110");
+  });
+});
+
+describe("详情-26 说明的圆点", () => {
+  const spots = (...links: string[]) => {
+    const pairs = links.map((text) => ({ from: text[0]!, to: text[1]!, about: text[2] ? "说明" : null }));
+    return aboutSpots(layoutFlow([..."abcd"].map((id) => ({ id, width: 200, height: 80 })), pairs, GAPS).routes).map(({ spot }) => spot);
+  };
+
+  it("只有写了说明的有，在线的正中间", () => {
+    expect(spots("ab!", "bc")).toEqual([{ x: 225, y: 40 }]);
+  });
+
+  it("两条线在中间交叉时，圆点错开", () => {
+    const all = spots("ac!", "ad!", "bc!", "bd!");
+    const gaps = all.flatMap((a, index) => all.slice(index + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(20);
   });
 });

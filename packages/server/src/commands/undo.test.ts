@@ -23,11 +23,16 @@ function randomCommand(pick: ReturnType<typeof dice>, step: number): AnyCommand 
   const any = () => pick([["card", "c1"], ["stream", "s1"], ["stream", "s2"], ["task", pick(tasks)]] as const);
   const [[fromType, fromId], [toType, toId], [targetType, targetId]] = [any(), any(), any()];
   return pick<AnyCommand>([
-    { name: "create-task", input: { id: `r${step}`, title: "随机", description: null, priority: "low", dueAt: null, status: "in_progress", place: pick([{ kind: "new-stream", cardId: "c1" }, { kind: "after", taskId: pick(tasks) }] as const) } },
-    { name: "delete-task", input: { id: pick(tasks), rest: pick(["join", "split"] as const) } },
+    { name: "create-task", input: { id: `r${step}`, title: "随机", description: null, priority: "low", dueAt: null, status: "in_progress", place: pick([{ kind: "in-stream", streamId: pick(["s1", "s2"]) }, { kind: "after", taskId: pick(tasks) }] as const) } },
+    { name: "delete-task", input: { id: pick(tasks), rest: pick(["join", "cut"] as const) } },
     { name: "link-tasks", input: { fromTaskId: pick(tasks), toTaskId: pick(tasks) } },
     { name: "link-tasks", input: { fromTaskId: pick(tasks), toTaskId: pick(tasks) } },
     { name: "unlink-tasks", input: { fromTaskId: pick(tasks), toTaskId: pick(tasks) } },
+    { name: "create-stream", input: { id: `s-${step}`, cardId: "c1", title: "随机", description: null, tasks: [] } },
+    { name: "merge-streams", input: { id: pick(["s1", `s-${step - 1}`]), intoId: "s2" } },
+    { name: "split-stream", input: { id: `p-${step}`, taskId: pick(tasks), title: "随机" } },
+    { name: "move-task", input: { id: pick(tasks), streamId: pick(["s1", "s2"]), emptied: pick(["keep", "delete"] as const) } },
+    { name: "update-link", input: { fromTaskId: pick(tasks), toTaskId: pick(tasks), from: null, to: "随机" } },
     { name: "set-task-status", input: { id: pick(tasks), from: pick(statuses), to: pick(statuses) } },
     { name: "add-soft-link", input: { id: `l-${step}`, fromType, fromId, toType, toId, description: null } },
     { name: "add-note", input: { id: `n-${step}`, targetType, targetId, content: "随机" } },
@@ -45,7 +50,7 @@ describe("撤销和保护", () => {
       const { run, read, undo } = startCommands();
       const pick = dice(seed);
       const states: { id: string; before: ReturnType<typeof read> }[] = [];
-      for (let step = 0; step < 30; step += 1) {
+      for (let step = 0; step < 40; step += 1) {
         const before = read();
         try {
           const id = run(randomCommand(pick, step));

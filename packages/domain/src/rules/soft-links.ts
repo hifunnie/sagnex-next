@@ -1,4 +1,5 @@
 import type { Scope, SoftLink, Workspace } from "../model/workspace.ts";
+import { inOrder } from "./order.ts";
 import { createPlacer, type Place } from "./place.ts";
 
 export interface Target {
@@ -19,6 +20,19 @@ export const pairKey = (link: SoftLink) =>
     .toSorted()
     .join(" - ");
 
+/** 是不是一条任务流和它自己里面的任务，不管谁在前。 */
+export function isOwnTask(ws: Workspace, a: Target, b: Target): boolean {
+  const [stream, task] = a.type === "stream" ? [a, b] : [b, a];
+  return stream.type === "stream" && task.type === "task" && ws.tasks.some((row) => row.id === task.id && row.streamId === stream.id);
+}
+
+/** 两项之间的软关联，不管谁在前。 */
+export const softLinkBetween = (ws: Workspace, a: Target, b: Target): SoftLink | undefined =>
+  ws.softLinks.find((link) => {
+    const [x, y] = linkEnds(link);
+    return (isSame(x, a) && isSame(y, b)) || (isSame(x, b) && isSame(y, a));
+  });
+
 /** 两项内容为什么不能软关联。可以时为 null。 */
 export function softLinkProblem(ws: Workspace, from: Target, to: Target): string | null {
   const placeOf = createPlacer(ws);
@@ -27,12 +41,9 @@ export function softLinkProblem(ws: Workspace, from: Target, to: Target): string
   if (!a || !b) return "要关联的内容已经不在了。";
   if (a.archived || b.archived) return "已归档的内容不能修改，请先恢复。";
   if (isSame(from, to)) return "不能和自己关联。";
-  if (a.task && b.task && a.task.streamId === b.task.streamId) return "同一条任务流里的任务已经有先后关系，不用再关联。";
-  const linked = ws.softLinks.some((link) => {
-    const [x, y] = linkEnds(link);
-    return (isSame(x, from) && isSame(y, to)) || (isSame(x, to) && isSame(y, from));
-  });
-  return linked ? "这两项已经关联过了。" : null;
+  if (isOwnTask(ws, from, to)) return "任务本来就属于这条任务流，不用再关联。";
+  if (a.task && b.task && a.task.streamId === b.task.streamId && inOrder(ws.hardLinks, a.task.id, b.task.id)) return "这两个任务已经有先后，不用再关联。";
+  return softLinkBetween(ws, from, to) ? "这两项已经关联过了。" : null;
 }
 
 export interface LinkedItem {

@@ -31,7 +31,7 @@ test("抽屉-1 选中的任务看得见，不被抽屉挡住；窄屏上抽屉�
 
 test("抽屉-1 打开抽屉时左边不动，只有会被挡住的那条任务流自己滚动", async ({ page, program }) => {
   for (const width of [1100, 1500, 1920]) {
-    await page.setViewportSize({ width, height: 800 });
+    await page.setViewportSize({ width, height: 900 });
     await open(page, program);
     const title = page.getByRole("heading", { level: 1 });
     await node(page, "写第一篇").scrollIntoViewIfNeeded();
@@ -222,6 +222,8 @@ test("抽屉-8 卡片的关联包括里面的，写明来自哪一个；能添�
   await page.getByRole("textbox", { name: "搜索卡片、任务流、任务" }).fill("搬家");
   await expect(item(page, /换新手机|春节去云南/)).toHaveCount(0);
   await item(page, /^搬家整理/).click();
+  await expect(dialog(page, "搭建个人博客 和 搬家整理").getByRole("textbox", { name: "说明，可以不写" })).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(toast(page)).toContainText("已关联“搬家整理”");
   await links.getByRole("button", { name: "写关联说明" }).first().click();
   await page.getByRole("textbox", { name: /什么关系/ }).fill("都在一月");
@@ -259,7 +261,7 @@ test("抽屉-10 没有备注和记录、不会断开时直接删", async ({ page
   await expect(task(page, "提交收录")).toHaveCount(0);
 });
 
-test("抽屉-10 先说明会删掉多少；会断开时选接上或断开，默认接上", async ({ page, program }) => {
+test("抽屉-10 先说明会删掉多少；前后都有任务时选接上或断开，默认接上", async ({ page, program }) => {
   await open(page, program, "/cards/blog?task=page");
   const before = program.read();
   const ask = async () => {
@@ -280,5 +282,8 @@ test("抽屉-10 先说明会删掉多少；会断开时选接上或断开，默�
   await ask();
   await form.getByRole("button", { name: /^断开/ }).click();
   await form.getByRole("button", { name: "删除", exact: true }).click();
-  await expect(toast(page)).toContainText("任务已删除，拆成 5 条任务流");
+  await expect(toast(page)).toContainText("任务已删除");
+  const after = program.read();
+  expect(after.streams).toEqual(before.streams);
+  expect(after.hardLinks.some((row) => row.fromTaskId === "home")).toBe(false);
 });

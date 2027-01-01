@@ -2,7 +2,7 @@ import type { TaskStatus } from "@sagnex/domain";
 import { type ReactNode, useId } from "react";
 import styles from "./Fields.module.css";
 import { Icon } from "./Icon";
-import { isComposing } from "./keys";
+import { focusOnShow, isComposing } from "./keys";
 import { StatusMark } from "./Marks";
 
 interface FieldProps {
@@ -21,9 +21,6 @@ interface FieldProps {
   /** 输入框下面的说明 */
   about?: string | undefined;
 }
-
-/** 一出现就把光标放进去。 */
-export const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
 function Labelled({ label, hideLabel = false, about, children }: { label: string; hideLabel?: boolean; about?: string | undefined; children: (id: string) => ReactNode }) {
   const id = useId();
@@ -66,7 +63,10 @@ export function TextField({ onEnter, focused = false, secret = false, about, ...
           className={styles.input}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !isComposing(event)) onEnter?.();
+            if (!onEnter || event.key !== "Enter" || isComposing(event)) return;
+            // 回车后光标可能换到多行的框里，不能在那里多出一个空行。
+            event.preventDefault();
+            onEnter();
           }}
         />
       )}

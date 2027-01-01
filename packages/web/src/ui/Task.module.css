@@ -219,26 +219,40 @@
   border-style: solid;
 }
 
+/* 和任务一样高，中线才对得齐。 */
 .stream {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
-  height: 32px;
+  height: 76px;
+}
+
+.about {
+  flex: 1;
+  min-width: 0;
+  padding-left: var(--space-2);
+}
+
+.about .line {
+  gap: var(--space-3);
+  height: 28px;
 }
 
 .stream h3 {
-  flex: none;
-  max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .stream h3 button {
+  max-width: 100%;
+  overflow: hidden;
   font-weight: var(--weight-bold);
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
 }
 
-.stream h3 button:hover {
+.stream h3 button:hover,
+.stream[data-selected] h3 button {
   color: var(--accent-deep);
 }
 
@@ -247,19 +261,36 @@
   font-weight: var(--weight-normal);
 }
 
-.about {
-  min-width: 0;
-  overflow: hidden;
+.facts {
+  display: flex;
+  gap: var(--space-5);
   color: var(--text-faint);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--size-tiny);
 }
 
-.rule {
-  flex: 1;
-  min-width: 20px;
-  height: 1px;
-  background: var(--line-soft);
+.facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.about .description,
+.facts {
+  padding-left: var(--space-9);
+}
+
+/* 从“+”接到竖线。 */
+.stub {
+  flex: none;
+  width: var(--space-6);
+  height: 2px;
+  background: var(--line-mid);
+}
+
+@container lane (max-width: 520px) {
+  .stub {
+    display: none;
+  }
 }
 
 /* 骑在右边线上。看不见的时候也不能挡住任务。 */

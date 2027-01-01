@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  AddButton,
   Banner,
   Button,
   Chip,
@@ -27,7 +28,7 @@ import {
   showToast,
   StatusChip,
   StatusMark,
-  StreamHead,
+  StreamNode,
   TaskNode,
 } from "@/ui";
 import { NODES, TODAY } from "./samples";
@@ -37,7 +38,7 @@ const say = (text: string) => () => showToast(text);
 
 const REST = [
   { value: "join", text: "接上", about: "前一步直接连到后一步" },
-  { value: "split", text: "断开", about: "拆成几条任务流" },
+  { value: "cut", text: "断开", about: "去掉先后，仍在这条任务流里" },
 ] as const;
 
 const plus = (
@@ -107,6 +108,14 @@ export function DetailSamples() {
     content: <TaskNode task={task} today={TODAY} selected={task.id === picked} onOpen={() => setPicked(task.id)} plus={plus} />,
   }));
   const nodes = [{ id: "fold", folded: true, content: <FoldedTasks count={3} onOpen={say("显示已完成的任务")} /> }, ...tasks];
+  const root = (
+    <StreamNode
+      stream={{ title: "开发上线", description: "先能用，再好看", status: "in_progress", done: 3, total: 7, notes: 0, links: 1 }}
+      onOpen={say("打开任务流")}
+      action={<IconButton icon="more" label="任务流操作" />}
+      plus={<AddButton onClick={say("新建任务")} />}
+    />
+  );
   const [first, ...others] = NODES;
   const links = first ? [{ from: "fold", to: first.id }, ...others.map(({ id }) => ({ from: first.id, to: id }))] : [];
   return (
@@ -119,9 +128,8 @@ export function DetailSamples() {
       </Hero>
       <Banner>这张卡片已归档，只能看，不能改。要修改请先恢复。</Banner>
       <Lane label="示例任务流" selected={false}>
-        <StreamHead title="开发上线" about={null} status="in_progress" done={3} total={7} onOpen={say("打开任务流")} />
         <LinkArea targetsOf={() => new Map(others.map(({ id }, index) => [id, index % 2 ? "dashed" : "solid"]))} onLink={(_, to) => ({ title: "连成什么", groups: [{ items: [{ id: to, text: "作为后一步", icon: "merge", onChoose: say("已连接") }] }] })}>
-          <FlowMap nodes={nodes} links={links} selectedId={picked} />
+          <FlowMap root={{ id: "stream", content: root }} nodes={nodes} links={links} selectedId={picked} />
         </LinkArea>
       </Lane>
       <Divider title="已全部完成的任务流" count={1} />

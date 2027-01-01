@@ -1,6 +1,7 @@
 import { type ButtonHTMLAttributes, type ReactNode, useRef } from "react";
 import styles from "./Button.module.css";
 import { Icon, type IconName } from "./Icon";
+import { focusOnShow } from "./keys";
 
 export type ButtonKind = "normal" | "primary" | "quiet" | "danger" | "danger-fill";
 
@@ -14,12 +15,14 @@ export interface ButtonProps extends NativeProps {
   on?: boolean;
   /** 窄屏时只留图标（通-4），所以要有图标 */
   collapse?: boolean;
+  /** 出现时光标就放进去 */
+  focused?: boolean;
   children: ReactNode;
 }
 
-export function Button({ kind = "normal", small = false, icon, on, collapse = false, children, ...rest }: ButtonProps) {
+export function Button({ kind = "normal", small = false, icon, on, collapse = false, focused = false, children, ...rest }: ButtonProps) {
   return (
-    <button {...rest} type="button" className={styles.button} data-kind={kind} data-small={small || undefined} aria-pressed={on}>
+    <button {...rest} ref={focused ? focusOnShow : undefined} data-start={focused || undefined} type="button" className={styles.button} data-kind={kind} data-small={small || undefined} aria-pressed={on}>
       {icon && <Icon name={icon} />}
       {collapse ? <span className={styles.collapse}>{children}</span> : children}
     </button>

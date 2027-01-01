@@ -16,7 +16,7 @@ export interface CardBarProps {
   /** 和流里的“✓ 数字”是同一个开关（详情-6） */
   done: CardToggle;
   archived: CardToggle;
-  onNewTask: () => void;
+  onNewStream: () => void;
 }
 
 export const BackButton = () => (
@@ -26,7 +26,7 @@ export const BackButton = () => (
 );
 
 /** 顶-2：进入卡片详情后的顶栏。 */
-export function CardBar({ workspace, detail: { card }, done, archived, onNewTask }: CardBarProps) {
+export function CardBar({ workspace, detail: { card }, done, archived, onNewStream }: CardBarProps) {
   const restore = () => void perform({ name: "set-archived", input: { type: "card", id: card.id, archived: false } }, "卡片已恢复");
   return (
     <TopBar>
@@ -48,8 +48,8 @@ export function CardBar({ workspace, detail: { card }, done, archived, onNewTask
         </Button>
       ) : (
         <>
-          <Button kind="primary" icon="plus" collapse onClick={onNewTask}>
-            新建任务
+          <Button kind="primary" icon="plus" collapse onClick={onNewStream}>
+            新建任务流
           </Button>
           <CardMenu inside workspace={workspace} card={card} onRemoved={goBack} />
         </>

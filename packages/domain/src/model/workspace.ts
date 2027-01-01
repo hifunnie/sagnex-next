@@ -65,8 +65,8 @@ export const statusEventSchema = z.object({
   rev,
 });
 
-/** 硬连接：先做 from，再做 to。只能在同一条任务流里。 */
-export const hardLinkSchema = z.object({ fromTaskId: id, toTaskId: id, createdAt: instant });
+/** 硬连接：先做 from，再做 to。只能在同一条任务流里。以前的备份里没有说明。 */
+export const hardLinkSchema = z.object({ fromTaskId: id, toTaskId: id, description: reason.nullable().default(null), createdAt: instant });
 
 /** 软关联：只表示有关。存的时候有两端，但不分谁在前。 */
 export const softLinkSchema = z.object({

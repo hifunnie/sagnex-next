@@ -128,4 +128,8 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
  * 数据库的升级步骤，第几个就是第几版。
  * 已经发布过的步骤不能再改，要改结构就在末尾加一步。
  */
-export const MIGRATIONS: readonly Migration[] = [{ name: "建立全部数据表", up: (db) => db.exec(FIRST_TABLES) }];
+export const MIGRATIONS: readonly Migration[] = [
+  { name: "建立全部数据表", up: (db) => db.exec(FIRST_TABLES) },
+  // 从这一版起，一条任务流里的任务可以没有先后，旧版程序打不开。
+  { name: "先后可以写说明", up: (db) => db.exec("ALTER TABLE hard_links ADD COLUMN description TEXT") },
+];

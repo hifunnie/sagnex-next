@@ -83,7 +83,10 @@ export function foldDone({ tasks, links }: Pick<DetailStream, "tasks" | "links">
       changed = true;
     }
   }
-  const counts = Map.groupBy(groupOf.values(), (group) => group);
+  // 前后都没有任务的几组之间没有先后，也合成一组。
+  const linked = new Set(linksBetween(links, groupOf).flatMap((link) => [link.fromTaskId, link.toTaskId]));
+  const [alone] = [...groupOf.values()].filter((group) => !linked.has(group));
+  const counts = Map.groupBy(groupOf.values(), (group) => (linked.has(group) ? group : (alone ?? group)));
   const pairs = new Set(linksBetween(links, groupOf).map((link) => JSON.stringify([link.fromTaskId, link.toTaskId])));
   return {
     tasks: tasks.filter((task) => task.status !== "done"),

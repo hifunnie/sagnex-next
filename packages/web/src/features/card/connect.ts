@@ -1,61 +1,59 @@
-import { dragTargets, linkableTasks, partsUnlinked, type Target, type Task, type TaskPlace, type Workspace } from "@sagnex/domain";
+import { connectionsFrom, linkableTasks, mergeableStreams, type Stream, type Target, type Task, type TaskPlace, type Workspace } from "@sagnex/domain";
 import { createElement } from "react";
 import { perform } from "@/data/perform";
 import { type LinkLine, type ListItem, type ListPage, StatusMark } from "@/ui";
+import type { Connecting } from "./ConnectDialog";
 
 export type Side = "before" | "after";
 
-/** 连成先后。两个任务在不同的任务流里时会合并，要说明（详情-12）。 */
-function connect(workspace: Workspace, fromTaskId: string, toTaskId: string): void {
-  const [from, to] = [fromTaskId, toTaskId].map((id) => workspace.tasks.find((task) => task.id === id)?.streamId);
-  void perform({ name: "link-tasks", input: { fromTaskId, toTaskId } }, from === to ? "已连接" : "已连接，两条任务流合并成一条");
-}
-
-/** 断开先后，说明有没有拆开（连接-3、连接-4）。 */
+/** 断开先后。没有别的前一步了，就说明任务还在这条任务流里（连接-4、详情-12）。 */
 export function disconnect(workspace: Workspace, fromTaskId: string, toTaskId: string): void {
-  const parts = partsUnlinked(workspace, fromTaskId, toTaskId);
-  void perform({ name: "unlink-tasks", input: { fromTaskId, toTaskId } }, parts > 1 ? `已断开，拆成 ${parts} 条任务流` : "已断开");
+  const first = workspace.hardLinks.every((link) => link.toTaskId !== toTaskId || link.fromTaskId === fromTaskId);
+  void perform({ name: "unlink-tasks", input: { fromTaskId, toTaskId } }, first ? "已断开，仍在这条任务流里" : "已断开");
 }
 
-/** 建立软关联（关联-1）。title 是对方的名称。 */
-export function relate(from: Target, to: Target, title: string): void {
-  const ends = { fromType: from.type, fromId: from.id, toType: to.type, toId: to.id };
-  void perform({ name: "add-soft-link", input: { id: crypto.randomUUID(), ...ends, description: null } }, `已关联“${title}”`);
+/** 把一条任务流并入另一条（流-4）。 */
+function mergeInto(stream: Stream, into: Stream, onDone?: () => void): void {
+  void perform({ name: "merge-streams", input: { id: stream.id, intoId: into.id } }, `已并入“${into.title ?? stream.title ?? "未命名任务流"}”`, onDone);
 }
 
-/** 从一个任务拖线出去，能连到哪些，各用哪种线（详情-15、详情-16）。 */
-export const linkLines = (workspace: Workspace, taskId: string): Map<string, LinkLine> =>
-  new Map(dragTargets(workspace, taskId).map(({ id, sameStream }) => [id, sameStream ? "solid" : "dashed"]));
+/** 选并入哪一条，只列出能并入的（详情-20）。 */
+export const mergePage = (workspace: Workspace, stream: Stream, onDone: () => void): ListPage => ({
+  title: "并入哪一条",
+  groups: () => [
+    {
+      items: mergeableStreams(workspace, stream.id).map((into) => ({
+        id: into.id,
+        text: into.title ?? "未命名任务流",
+        icon: "flow" as const,
+        onChoose: () => mergeInto(stream, into, onDone),
+      })),
+    },
+  ],
+});
 
-/** 拖到另一个任务上松手：同一条任务流里直接连，跨任务流时先选是哪种关系（详情-16）。 */
-export function dropLink(workspace: Workspace, fromId: string, toId: string): ListPage | null {
-  const target = dragTargets(workspace, fromId).find(({ id }) => id === toId);
-  if (!target) return null;
-  if (target.sameStream) {
-    connect(workspace, fromId, toId);
-    return null;
-  }
-  const title = workspace.tasks.find((task) => task.id === toId)?.title ?? "";
-  const next: ListItem = { id: "next", text: "作为后一步", sub: "两条任务流合并成一条", icon: "merge", onChoose: () => connect(workspace, fromId, toId) };
-  const soft: ListItem = {
-    id: "soft",
-    text: "只是有关联",
-    sub: "两条任务流不变",
-    icon: "link",
-    onChoose: () => relate({ type: "task", id: fromId }, { type: "task", id: toId }, title),
-  };
-  return { title: `连到“${title}”`, groups: [{ items: target.soft ? [next, soft] : [next] }] };
-}
+/** 拖线的一头：任务，或者任务流自己的节点。 */
+export const targetOf = (workspace: Workspace, id: string): Target => ({ type: workspace.streams.some((stream) => stream.id === id) ? "stream" : "task", id });
 
-/** 选一个已有的任务作前一步或后一步。只列出能连的（详情-11）。 */
-function existingPage(workspace: Workspace, taskId: string, side: Side): ListPage {
+/** 拖线出去，能连到哪些，各用哪种线：默认是硬的画实线，默认是软的画虚线（详情-15、详情-16）。 */
+export const linkLines = (workspace: Workspace, fromId: string): Map<string, LinkLine> =>
+  new Map(connectionsFrom(workspace, targetOf(workspace, fromId)).map(({ target, prefer }) => [target.id, prefer === "soft" ? "dashed" : "solid"]));
+
+/** 打开连接弹窗（详情-22）。 */
+export type OnConnect = (connecting: Connecting) => void;
+
+/** 选一个已有的任务作前一步或后一步。只列出能连的，选好后写说明（详情-11）。 */
+function existingPage(workspace: Workspace, taskId: string, side: Side, onConnect: OnConnect): ListPage {
   const names = new Map(workspace.streams.map((stream) => [stream.id, stream.title ?? "未命名任务流"]));
   const itemOf = (task: Task): ListItem => ({
     id: task.id,
     text: task.title,
     sub: names.get(task.streamId) ?? "",
     lead: createElement(StatusMark, { status: task.status }),
-    onChoose: () => (side === "after" ? connect(workspace, taskId, task.id) : connect(workspace, task.id, taskId)),
+    onChoose: () => {
+      const [from, to] = side === "after" ? [taskId, task.id] : [task.id, taskId];
+      onConnect({ from: { type: "task", id: from }, to: { type: "task", id: to }, only: "order" });
+    },
   });
   return {
     title: side === "after" ? "哪个是后一步" : "哪个是前一步",
@@ -65,11 +63,11 @@ function existingPage(workspace: Workspace, taskId: string, side: Side): ListPag
   };
 }
 
-export const existingItem = (workspace: Workspace, taskId: string, side: Side, text: string): ListItem => ({
+export const existingItem = (workspace: Workspace, taskId: string, side: Side, text: string, onConnect: OnConnect): ListItem => ({
   id: `existing ${side}`,
   text,
   icon: "merge",
-  next: () => existingPage(workspace, taskId, side),
+  next: () => existingPage(workspace, taskId, side, onConnect),
 });
 
 export const newItem = (taskId: string, side: Side, text: string, onNewTask: (place: TaskPlace) => void): ListItem => ({

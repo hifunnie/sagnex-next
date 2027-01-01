@@ -28,3 +28,6 @@ export function moveDay(event: KeyboardEvent<HTMLElement>): void {
   event.preventDefault();
   days[now + step]?.focus();
 }
+
+/** 一出现就把光标放进去。 */
+export const focusOnShow = (el: HTMLElement | null) => el?.focus({ preventScroll: true });

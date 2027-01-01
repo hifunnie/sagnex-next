@@ -14,10 +14,16 @@ function neighbors(pairs: readonly (readonly [string, string])[]): Map<string, s
   return new Map([...Map.groupBy(pairs, ([from]) => from)].map(([from, group]) => [from, group.map(([, to]) => to)]));
 }
 
-/** 加上 from → to 后，先后顺序会不会绕成一圈。 */
-export function wouldLoop(links: readonly Link[], from: string, to: string): boolean {
-  return reach(to, neighbors(links.map((link) => [link.fromTaskId, link.toTaskId]))).has(from);
+/** before 是不是排在 after 之前，中间隔着别的任务也算。同一个任务也返回 true。 */
+export function comesBefore(links: readonly Link[], before: string, after: string): boolean {
+  return reach(before, neighbors(links.map((link) => [link.fromTaskId, link.toTaskId]))).has(after);
 }
+
+/** 两个任务有没有先后，不管谁在前（关联-2）。 */
+export const inOrder = (links: readonly Link[], a: string, b: string): boolean => comesBefore(links, a, b) || comesBefore(links, b, a);
+
+/** 加上 from → to 后，先后顺序会不会绕成一圈。 */
+export const wouldLoop = (links: readonly Link[], from: string, to: string): boolean => comesBefore(links, to, from);
 
 /** 现有的先后顺序里有没有绕成一圈。 */
 export function hasLoop(links: readonly Link[]): boolean {
@@ -37,7 +43,7 @@ export function hasLoop(links: readonly Link[]): boolean {
   return used < links.length;
 }
 
-/** 把任务按是否连在一起分组。一条任务流应当只有一组。 */
+/** 把任务按是否连在一起分组。一条任务流里可以有几组，组和组之间没有先后（流-0）。 */
 export function connectedGroups(taskIds: readonly string[], links: readonly Link[]): string[][] {
   const next = neighbors(
     links.flatMap(({ fromTaskId, toTaskId }) => [[fromTaskId, toTaskId] as const, [toTaskId, fromTaskId] as const]),

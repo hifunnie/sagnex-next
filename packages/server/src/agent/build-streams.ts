@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Refusal, type Task, type Workspace } from "@sagnex/domain";
+import { Refusal, type Workspace } from "@sagnex/domain";
 import type { StreamPlan } from "@sagnex/domain/agent";
 import type { Apply } from "../commands/index.ts";
 
@@ -34,19 +34,19 @@ function orderOf(plans: readonly TaskPlan[], ids: readonly string[]): string[][]
   });
 }
 
-/** 在卡片里建一条任务流和它的全部任务。先后规则由现有操作检查。 */
-export function buildStream(workspace: Workspace, apply: Apply, cardId: string, { title, description, tasks: plans }: StreamPlan): Workspace {
+/** 往一条任务流里加几个任务。没有接在谁后面的，直接挂在任务流下面。先后规则由现有操作检查。 */
+export function addToStream(workspace: Workspace, apply: Apply, streamId: string, plans: readonly TaskPlan[]): Workspace {
   const rows = plans.map(newTask);
-  const ids: string[] = rows.map((row) => row.id);
-  let next = workspace;
-  for (const [index, [first, ...others]] of orderOf(plans, ids).entries()) {
-    const row = rows[index] as (typeof rows)[number];
-    next = apply(next, "create-task", { ...row, place: first ? { kind: "after", taskId: first } : { kind: "new-stream", cardId } });
-    for (const id of others) next = apply(next, "link-tasks", { fromTaskId: id, toTaskId: row.id });
-  }
-  const streamIds = new Set(next.tasks.filter((task: Task) => ids.includes(task.id)).map((task) => task.streamId));
-  const [streamId] = streamIds;
-  if (!streamId || streamIds.size > 1) throw new Refusal(`任务流“${title ?? plans[0]?.title}”里有任务没和其他任务连起来，请补上先后，或分成几条任务流。`);
-  const from = { title: null, description: null };
-  return apply(next, "update-stream", { id: streamId, from, to: { title: title ?? null, description: description ?? null } });
+  const orders = orderOf(plans, rows.map((row) => row.id));
+  return rows.reduce((ws, row, index) => {
+    const [first, ...others] = orders[index] ?? [];
+    const made = apply(ws, "create-task", { ...row, place: first ? { kind: "after", taskId: first } : { kind: "in-stream", streamId } });
+    return others.reduce((next, id) => apply(next, "link-tasks", { fromTaskId: id, toTaskId: row.id }), made);
+  }, workspace);
+}
+
+/** 在卡片里建一条任务流和它的全部任务。 */
+export function buildStream(workspace: Workspace, apply: Apply, cardId: string, { title, description, tasks }: StreamPlan): Workspace {
+  const id = randomUUID();
+  return addToStream(apply(workspace, "create-stream", { id, cardId, title, description: description ?? null }), apply, id, tasks);
 }

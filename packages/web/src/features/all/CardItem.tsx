@@ -4,7 +4,7 @@ import { openCard } from "@/data/route";
 import { shortDay } from "@/design";
 import { type IconName, OverviewCard, type OverviewCardProps } from "@/ui";
 import { CardMenu } from "../shared/CardMenu";
-import { CreateTaskDialog } from "../shared/CreateTaskDialog";
+import { CreateStreamDialog } from "../shared/CreateStreamDialog";
 
 const HIT_ICONS: Record<HitKind, IconName> = { card: "card", stream: "flow", task: "check", note: "note" };
 
@@ -42,9 +42,9 @@ export function CardItem({ workspace, view }: { workspace: Workspace; view: Card
         {...lookOf(view)}
         menu={<CardMenu workspace={workspace} card={card} onRemoved={nothing} />}
         onOpen={() => openCard(card.id)}
-        onAddTask={() => setAdding(true)}
+        first={view.streams > 0 ? { text: "添加第一个任务", onChoose: () => openCard(card.id) } : { text: "新建第一条任务流", onChoose: () => setAdding(true) }}
       />
-      {adding && <CreateTaskDialog workspace={workspace} cardId={card.id} onClose={() => setAdding(false)} />}
+      {adding && <CreateStreamDialog cardId={card.id} onClose={() => setAdding(false)} />}
     </>
   );
 }

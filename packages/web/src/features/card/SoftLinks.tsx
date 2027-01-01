@@ -2,39 +2,27 @@ import { cardLinksOf, type LinkedItem, type Place, relatable, type SoftLink, sof
 import { useState } from "react";
 import { perform } from "@/data/perform";
 import { openCard, type Target } from "@/data/route";
-import { Button, DrawerSection, Hint, Icon, IconButton, LinkRow, ListPopover, StatusMark, TextField } from "@/ui";
-import { FormDialog } from "../shared/FormDialog";
-import { relate } from "./connect";
+import { Button, DrawerSection, Hint, Icon, IconButton, LinkRow, ListPopover, StatusMark } from "@/ui";
+import { AboutDialog } from "./AboutDialog";
+import type { OnConnect } from "./connect";
 
-const MAX_DESCRIPTION = 140;
 const KINDS = { card: "卡片", stream: "任务流", task: "任务" };
+
+const saveAbout = (link: SoftLink) => (to: string | null) => ({ name: "update-soft-link" as const, input: { id: link.id, from: link.description, to } });
 
 function leadOf(type: Target["type"], { task }: Place) {
   return task ? <StatusMark status={task.status} /> : <Icon name={type === "card" ? "card" : "flow"} />;
 }
 
-function DescriptionDialog({ link, onClose }: { link: SoftLink; onClose: () => void }) {
-  const [text, setText] = useState(link.description ?? "");
-  const submit = () => {
-    const input = { id: link.id, from: link.description, to: text.trim() || null };
-    return perform({ name: "update-soft-link", input }, "关联说明已保存", onClose);
-  };
-  return (
-    <FormDialog title="关联说明" action="保存" onSubmit={submit} onClose={onClose}>
-      <TextField label="它们有什么关系？可以不写" value={text} onChange={setText} maxLength={MAX_DESCRIPTION} />
-    </FormDialog>
-  );
-}
-
 /** 和谁有关：能选卡片、任务流、任务，不能建立的不出现（关联-1、关联-2）。 */
-function AddLink({ workspace, target }: { workspace: Workspace; target: Target }) {
+function AddLink({ workspace, target, onConnect }: { workspace: Workspace; target: Target; onConnect: OnConnect }) {
   const items = () =>
     relatable(workspace, target).map(({ target: to, place }) => ({
       id: `${to.type} ${to.id}`,
       text: titleOf(place),
       sub: to.type === "card" ? KINDS.card : `${KINDS[to.type]} · ${place.card.title}`,
       lead: leadOf(to.type, place),
-      onChoose: () => relate(target, to, titleOf(place)),
+      onChoose: () => onConnect({ from: target, to, only: "soft" }),
     }));
   return (
     <ListPopover
@@ -53,12 +41,12 @@ function AddLink({ workspace, target }: { workspace: Workspace; target: Target }
 }
 
 /** 软关联。卡片的也包括里面的任务流和任务的，并写明来自哪一个（抽屉-8）。 */
-export function SoftLinks({ workspace, target, locked }: { workspace: Workspace; target: Target; locked: boolean }) {
+export function SoftLinks({ workspace, target, locked, onConnect }: { workspace: Workspace; target: Target; locked: boolean; onConnect: OnConnect }) {
   const [editing, setEditing] = useState<string | null>(null);
   const links: (LinkedItem & { own?: Place | null })[] = target.type === "card" ? cardLinksOf(workspace, target.id) : softLinksOf(workspace, target);
   const edited = links.find(({ link }) => link.id === editing);
   return (
-    <DrawerSection title="关联" count={links.length} action={!locked && <AddLink workspace={workspace} target={target} />}>
+    <DrawerSection title="关联" count={links.length} action={!locked && <AddLink workspace={workspace} target={target} onConnect={onConnect} />}>
       {links.length === 0 && <Hint>没有</Hint>}
       {links.map(({ link, target: other, place, own }) => {
         const title = titleOf(place);
@@ -87,7 +75,7 @@ export function SoftLinks({ workspace, target, locked }: { workspace: Workspace;
           </LinkRow>
         );
       })}
-      {edited && <DescriptionDialog link={edited.link} onClose={() => setEditing(null)} />}
+      {edited && <AboutDialog title="关联说明" label="它们有什么关系？可以不写" value={edited.link.description} commandFor={saveAbout(edited.link)} onClose={() => setEditing(null)} />}
     </DrawerSection>
   );
 }

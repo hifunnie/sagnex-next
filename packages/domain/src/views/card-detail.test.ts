@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { TaskStatus } from "../model/task.ts";
 import type { Workspace } from "../model/workspace.ts";
 import { hasLoop } from "../rules/order.ts";
-import { partsUnlinked, partsWithout } from "../rules/removal.ts";
 import { sampleWorkspace } from "../testing.ts";
 import { buildCardDetail, foldDone } from "./card-detail.ts";
-import { cardLinksOf, dragTargets, linkableTasks, relatable } from "./choices.ts";
+import { cardLinksOf, connectionsFrom, linkableTasks, relatable } from "./choices.ts";
 
 const ids = (rows: readonly { id: string }[]) => rows.map((row) => row.id);
 
@@ -17,7 +16,7 @@ function flow(text: string) {
   const status = (name: string): TaskStatus => (name === name.toUpperCase() ? "done" : "todo");
   return {
     tasks: names.map((id) => ({ ...base.tasks[0]!, id, status: status(id) })),
-    links: pairs.map((pair) => ({ fromTaskId: pair[0]!, toTaskId: pair[1]!, createdAt: "" })),
+    links: pairs.map((pair) => ({ fromTaskId: pair[0]!, toTaskId: pair[1]!, description: null, createdAt: "" })),
   };
 }
 const folded = (text: string) => {
@@ -53,6 +52,14 @@ describe("卡片详情", () => {
     expect(hasLoop(wide.links.map(({ from, to }) => ({ fromTaskId: from, toTaskId: to })))).toBe(false);
   });
 
+  it("详情-7 没有先后的已完成任务合成一个，和别的没有连线", () => {
+    const { tasks, links } = flow("Ab");
+    const lone = ["X", "Y"].map((id) => ({ ...tasks[0]!, id }));
+    const { folds, links: left } = foldDone({ tasks: [...tasks, ...lone], links });
+    expect(folds).toEqual([{ id: "fold A", count: 1 }, { id: "fold X", count: 2 }]);
+    expect(left).toHaveLength(1);
+  });
+
   it("详情-11 只列出能连的任务", () => {
     const ws = sampleWorkspace();
     expect(ids(linkableTasks(ws, "t1", "after"))).toEqual(["t3", "t4"]);
@@ -61,21 +68,22 @@ describe("卡片详情", () => {
     expect(ids(linkableTasks(ws, "t1", "before"))).toEqual([]);
   });
 
-  it("详情-15 详情-16 拖线能连的：同一条任务流里直接连，别的任务流里没关联过的还能选软关联", () => {
+  it("详情-15 拖线时只在同一张卡片里找，已归档的不能连", () => {
     const ws = sampleWorkspace();
-    expect(dragTargets(ws, "t1")).toEqual([
-      { id: "t3", sameStream: true, soft: false },
-      { id: "t4", sameStream: false, soft: true },
-    ]);
-    ws.softLinks.push({ ...ws.softLinks[0]!, id: "l2", fromType: "task", fromId: "t4", toType: "task", toId: "t1" });
-    expect(dragTargets(ws, "t1")[1]).toEqual({ id: "t4", sameStream: false, soft: false });
+    ws.cards.push({ ...ws.cards[0]!, id: "c2" });
+    ws.streams.push({ ...ws.streams[0]!, id: "s9", cardId: "c2" });
+    const found = (type: "task" | "stream", id: string) => connectionsFrom(ws, { type, id }).map(({ target, prefer }) => `${target.id} ${prefer}`);
+    expect(found("task", "t1")).toEqual(["s2 move", "t3 order", "t4 soft"]);
+    expect(found("stream", "s2")).toEqual(["s1 soft", "t1 soft", "t2 soft", "t3 soft"]);
+    ws.streams[0]!.archivedAt = "2026-12-09T00:00:00.000Z";
+    expect(found("stream", "s2")).toEqual([]);
   });
 
   it("关联-2 只列出能关联的；抽屉-8 卡片的关联包括里面的，并知道来自哪一个", () => {
     const ws: Workspace = sampleWorkspace();
     const names = (type: "task" | "card", id: string) => relatable(ws, { type, id }).map(({ target }) => target.id);
-    expect(names("task", "t1")).toEqual(["c1", "s1", "s2", "t4"]);
-    expect(names("task", "t4")).toEqual(["c1", "t1", "t2", "t3", "s2"]);
+    expect(names("task", "t1")).toEqual(["c1", "s2", "t4"]);
+    expect(names("task", "t4")).toEqual(["c1", "t1", "t2", "t3"]);
     ws.softLinks.push({ ...ws.softLinks[0]!, id: "l2", fromType: "task", fromId: "t1", toType: "card", toId: "c1", createdAt: "2026-12-09T00:00:00.000Z" });
     expect(cardLinksOf(ws, "c1").map(({ link, target, own }) => [link.id, target.id, own?.task?.id ?? null])).toEqual([
       ["l2", "t1", null],
@@ -83,10 +91,4 @@ describe("卡片详情", () => {
     ]);
   });
 
-  it("连接-3 连接-4 先算出断开、删除后分成几部分", () => {
-    const ws = sampleWorkspace();
-    expect([partsUnlinked(ws, "t1", "t2"), partsWithout(ws, "t2"), partsWithout(ws, "t1"), partsWithout(ws, "t4")]).toEqual([2, 2, 1, 0]);
-    ws.hardLinks.push({ fromTaskId: "t1", toTaskId: "t3", createdAt: "" });
-    expect(partsUnlinked(ws, "t1", "t2")).toBe(1);
-  });
 });

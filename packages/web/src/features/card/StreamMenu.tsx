@@ -1,11 +1,12 @@
-import { removalProblem, type Stream, type Workspace } from "@sagnex/domain";
+import { mergeableStreams, removalProblem, type Stream, type Workspace } from "@sagnex/domain";
 import { useState } from "react";
 import { perform } from "@/data/perform";
 import { openCard } from "@/data/route";
 import { Menu } from "@/ui";
 import { needsWarning, type Removal, remove, RemoveDialog } from "../shared/removal";
+import { mergePage } from "./connect";
 
-/** 任务流的“···”：改名、归档、删除（流-2、流-3、流-6）。 */
+/** 任务流的“···”：改名、并入另一条、归档、删除（详情-20）。 */
 export function StreamMenu({ workspace, stream, onLeave }: { workspace: Workspace; stream: Stream; onLeave: () => void }) {
   const [asking, setAsking] = useState(false);
   const { id, cardId, title } = stream;
@@ -20,6 +21,12 @@ export function StreamMenu({ workspace, stream, onLeave }: { workspace: Workspac
           {
             items: [
               { id: "edit", text: "修改名称和说明", icon: "edit", onChoose: () => openCard(cardId, { type: "stream", id }, true) },
+              {
+                id: "merge",
+                text: "并入另一条",
+                icon: "merge",
+                ...(mergeableStreams(workspace, id).length === 0 ? { unavailable: "没有别的任务流" } : { next: () => mergePage(workspace, stream, onLeave) }),
+              },
               { id: "archive", text: "归档", icon: "archive", onChoose: archive },
             ],
           },

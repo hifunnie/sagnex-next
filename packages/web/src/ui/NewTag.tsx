@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { focusOnShow } from "./Fields";
 import { Icon } from "./Icon";
-import { isComposing } from "./keys";
+import { focusOnShow, isComposing } from "./keys";
 import styles from "./Marks.module.css";
 import { useEscape } from "./use-escape";
 

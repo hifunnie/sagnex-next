@@ -1,11 +1,14 @@
-import { dueState, eventsOf, neighborsOf, type Priority, type Task, type TaskPlace, type TaskStatus, unfinishedBefore, type Workspace, type Ymd } from "@sagnex/domain";
+import { dueState, eventsOf, type HardLink, neighborsOf, type Priority, type Task, type TaskPlace, type TaskStatus, unfinishedBefore, type Workspace, type Ymd } from "@sagnex/domain";
+import { useState } from "react";
 import { perform } from "@/data/perform";
 import { openCard } from "@/data/route";
 import { PRIORITY_OPTIONS, STATUS_TEXT } from "@/design";
 import { Button, DateField, DrawerSection, DueChip, FieldRow, Hint, IconButton, LinkRow, ListPopover, Segments, StatusField, StatusMark } from "@/ui";
-import { disconnect, existingItem, newItem, type Side } from "./connect";
+import { AboutDialog } from "./AboutDialog";
+import { disconnect, existingItem, newItem, type OnConnect, type Side } from "./connect";
 import { NameFields } from "./NameFields";
 import { NotesSection } from "./NotesSection";
+import { OwnStream } from "./OwnStream";
 import { Records } from "./Records";
 import { SoftLinks } from "./SoftLinks";
 
@@ -15,6 +18,7 @@ export interface TaskPanelProps {
   locked: boolean;
   task: Task;
   onNewTask: (place: TaskPlace) => void;
+  onConnect: OnConnect;
 }
 
 const STATUS_OPTIONS = (["todo", "in_progress", "paused", "done"] as const).map((status) => ({ value: status, text: STATUS_TEXT[status], status }));
@@ -52,10 +56,12 @@ function Facts({ task, today, locked }: Pick<TaskPanelProps, "task" | "today" | 
   );
 }
 
+const saveAbout = (link: HardLink) => (to: string | null) => ({ name: "update-link" as const, input: { fromTaskId: link.fromTaskId, toTaskId: link.toTaskId, from: link.description, to } });
+
 const SIDES = { before: "前一步", after: "后一步" };
 
-/** 前一步或后一步：打开、断开、添加（连接-1、连接-3）。 */
-function Steps({ workspace, task, locked, onNewTask, side }: Omit<TaskPanelProps, "today"> & { side: Side }) {
+/** 前一步或后一步：打开、写说明、断开、添加（连接-1、连接-3、连接-5）。 */
+function Steps({ workspace, task, locked, onNewTask, onConnect, side }: Omit<TaskPanelProps, "today"> & { side: Side }) {
   const tasks = neighborsOf(workspace, task.id)[side];
   const cardId = workspace.streams.find((stream) => stream.id === task.streamId)?.cardId ?? "";
   const name = SIDES[side];
@@ -63,7 +69,7 @@ function Steps({ workspace, task, locked, onNewTask, side }: Omit<TaskPanelProps
     <ListPopover
       title={`添加${name}`}
       side="end"
-      groups={[{ items: [newItem(task.id, side, "新建一个", onNewTask), existingItem(workspace, task.id, side, "选已有的任务")] }]}
+      groups={[{ items: [newItem(task.id, side, "新建一个", onNewTask), existingItem(workspace, task.id, side, "选已有的任务", onConnect)] }]}
       trigger={(props) => (
         <Button {...props} small icon="plus" aria-label={`添加${name}`}>
           添加
@@ -71,15 +77,24 @@ function Steps({ workspace, task, locked, onNewTask, side }: Omit<TaskPanelProps
       )}
     />
   );
+  const [editing, setEditing] = useState<string | null>(null);
+  const linkTo = (id: string) => workspace.hardLinks.find((link) => (side === "before" ? link.fromTaskId === id && link.toTaskId === task.id : link.fromTaskId === task.id && link.toTaskId === id));
+  const edited = editing && linkTo(editing);
   const cut = (id: string) => (side === "before" ? disconnect(workspace, id, task.id) : disconnect(workspace, task.id, id));
   return (
     <DrawerSection title={name} count={tasks.length} action={!locked && add}>
-      {tasks.length === 0 && <Hint>没有</Hint>}
+      {tasks.length === 0 && <Hint>{side === "before" ? "没有，直接挂在任务流下面" : "没有"}</Hint>}
       {tasks.map(({ id, title, status }) => (
-        <LinkRow key={id} lead={<StatusMark status={status} />} text={title} onOpen={() => openCard(cardId, { type: "task", id })}>
-          {!locked && <IconButton icon="unlink" label="断开" onClick={() => cut(id)} />}
+        <LinkRow key={id} lead={<StatusMark status={status} />} text={title} sub={linkTo(id)?.description ?? ""} onOpen={() => openCard(cardId, { type: "task", id })}>
+          {!locked && (
+            <>
+              <IconButton icon="edit" label="写先后说明" onClick={() => setEditing(id)} />
+              <IconButton icon="unlink" label="断开" onClick={() => cut(id)} />
+            </>
+          )}
         </LinkRow>
       ))}
+      {edited && <AboutDialog title="先后说明" label="为什么要先做前一个？可以不写" value={edited.description} commandFor={saveAbout(edited)} onClose={() => setEditing(null)} />}
     </DrawerSection>
   );
 }
@@ -88,6 +103,7 @@ export function TaskPanel(props: TaskPanelProps) {
   const { workspace, task, today, locked } = props;
   const target = { type: "task", id: task.id } as const;
   const events = eventsOf(workspace, task.id);
+  const stream = workspace.streams.find((row) => row.id === task.streamId);
   return (
     <>
       <NameFields target={target} title={task.title} description={task.description} locked={locked} />
@@ -103,7 +119,8 @@ export function TaskPanel(props: TaskPanelProps) {
       <Facts task={task} today={today} locked={locked} />
       <Steps {...props} side="before" />
       <Steps {...props} side="after" />
-      <SoftLinks workspace={workspace} target={target} locked={locked} />
+      {stream && <OwnStream workspace={workspace} task={task} stream={stream} locked={locked} />}
+      <SoftLinks workspace={workspace} target={target} locked={locked} onConnect={props.onConnect} />
       <NotesSection workspace={workspace} target={target} today={today} locked={locked} />
     </>
   );

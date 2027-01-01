@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { button, dialog, doneButton, drawer, item, lane, node, open, part, plus, task, toast, undo } from "./card-page.ts";
+import { button, confirm, dialog, doneButton, drawer, item, lane, node, open, part, plus, task, toast, undo } from "./card-page.ts";
 import { test } from "./program.ts";
 
 test.use({ seed: "detail" });
@@ -10,33 +10,12 @@ test("顶-2 顶栏换成返回等按钮；在卡片里换来换去，返回仍�
   await page.goto(program.url);
   await page.getByRole("button", { name: "搭建个人博客", exact: true }).click();
   const texts = await page.getByRole("banner").first().getByRole("button").allTextContents();
-  expect(texts).toEqual(["返回", "显示已完成 4", "已归档的流 1", "新建任务", ""]);
+  expect(texts).toEqual(["返回", "显示已完成 4", "已归档的流 1", "新建任务流", ""]);
   await task(page, "写文章页模板").click();
   await task(page, "整体测试").click();
   await expect(page).toHaveURL(/task=test$/);
   await button(page, "返回").click();
   await expect(page.getByRole("heading", { name: "正在进行" })).toBeVisible();
-});
-
-test("顶-3 顶-5 在详情里新建任务，状态只有两种，可以选放在哪里", async ({ page, program }) => {
-  await open(page, program);
-  await button(page, "新建任务").click();
-  const form = dialog(page, "新建任务");
-  await form.getByRole("textbox", { name: "名称" }).fill("找人试用");
-  await expect(form.getByRole("group", { name: "状态" }).getByRole("button")).toHaveText(["待开始", "进行中"]);
-  await form.getByRole("group", { name: "状态" }).getByRole("button", { name: "进行中" }).click();
-  await form.getByRole("group", { name: "优先级" }).getByRole("button", { name: "高优" }).click();
-  await form.getByRole("button", { name: /^放在哪里/ }).click();
-  await page.getByRole("group", { name: "接在某个任务后面" }).getByRole("menuitemradio", { name: "整体测试" }).click();
-  await expect(form.getByRole("button", { name: /^放在哪里/ })).toHaveText("接在“整体测试”后面");
-  await form.getByRole("button", { name: /^截止日期/ }).click();
-  await button(page, "明天").click();
-  await form.getByRole("button", { name: "新建", exact: true }).click();
-  await expect(drawer(page).getByRole("textbox", { name: "名称" })).toHaveValue("找人试用");
-  const ws = program.read();
-  const made = ws.tasks.find((row) => row.title === "找人试用")!;
-  expect(made).toMatchObject({ streamId: "dev", status: "in_progress", priority: "high", dueAt: "2026-12-31" });
-  expect(ws.hardLinks).toContainEqual(expect.objectContaining({ fromTaskId: "test", toTaskId: made.id }));
 });
 
 test("详情-1 上方是名称、说明、状态、进度、优先级、标签、关联数、备注数；只有笔能打开抽屉", async ({ page, program }) => {
@@ -97,7 +76,7 @@ test("详情-5 样-2 四种宽度下整个页面都不能左右滚动，任务�
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width}`).toBe(true);
   }
   await page.setViewportSize({ width: 768, height: 900 });
-  const inner = lane(page, "开发上线").locator("div").first();
+  const inner = lane(page, "开发上线").locator("[data-flow-scroll]");
   expect(await inner.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
 });
 
@@ -154,7 +133,7 @@ test("详情-10 鼠标经过出现“+”，可以新建前后一步、连到已
   await add.click();
   await expect(page.getByRole("menuitem")).toHaveText(["新建后一步", "新建前一步", "连到已有的任务"]);
   await item(page, "新建前一步").click();
-  await expect(button(page, /^放在哪里/)).toHaveText("放在“整体测试”前面");
+  await expect(dialog(page, "新建任务")).toContainText("放在“整体测试”前面");
   await dialog(page, "新建任务").getByRole("textbox", { name: "名称" }).fill("准备清单");
   await button(page, "新建").last().click();
   await expect(task(page, "准备清单")).toBeVisible();
@@ -163,7 +142,7 @@ test("详情-10 鼠标经过出现“+”，可以新建前后一步、连到已
   expect(hardLinks).toContainEqual(expect.objectContaining({ fromTaskId: made.id, toTaskId: "test" }));
 });
 
-test("详情-11 详情-12 只列出能连的；合并、拆开后说明结果，可以撤销", async ({ page, program }) => {
+test("详情-11 详情-12 只列出能连的；合并、断开后说明结果，可以撤销", async ({ page, program }) => {
   await open(page, program);
   const before = program.read();
   await plus(page, "整体测试", "连到已有的任务");
@@ -171,13 +150,16 @@ test("详情-11 详情-12 只列出能连的；合并、拆开后说明结果，
   await expect(list.getByRole("textbox", { name: "搜索任务" })).toBeFocused();
   await expect(list.getByRole("menuitem", { name: /写文章页模板|设计首页|试用现成的/ })).toHaveCount(0);
   await list.getByRole("menuitem", { name: /写第一篇/ }).click();
+  await expect(dialog(page, "整体测试 → 写第一篇")).toContainText("两条任务流合并，留下“开发上线”");
+  await expect(page.getByRole("group", { name: "怎么连" })).toHaveCount(0);
+  await confirm(page);
   await expect(toast(page)).toContainText("已连接，两条任务流合并成一条");
   await expect(lane(page, "未命名任务流")).toHaveCount(0);
   await undo(page);
   await expect(lane(page, "未命名任务流")).toBeVisible();
   await task(page, "写文章页模板").click();
   await part(page, "后一步").locator("div", { has: page.getByRole("button", { name: /提交收录/ }) }).last().getByRole("button", { name: "断开" }).click();
-  await expect(toast(page)).toContainText("已断开，拆成 2 条任务流");
+  await expect(toast(page)).toContainText("已断开，仍在这条任务流里");
   await undo(page);
   expect(program.read()).toEqual(before);
 });
@@ -195,7 +177,7 @@ test("详情-13 归档后只能看，所有修改按钮都不显示，只留“�
   await button(page, "查看卡片").click();
   await expect(drawer(page).getByRole("region", { name: "备注" })).toBeVisible();
   await button(page, "恢复这张卡片").click();
-  await expect(button(page, "新建任务")).toBeVisible();
+  await expect(button(page, "新建任务流")).toBeVisible();
 });
 
 test("详情-14 已归档的任务流用顶栏按钮显示，在最下面，只能看和恢复", async ({ page, program }) => {
@@ -208,19 +190,6 @@ test("详情-14 已归档的任务流用顶栏按钮显示，在最下面，只�
   await lane(page, "旧方案").getByRole("button", { name: "恢复" }).click();
   await expect(button(page, /^已归档的流/)).toHaveCount(0);
   await expect(lane(page, "旧方案").getByRole("button", { name: "任务流操作" })).toBeVisible();
-});
-
-test("补-6 没有任务的任务流有虚线框，点了把任务放进来；空的能删，有备注先说明", async ({ page, program }) => {
-  await open(page, program);
-  await lane(page, "推广").getByRole("button", { name: "任务流操作" }).click();
-  await item(page, "删除").click();
-  await expect(dialog(page, "删除任务流")).toContainText("1 条备注");
-  await page.keyboard.press("Escape");
-  await lane(page, "推广").getByRole("button", { name: "添加第一个任务" }).click();
-  await dialog(page, "新建任务").getByRole("textbox", { name: "名称" }).fill("发给朋友");
-  await dialog(page, "新建任务").getByRole("button", { name: "新建", exact: true }).click();
-  await expect(lane(page, "推广").getByRole("button", { name: "发给朋友" })).toBeVisible();
-  expect(program.read().tasks.find((row) => row.title === "发给朋友")!.streamId).toBe("spread");
 });
 
 test("卡片-3 标签-1 在卡片抽屉里连着选标签，也能当场新建", async ({ page, program }) => {
@@ -247,11 +216,11 @@ test("卡片-8 空卡片可以删除，删除后回到来时的页面", async ({
   expect(program.read().cards.some((row) => row.title === "试一下")).toBe(false);
 });
 
-test("全部-11 详情里的更多操作不重复添加任务、修改名称和说明、编辑标签", async ({ page, program }) => {
+test("全部-11 详情里的更多操作不重复新建任务流、修改名称和说明、编辑标签", async ({ page, program }) => {
   await open(page, program);
   await button(page, "更多操作").click();
   await expect(item(page, /^整卡暂停/)).toBeVisible();
-  await expect(item(page, /添加任务|修改名称和说明|编辑标签/)).toHaveCount(0);
+  await expect(item(page, /新建任务流|修改名称和说明|编辑标签/)).toHaveCount(0);
 });
 
 test("详情-4 停在任务的状态上显示原因，点它一样打开任务", async ({ page, program }) => {

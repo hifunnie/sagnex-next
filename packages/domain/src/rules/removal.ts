@@ -1,5 +1,5 @@
 import type { HardLink, Scope, Workspace } from "../model/workspace.ts";
-import { connectedGroups } from "./order.ts";
+import { comesBefore } from "./order.ts";
 
 /** 删除后会少掉什么。会少掉备注或状态记录时，要先说明再确认（总-4、任务-5）。 */
 export interface Losses {
@@ -40,29 +40,15 @@ export function without(ws: Workspace, ids: ReadonlySet<string>): Workspace {
   };
 }
 
-/** 删除任务后，把每个前一步直接连到每个后一步，还缺哪些连接。已经连着的不重复。 */
+/**
+ * 删除任务后要接上，还缺哪些先后：每个前一步直接连到每个后一步，绕别的路仍有先后的不用再连。
+ * 有缺的才需要选“接上”还是“断开”（任务-6）。
+ */
 export function joiningLinks(ws: Workspace, taskId: string, now: string): HardLink[] {
   const before = ws.hardLinks.filter((link) => link.toTaskId === taskId).map((link) => link.fromTaskId);
   const after = ws.hardLinks.filter((link) => link.fromTaskId === taskId).map((link) => link.toTaskId);
-  const linked = new Set(ws.hardLinks.map((link) => `${link.fromTaskId} ${link.toTaskId}`));
+  const rest = ws.hardLinks.filter((link) => link.fromTaskId !== taskId && link.toTaskId !== taskId);
   return before
-    .flatMap((fromTaskId) => after.map((toTaskId) => ({ fromTaskId, toTaskId, createdAt: now })))
-    .filter((link) => !linked.has(`${link.fromTaskId} ${link.toTaskId}`));
-}
-
-/** 删除任务后，剩下的分成几部分。 */
-export function partsWithout(ws: Workspace, taskId: string): number {
-  const streamId = ws.tasks.find((task) => task.id === taskId)?.streamId;
-  const rest = ws.tasks.filter((task) => task.streamId === streamId && task.id !== taskId).map((task) => task.id);
-  return connectedGroups(rest, without(ws, new Set([taskId])).hardLinks).length;
-}
-
-/** 删除任务后，剩下的会不会断开。会断开时才需要选“接上”还是“断开”（任务-6）。 */
-export const breaksWithout = (ws: Workspace, taskId: string): boolean => partsWithout(ws, taskId) > 1;
-
-/** 断开一处先后以后，这条任务流分成几部分（连接-3、连接-4）。 */
-export function partsUnlinked(ws: Workspace, fromTaskId: string, toTaskId: string): number {
-  const streamId = ws.tasks.find((task) => task.id === fromTaskId)?.streamId;
-  const inside = ws.tasks.filter((task) => task.streamId === streamId).map((task) => task.id);
-  return connectedGroups(inside, ws.hardLinks.filter((link) => link.fromTaskId !== fromTaskId || link.toTaskId !== toTaskId)).length;
+    .flatMap((fromTaskId) => after.map((toTaskId) => ({ fromTaskId, toTaskId, description: null, createdAt: now })))
+    .filter((link) => !comesBefore(rest, link.fromTaskId, link.toTaskId));
 }

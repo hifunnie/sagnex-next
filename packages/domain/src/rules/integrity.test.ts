@@ -16,8 +16,7 @@ const CASES: [string, (ws: Workspace) => unknown, string][] = [
   ["完成时间与记录不符", (ws) => (ws.tasks[0]!.completedAt = null), "完成时间不一致"],
   ["硬连接跨任务流", (ws) => (ws.hardLinks[1]!.toTaskId = "t4"), "跨了任务流"],
   ["先后绕圈", (ws) => ws.hardLinks.push({ ...ws.hardLinks[0]!, fromTaskId: "t3", toTaskId: "t1" }), "绕成了一圈"],
-  ["任务没有连上", (ws) => ws.hardLinks.pop(), "没有连在一起"],
-  ["软关联连接同一条流", (ws) => Object.assign(ws.softLinks[0]!, { fromId: "t1", toType: "task", toId: "t3" }), "同一条任务流"],
+  ["软关联连接有先后的任务", (ws) => Object.assign(ws.softLinks[0]!, { fromId: "t1", toType: "task", toId: "t3" }), "已经有先后"],
   ["软关联反过来又有一条", (ws) => ws.softLinks.push({ ...ws.softLinks[0]!, id: "l2", fromType: "stream", fromId: "s1", toType: "task", toId: "t4" }), "软关联重复"],
 ];
 
@@ -25,6 +24,13 @@ describe("数据完整性", () => {
   it("正常数据没有问题，也符合格式定义", () => {
     expect(findProblems(sampleWorkspace())).toEqual([]);
     expect(workspaceSchema.parse(sampleWorkspace())).toEqual(sampleWorkspace());
+  });
+
+  it("流-0 一条任务流里的任务可以没有先后，它们之间也可以有软关联", () => {
+    const ws = sampleWorkspace();
+    ws.hardLinks.pop();
+    Object.assign(ws.softLinks[0]!, { fromId: "t1", toType: "task", toId: "t3" });
+    expect(findProblems(ws)).toEqual([]);
   });
 
   it.each(CASES)("流-0 记录-3 数据对不上时能发现：%s", (_, breakIt, message) => {

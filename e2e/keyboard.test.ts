@@ -28,14 +28,19 @@ test("通-5 只用键盘新建卡片和任务、改状态，再返回", async ({
   await page.keyboard.type("学游泳");
   await press(page, button(page, "新建并打开"));
   await expect(page.getByRole("heading", { name: "学游泳" })).toBeVisible();
-  await press(page, button(page, /添加第一个任务|新建任务/));
+  await press(page, button(page, /新建任务流|新建第一条任务流/));
   await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.type("准备");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("textbox", { name: /^任务/ })).toBeFocused();
   await page.keyboard.type("买泳镜");
   await press(page, button(page, "新建"));
   await expect.poll(() => program.read().tasks.some((task) => task.title === "买泳镜")).toBe(true);
 
   const drawer = page.getByRole("complementary");
-  if (!(await drawer.isVisible())) await press(page, page.getByRole("button", { name: /^买泳镜/ }));
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press("Escape");
+  await press(page, page.getByRole("button", { name: /^买泳镜/ }));
   await expect(drawer).toBeVisible();
   await press(page, drawer.getByRole("button", { name: "进行中" }));
   await press(page, drawer.getByRole("button", { name: "确定" }));

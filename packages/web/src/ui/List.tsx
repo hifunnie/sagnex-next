@@ -141,10 +141,10 @@ export function List({ groups, find, search, multiple = false, empty = "没有�
   );
 }
 
-export type ListPopoverProps = ListProps & Pick<PopoverProps, "trigger" | "title" | "side" | "wide" | "opened" | "onState">;
+export type ListPopoverProps = ListProps & Pick<PopoverProps, "trigger" | "title" | "side" | "wide">;
 
 /** 点开一个列表。 */
-export function ListPopover({ trigger, title, side, wide, opened, onState, ...list }: ListPopoverProps) {
+export function ListPopover({ trigger, title, side, wide, ...list }: ListPopoverProps) {
   const [from, setFrom] = useState<string | null>(null);
   const first: ListPage = { title, ...list };
   // 每次都重新取一遍，换过去的列表里内容变了也能跟上。
@@ -164,8 +164,6 @@ export function ListPopover({ trigger, title, side, wide, opened, onState, ...li
       }
       {...(side && { side })}
       {...(wide && { wide })}
-      {...(opened && { opened })}
-      {...(onState && { onState })}
     >
       {(close) => <List key={from} {...shown} onDone={close} onNext={setFrom} />}
     </Popover>

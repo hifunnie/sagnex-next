@@ -1,0 +1,34 @@
+.spot {
+  position: absolute;
+  display: flex;
+  translate: -50% -50%;
+}
+
+/* 看起来小，能点的地方大一圈。 */
+.dot {
+  display: grid;
+  place-items: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: var(--radius-round);
+}
+
+.dot::before {
+  content: "";
+  width: var(--space-4);
+  height: var(--space-4);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-round);
+  background: var(--bg-surface);
+  transition: border-color var(--speed-hover);
+}
+
+.dot:hover::before,
+.dot[aria-expanded="true"]::before {
+  border-color: var(--accent);
+}
+
+.text {
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}

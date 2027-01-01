@@ -1,4 +1,4 @@
-import { type AnyCommand, breaksWithout, type CommandInput, commandInputs, joiningLinks, lossesOf, pastNews, unfinishedBefore, type Workspace } from "@sagnex/domain";
+import { type AnyCommand, type CommandInput, commandInputs, joiningLinks, lossesOf, pastNews, unfinishedBefore, type Workspace } from "@sagnex/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startCommands } from "./testing.ts";
 
@@ -14,21 +14,19 @@ const eventsOf = (ws: Workspace, id: string) => ws.statusEvents.filter((event) =
 const links = (ws: Workspace) => ws.hardLinks.map((link) => `${link.fromTaskId}${link.toTaskId}`).toSorted().join(" ");
 const newTask = (change: Partial<CommandInput<"create-task">> = {}): AnyCommand => ({
   name: "create-task",
-  input: { id: "t9", title: " 新任务 ", description: null, priority: "normal", dueAt: null, status: "todo", place: { kind: "new-stream", cardId: "c1" }, ...change },
+  input: { id: "t9", title: " 新任务 ", description: null, priority: "normal", dueAt: null, status: "todo", place: { kind: "in-stream", streamId: "s1" }, ...change },
 });
 const status = (id: string, from: Workspace["tasks"][0]["status"], to: Workspace["tasks"][0]["status"]): AnyCommand => ({ name: "set-task-status", input: { id, from, to } });
-const remove = (id: string, rest?: "join" | "split"): AnyCommand => ({ name: "delete-task", input: rest ? { id, rest } : { id } });
+const remove = (id: string, rest?: "join" | "cut"): AnyCommand => ({ name: "delete-task", input: rest ? { id, rest } : { id } });
 
 describe("任务", () => {
-  it("任务-1 流-1 可以单独一条、放进空任务流、接在某个任务前后", () => {
+  it("任务-1 流-0 直接挂在任务流下面，或接在某个任务前后", () => {
     const alone = runAndUndo(newTask());
-    expect(alone.tasks.find((task) => task.id === "t9")?.title).toBe("新任务");
-    expect(alone.streams.find((row) => row.id === streamOf(alone, "t9"))).toMatchObject({ cardId: "c1", title: null });
+    expect(alone.tasks.find((task) => task.id === "t9")).toMatchObject({ title: "新任务", streamId: "s1" });
+    expect(links(alone)).toBe("t1t2 t2t3");
     expect(links(runAndUndo(newTask({ place: { kind: "after", taskId: "t1" } })))).toBe("t1t2 t1t9 t2t3");
     expect(links(runAndUndo(newTask({ place: { kind: "before", taskId: "t1" } })))).toBe("t1t2 t2t3 t9t1");
-    expect(() => run(newTask({ place: { kind: "empty-stream", streamId: "s1" } }))).toThrow("接在哪个任务");
-    start((ws) => ws.streams.push({ ...ws.streams[0]!, id: "s3" }));
-    expect(streamOf(runAndUndo(newTask({ place: { kind: "empty-stream", streamId: "s3" } })), "t9")).toBe("s3");
+    expect(() => run(newTask({ place: { kind: "in-stream", streamId: "无" } }))).toThrow("不在了");
     run(newTask());
     expect(run(newTask())).toBeNull();
   });
@@ -81,21 +79,20 @@ describe("任务", () => {
   it("任务-6 删除中间的任务，默认把每个前一步接到每个后一步", () => {
     run(newTask({ id: "x", place: { kind: "before", taskId: "t2" } }));
     run(newTask({ id: "y", place: { kind: "after", taskId: "t2" } }));
-    expect(breaksWithout(read(), "t2")).toBe(true);
+    expect(joiningLinks(read(), "t2", "")).toHaveLength(4);
     const joined = runAndUndo(remove("t2"));
     expect(links(joined)).toBe("t1t3 t1y xt3 xy");
     expect(new Set(["t1", "t3", "x", "y"].map((id) => streamOf(joined, id)))).toEqual(new Set(["s1"]));
   });
 
-  it("任务-6 选断开时拆成几条；本来就不会断开时不用选，也不加连接", () => {
-    const cut = runAndUndo(remove("t2", "split"));
-    expect(links(cut)).toBe("");
-    expect(streamOf(cut, "t1")).not.toBe(streamOf(cut, "t3"));
-    run({ name: "link-tasks", input: { fromTaskId: "t1", toTaskId: "t3" } });
-    expect(breaksWithout(read(), "t2")).toBe(false);
+  it("任务-6 选断开时后面的没有前一步了，仍在原来的任务流；绕别的路仍有先后时不用选，也不加连接", () => {
+    const cut = runAndUndo(remove("t2", "cut"));
+    expect([links(cut), streamOf(cut, "t1"), streamOf(cut, "t3")]).toEqual(["", "s1", "s1"]);
+    expect(cut.streams).toEqual(read().streams);
+    run(newTask({ place: { kind: "after", taskId: "t1" } }));
+    run({ name: "link-tasks", input: { fromTaskId: "t9", toTaskId: "t3" } });
     expect(joiningLinks(read(), "t2", "")).toEqual([]);
-    expect(links(runAndUndo(remove("t2")))).toBe("t1t3");
-    expect(breaksWithout(read(), "t4")).toBe(false);
+    expect(links(runAndUndo(remove("t2")))).toBe("t1t9 t9t3");
   });
 
   it("流-7 最后一个任务删除后，空白的任务流自动消失，有名称或备注的留下", () => {
@@ -116,7 +113,7 @@ describe("连先后", () => {
     expect(links(runAndUndo(link("t1", "t3")))).toBe("t1t2 t1t3 t2t3");
   });
 
-  it("连接-2 流-4 流-0 连接两条任务流会合并，留下前一步那条，备注和软关联移过去", () => {
+  it("连接-2 连接两条任务流会合并，留下前一步那条，备注和软关联移过去", () => {
     start((ws) => {
       ws.streams[0]!.description = "甲";
       Object.assign(ws.streams[1]!, { title: "明年计划", description: "乙" });
@@ -131,7 +128,7 @@ describe("连先后", () => {
     expect(other.streams).toMatchObject([{ id: "s2", title: "明年计划", description: "乙\n甲" }]);
   });
 
-  it("关联-4 合并后重复的、同一条任务流里两个任务的软关联自动去掉，撤销后都回来", () => {
+  it("关联-4 合并后重复的、变成有先后的软关联自动去掉，撤销后都回来", () => {
     start((ws) => {
       const [soft] = ws.softLinks;
       // 编号小的会先写入：合并后它变得和 l9 一样，不能因为 l9 还没删就写不进去
@@ -142,25 +139,67 @@ describe("连先后", () => {
       ];
     });
     expect(runAndUndo({ name: "link-tasks", input: { fromTaskId: "t3", toTaskId: "t4" } }).softLinks.map((row) => row.id)).toEqual(["l1"]);
+    // 同一条任务流里排了先后，也一样去掉。
+    run({ name: "merge-streams", input: { id: "s2", intoId: "s1" } });
+    expect(read().softLinks.map((row) => row.id)).toEqual(["l1", "l2"]);
+    expect(runAndUndo({ name: "link-tasks", input: { fromTaskId: "t3", toTaskId: "t4" } }).softLinks.map((row) => row.id)).toEqual(["l1"]);
   });
 
-  it("连接-3 断开后仍连在一起的，任务流不变", () => {
-    run({ name: "link-tasks", input: { fromTaskId: "t1", toTaskId: "t3" } });
+  it("连接-3 连接-4 断开只去掉先后，两边都留在原来的任务流，不会多出任务流", () => {
     const after = runAndUndo({ name: "unlink-tasks", input: { fromTaskId: "t1", toTaskId: "t2" } });
+    expect([links(after), streamOf(after, "t1"), streamOf(after, "t2")]).toEqual(["t2t3", "s1", "s1"]);
     expect(after.streams).toEqual(read().streams);
     expect(run({ name: "unlink-tasks", input: { fromTaskId: "t3", toTaskId: "t1" } })).toBeNull();
   });
+});
 
-  it("连接-4 流-5 断开后多的留在原任务流，一样多时断开留前一步、删除留最早创建的", () => {
-    const more = runAndUndo({ name: "unlink-tasks", input: { fromTaskId: "t1", toTaskId: "t2" } });
-    expect([streamOf(more, "t2"), streamOf(more, "t3")]).toEqual(["s1", "s1"]);
-    expect(more.streams.find((row) => row.id === streamOf(more, "t1"))?.title).toBeNull();
-    start((ws) => {
-      ws.tasks[0]!.createdAt = "2026-12-01T09:00:00.000Z";
-    });
-    expect(streamOf(runAndUndo(remove("t2", "split")), "t3")).toBe("s1");
-    run(remove("t3"));
-    expect(streamOf(runAndUndo({ name: "unlink-tasks", input: { fromTaskId: "t1", toTaskId: "t2" } }), "t1")).toBe("s1");
+describe("先后的说明", () => {
+  it("连接-5 连接时可以写，之后能改，断开后一起去掉，最多 140 字", () => {
+    const ends = { fromTaskId: "t1", toTaskId: "t3" };
+    const aboutOf = (ws: Workspace) => ws.hardLinks.find((row) => row.fromTaskId === "t1" && row.toTaskId === "t3")?.description;
+    expect(aboutOf(runAndUndo({ name: "link-tasks", input: ends }))).toBeNull();
+    expect(() => run({ name: "link-tasks", input: { ...ends, description: "长".repeat(141) } })).toThrow();
+    run({ name: "link-tasks", input: { ...ends, description: " 先有数据 " } });
+    expect(aboutOf(read())).toBe("先有数据");
+    expect(aboutOf(runAndUndo({ name: "update-link", input: { ...ends, from: "先有数据", to: " " } }))).toBeNull();
+    expect(() => run({ name: "update-link", input: { ...ends, from: "旧的", to: "x" } })).toThrow("别处改过");
+    expect(() => run({ name: "update-link", input: { fromTaskId: "t3", toTaskId: "t1", from: null, to: "x" } })).toThrow("不在了");
+    expect(aboutOf(runAndUndo({ name: "unlink-tasks", input: ends }))).toBeUndefined();
+  });
+});
+
+describe("移到另一条任务流", () => {
+  const move = (id: string, streamId: string, emptied?: "keep" | "delete"): AnyCommand => ({ name: "move-task", input: emptied ? { id, streamId, emptied } : { id, streamId } });
+
+  it("流-8 连在一起的一起移，先后不变，备注和关联跟着任务走", () => {
+    run({ name: "unlink-tasks", input: { fromTaskId: "t1", toTaskId: "t2" } });
+    const after = runAndUndo(move("t3", "s2"));
+    expect(["t1", "t2", "t3"].map((id) => streamOf(after, id))).toEqual(["s1", "s2", "s2"]);
+    expect([links(after), after.notes]).toEqual(["t2t3", read().notes]);
+    expect(() => run(move("t3", "s1"))).toThrow("本来就在");
+    run({ name: "set-archived", input: { type: "stream", id: "s2", archived: true } });
+    expect(() => run(move("t3", "s2"))).toThrow("请先恢复");
+  });
+
+  it("流-8 移空了默认留着，选了才一起删除；还有任务时不会删", () => {
+    expect(runAndUndo(move("t1", "s2")).streams.map((row) => row.id)).toEqual(["s1", "s2"]);
+    run({ name: "add-note", input: { id: "n9", targetType: "stream", targetId: "s1", content: "备注" } });
+    const gone = runAndUndo(move("t1", "s2", "delete"));
+    expect([gone.streams.map((row) => row.id), gone.notes.map((row) => row.id)]).toEqual([["s2"], ["n1"]]);
+    run({ name: "unlink-tasks", input: { fromTaskId: "t1", toTaskId: "t2" } });
+    expect(runAndUndo(move("t1", "s2", "delete")).streams).toHaveLength(2);
+  });
+
+  it("流-7 移空后，什么都没写的任务流自动消失", () => {
+    expect(runAndUndo(move("t4", "s1")).streams.map((row) => row.id)).toEqual(["s1"]);
+  });
+
+  it("关联-4 移动后变成任务流和它里面的任务的关联去掉；以前就是这样的留着，也不能再新建（关联-2）", () => {
+    // l1 是 t4 和 s1。
+    expect(runAndUndo(move("t4", "s1")).softLinks).toEqual([]);
+    start((ws) => void ws.softLinks.push({ ...ws.softLinks[0]!, id: "old", fromId: "t1" }));
+    expect(runAndUndo({ name: "merge-streams", input: { id: "s2", intoId: "s1" } }).softLinks.map((row) => row.id)).toEqual(["old"]);
+    expect(() => run({ name: "add-soft-link", input: { id: "l9", fromType: "stream", fromId: "s1", toType: "task", toId: "t2", description: null } })).toThrow("本来就属于");
   });
 });
 
@@ -225,9 +264,11 @@ describe("软关联", () => {
     expect(runAndUndo(link("c1", "t2")).softLinks).toHaveLength(2);
   });
 
-  it("关联-2 不能和自己、同一条任务流里的任务关联，换个方向也算重复", () => {
+  it("关联-2 不能和自己、已经有先后的任务关联，换个方向也算重复；同一条任务流里没有先后的可以", () => {
     expect(() => run(link("t4", "t4"))).toThrow("自己");
-    expect(() => run(link("t1", "t3"))).toThrow("同一条任务流");
+    expect(() => run(link("t1", "t3"))).toThrow("已经有先后");
+    run(newTask());
+    expect(runAndUndo(link("t9", "t1")).softLinks).toHaveLength(2);
     expect(() => run(link("t4", "无"))).toThrow("不在了");
     run(link("t4", "t2"));
     expect(run(link("t4", "t2"))).toBeNull();

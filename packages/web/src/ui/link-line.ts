@@ -1,6 +1,6 @@
 import type { Point } from "./pack";
 
-/** 实线：同一条任务流里；虚线：连到别的任务流 */
+/** 实线：默认是排先后或移动；虚线：默认只是有关联 */
 export type LinkLine = "solid" | "dashed";
 export type LinkTargets = ReadonlyMap<string, LinkLine>;
 

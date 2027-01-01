@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { connectedGroups, hasLoop, sortByOrder, wouldLoop } from "./order.ts";
+import { connectedGroups, hasLoop, inOrder, sortByOrder, wouldLoop } from "./order.ts";
 
 const link = (path: string) => ({ fromTaskId: path[0]!, toTaskId: path[1]! });
 /** 有分支又汇合：a → b → d，a → c → d */
@@ -11,6 +11,10 @@ describe("先后顺序", () => {
     expect(wouldLoop(diamond, "a", "a")).toBe(true);
     expect(wouldLoop(diamond, "a", "d")).toBe(false);
     expect(wouldLoop(diamond, "d", "e")).toBe(false);
+  });
+
+  it("关联-2 隔着别的任务也算有先后，并排的不算", () => {
+    expect([inOrder(diamond, "a", "d"), inOrder(diamond, "d", "a"), inOrder(diamond, "b", "c")]).toEqual([true, true, false]);
   });
 
   it("能发现已有的圈", () => {

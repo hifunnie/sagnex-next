@@ -1,10 +1,8 @@
-import { splitStream, type Task } from "@sagnex/domain";
 import { openPlace, type RunCommand } from "./command.ts";
 
-/** 断开先后。断开后两边不再相连时，拆成两条任务流。 */
-export const unlinkTasks: RunCommand<"unlink-tasks"> = (workspace, { fromTaskId, toTaskId }, { now, newId }) => {
-  const { streamId } = openPlace(workspace, "task", fromTaskId).task as Task;
+/** 断开先后。两个任务仍在原来的任务流里（连接-3）。 */
+export const unlinkTasks: RunCommand<"unlink-tasks"> = (workspace, { fromTaskId, toTaskId }) => {
+  openPlace(workspace, "task", fromTaskId);
   const hardLinks = workspace.hardLinks.filter((row) => row.fromTaskId !== fromTaskId || row.toTaskId !== toTaskId);
-  if (hardLinks.length === workspace.hardLinks.length) return { workspace };
-  return { workspace: splitStream({ ...workspace, hardLinks }, { streamId, stayId: fromTaskId, now, newId }) };
+  return { workspace: { ...workspace, hardLinks } };
 };

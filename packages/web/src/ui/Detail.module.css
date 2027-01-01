@@ -31,8 +31,10 @@
   margin-top: var(--space-5);
 }
 
+/* 里面按这一段有多宽来排，开着抽屉时也算（详情-21）。 */
 .lane {
   position: relative;
+  container: lane / inline-size;
   scroll-margin: 80px 0 24px;
 }
 
@@ -82,7 +84,6 @@
   gap: var(--space-3);
   width: 228px;
   height: 76px;
-  margin: var(--space-4) var(--space-2) var(--space-5);
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-control);
   color: var(--text-soft);
@@ -107,6 +108,18 @@
 
 .plus:hover {
   background: var(--accent-deep);
+}
+
+.plus[data-quiet] {
+  flex: none;
+  border: 1px solid var(--accent-line);
+  background: var(--bg-surface);
+  color: var(--accent);
+}
+
+.plus[data-quiet]:hover {
+  background: var(--accent);
+  color: var(--text-on-fill);
 }
 
 /* 触屏上一直看得到，所以用浅的，不抢任务名称（部署-21）。 */

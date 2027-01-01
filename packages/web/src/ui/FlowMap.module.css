@@ -1,6 +1,31 @@
+.flow {
+  display: flex;
+}
+
+.side {
+  flex: none;
+  display: grid;
+  grid-template-rows: var(--at-above) 1fr var(--at-below);
+  grid-template-columns: 100%;
+  width: 246px;
+  padding: var(--space-4) 0 var(--space-12);
+}
+
+/* 任务很多、往下滚时，节点跟着停在看得见的地方。 */
+.root {
+  position: sticky;
+  grid-row: 2;
+  align-self: center;
+  top: 72px;
+  bottom: var(--space-8);
+  border-radius: var(--radius-control);
+}
+
 /* 下面留的空刚好放得下选中时的阴影，所以两条任务流之间不用再隔开。 */
 .scroll {
-  padding: var(--space-4) var(--space-2) var(--space-12);
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4) var(--space-2) var(--space-12) 0;
   overflow: auto hidden;
   scrollbar-color: var(--line-mid) transparent;
   scrollbar-width: thin;
@@ -8,6 +33,16 @@
 
 .map {
   position: relative;
+}
+
+/* 任务流和第一列任务之间的线最浅，没有箭头：只表示属于这一组（详情-18）。 */
+.trunk {
+  position: absolute;
+  top: calc(var(--at-first) - 1px);
+  left: -29px;
+  width: 2px;
+  height: calc(var(--at-last) - var(--at-first) + 2px);
+  background: var(--line-mid);
 }
 
 .map > svg {
@@ -27,6 +62,10 @@
   fill: var(--line-strong);
 }
 
+.map > svg [data-belong] path {
+  stroke: var(--line-mid);
+}
+
 .map > svg [data-folded] path {
   stroke: var(--done-mark);
   stroke-dasharray: 4 4;
@@ -43,19 +82,49 @@
 }
 
 /* 正在拖线：能连的亮，不能连的淡（详情-15）。 */
+.root[data-link],
 .node[data-link] {
   border-radius: var(--radius-control);
   transition: opacity var(--speed-hover), box-shadow var(--speed-hover);
 }
 
+.root[data-link="no"],
 .node[data-link="no"] {
   opacity: 0.35;
 }
 
+.root[data-link="yes"],
 .node[data-link="yes"] {
   box-shadow: var(--shadow-linkable);
 }
 
+.root[data-link="over"],
 .node[data-link="over"] {
   box-shadow: var(--shadow-link-over);
+}
+
+/* 这一段不够宽时节点在上面一行，竖线从它下面开始（详情-21）。 */
+@container lane (max-width: 520px) {
+  .flow {
+    flex-direction: column;
+  }
+
+  .side {
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+
+  .root {
+    position: static;
+  }
+
+  .scroll {
+    flex: none;
+  }
+
+  .trunk {
+    top: calc(-1 * var(--space-4));
+    height: calc(var(--at-last) + var(--space-4) + 1px);
+  }
 }

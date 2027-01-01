@@ -129,7 +129,7 @@ test("全部-10 点卡片进详情；点搜到的内容直接打开那一项", a
 
 test("全部-11 更多操作和详情里一样；有任务时不能删除；归档的只能恢复", async ({ page, program }) => {
   await card(page, "春节去云南").getByRole("button", { name: "更多操作" }).click();
-  for (const name of ["添加任务", "修改名称和说明", "归档"]) await expect(item(page, name)).toBeVisible();
+  for (const name of ["新建任务流", "修改名称和说明", "归档"]) await expect(item(page, name)).toBeVisible();
   for (const name of [/^编辑标签/, /^整卡暂停/]) await expect(item(page, name)).toBeVisible();
   await expect(item(page, /删除/)).toHaveAttribute("aria-disabled", "true");
   await expect(item(page, /删除/)).toContainText("有任务时只能归档");
@@ -143,15 +143,21 @@ test("全部-11 更多操作和详情里一样；有任务时不能删除；归�
   expect(program.read().cards.find((row) => row.id === "trip")?.archivedAt).toBeNull();
 });
 
-test("全部-12 没有任务的卡片在进度条位置显示“添加第一个任务”", async ({ page }) => {
+test("全部-12 没有任务的卡片在进度条位置显示“新建第一条任务流”，有空任务流时写“添加第一个任务”", async ({ page }) => {
   await button(page, "新建").click();
   await dialog(page, "新建卡片").getByRole("textbox", { name: "名称" }).fill("空卡片");
   await button(page, "新建并打开").click();
   await button(page, "返回").click();
-  await card(page, "空卡片").getByRole("button", { name: "添加第一个任务" }).click();
+  await card(page, "空卡片").getByRole("button", { name: "新建第一条任务流" }).click();
   await page.getByRole("dialog").getByRole("textbox", { name: "名称" }).fill("第一步");
   await page.getByRole("dialog").getByRole("button", { name: /^新建/ }).click();
   await expect(drawer(page)).toContainText("第一步");
+  await button(page, "返回").click();
+  await card(page, "空卡片").getByRole("button", { name: "添加第一个任务" }).click();
+  await page.getByRole("button", { name: "添加第一个任务" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "名称" }).fill("马上做");
+  await page.getByRole("dialog").getByRole("button", { name: /^新建/ }).click();
+  await expect(drawer(page)).toBeVisible();
   await button(page, "返回").click();
   await expect(card(page, "空卡片")).toContainText("0/1");
 });

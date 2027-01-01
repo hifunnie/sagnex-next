@@ -1,12 +1,17 @@
-import { type ReactNode, useEffect, useMemo, useRef } from "react";
-import { type FlowLink, layoutFlow, pathOf } from "./flow-layout";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef } from "react";
+import { aboutSpots, type Box, type FlowLink, layoutFlow, pathOf } from "./flow-layout";
 import styles from "./FlowMap.module.css";
+import { LinkNote } from "./LinkNote";
 
 const TASK = { width: 228, height: 76 };
 /** 有说明的多一行 */
 const TALL = { width: 228, height: 94 };
 const FOLD = { width: 58, height: 30 };
 const GAPS = { x: 52, y: 18 };
+/** 任务流的节点有多高。上下各留够一半，它才能和任何一个任务对齐 */
+const ROOT = 76;
+/** 竖线到第一列任务有多远 */
+const GUTTER = 28;
 /** 右边多留一点，“+”才不会被截掉。 */
 const ROOM = 16;
 
@@ -20,14 +25,18 @@ export interface FlowNode {
 }
 
 export interface FlowMapProps {
+  /** 最左边任务流自己的节点，和它的编号（详情-17） */
+  root: { id: string; content: ReactNode };
   nodes: readonly FlowNode[];
   links: readonly FlowLink[];
   selectedId: string | null;
 }
 
-/** 一条任务流的先后图。比屏幕宽时只在自己这一段里左右滚动（详情-5）。 */
-export function FlowMap({ nodes, links, selectedId }: FlowMapProps) {
-  const root = useRef<HTMLDivElement>(null);
+const middle = (box: Box | undefined) => (box ? box.top + box.height / 2 : 0);
+
+/** 一条任务流：左边是它的节点，右边是先后图。比屏幕宽时只有先后图左右滚动，节点不动（详情-5、详情-21）。 */
+export function FlowMap({ root, nodes, links, selectedId }: FlowMapProps) {
+  const scroll = useRef<HTMLDivElement>(null);
   const layout = useMemo(() => layoutFlow(nodes.map(({ id, folded, tall }) => ({ id, ...(folded ? FOLD : tall ? TALL : TASK) })), links, GAPS), [nodes, links]);
   const folds = new Set(nodes.filter((node) => node.folded).map((node) => node.id));
   const { left, top } = (selectedId !== null && layout.boxes.get(selectedId)) || {};
@@ -36,32 +45,54 @@ export function FlowMap({ nodes, links, selectedId }: FlowMapProps) {
   useEffect(() => {
     if (left === undefined || top === undefined) return;
     const calm = document.documentElement.hasAttribute("data-calm");
-    const selected = root.current?.querySelector("[data-selected-node]");
+    const selected = scroll.current?.querySelector("[data-selected-node]");
     selected?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: calm ? "auto" : "smooth" });
   }, [selectedId, left, top]);
 
+  const first = middle(layout.starts[0]);
+  const last = middle(layout.starts.at(-1));
+  const above = Math.max(0, ROOT / 2 - first);
+  const below = Math.max(0, ROOT / 2 - (layout.height - last));
+  // 节点只在第一个和最后一个任务之间移动，连着它们的竖线才接得上。
+  const places = { "--at-first": `${first}px`, "--at-last": `${last}px`, "--at-above": `${first + above - ROOT / 2}px`, "--at-below": `${layout.height - last + below - ROOT / 2}px` };
   return (
-    <div ref={root} className={styles.scroll} data-flow-scroll>
-      <div className={styles.map} style={{ width: layout.width + ROOM, height: layout.height }}>
-        <svg width={layout.width} height={layout.height} aria-hidden="true">
-          {layout.routes.map(({ link: { from, to }, boxes }) => {
-            const end = boxes.at(-1);
+    <div className={styles.flow} style={places as CSSProperties}>
+      <div className={styles.side}>
+        <div className={styles.root} data-flow-node={root.id}>
+          {root.content}
+        </div>
+      </div>
+      <div ref={scroll} className={styles.scroll} data-flow-scroll>
+        <div className={styles.map} style={{ width: layout.width + ROOM, height: layout.height, marginLeft: GUTTER, marginTop: above, marginBottom: below }}>
+          <span className={styles.trunk} />
+          <svg width={layout.width} height={layout.height} aria-hidden="true">
+            <g data-belong>
+              {layout.starts.map((box) => (
+                <path key={box.top} d={`M${-GUTTER} ${middle(box)}H${box.left}`} />
+              ))}
+            </g>
+            {layout.routes.map(({ link: { from, to }, boxes }) => {
+              const end = boxes.at(-1);
+              return (
+                <g key={`${from} ${to}`} data-folded={folds.has(from) || folds.has(to) || undefined}>
+                  <path d={pathOf(boxes)} />
+                  {end && <circle cx={end.left} cy={end.top + end.height / 2} r="3" />}
+                </g>
+              );
+            })}
+          </svg>
+          {aboutSpots(layout.routes).map(({ link, about, spot }) => (
+            <LinkNote key={`${link.from} ${link.to}`} text={about} left={spot.x} top={spot.y} />
+          ))}
+          {nodes.map(({ id, content }) => {
+            const box = layout.boxes.get(id);
             return (
-              <g key={`${from} ${to}`} data-folded={folds.has(from) || folds.has(to) || undefined}>
-                <path d={pathOf(boxes)} />
-                {end && <circle cx={end.left} cy={end.top + end.height / 2} r="3" />}
-              </g>
+              <div key={id} className={styles.node} data-flow-node={id} data-selected-node={id === selectedId || undefined} style={{ left: box?.left, top: box?.top }}>
+                {content}
+              </div>
             );
           })}
-        </svg>
-        {nodes.map(({ id, content }) => {
-          const box = layout.boxes.get(id);
-          return (
-            <div key={id} className={styles.node} data-flow-node={id} data-selected-node={id === selectedId || undefined} style={{ left: box?.left, top: box?.top }}>
-              {content}
-            </div>
-          );
-        })}
+        </div>
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { nextTagColor, placeOf, Refusal, type Scope, tagNamed, type Target, type Workspace } from "@sagnex/domain";
+import { nextTagColor, placeOf, Refusal, type Scope, softLinkBetween, tagNamed, type Target, type Workspace } from "@sagnex/domain";
 import type { AgentInput, AgentWriteName } from "@sagnex/domain/agent";
 import type { Apply } from "../commands/index.ts";
-import { buildStream, newTask } from "./build-streams.ts";
+import { addToStream, buildStream, newTask } from "./build-streams.ts";
 
 interface Written {
   workspace: Workspace;
@@ -34,6 +34,7 @@ function tagByName(workspace: Workspace, apply: Apply, cardId: string, name: str
 }
 
 const card = (id: string): Target => ({ type: "card", id });
+const stream = (id: string): Target => ({ type: "stream", id });
 const task = (id: string): Target => ({ type: "task", id });
 
 /** 每个工具怎么由现有操作拼成。 */
@@ -48,12 +49,19 @@ export const WRITES: { [N in AgentWriteName]: Write<N> } = {
     workspace: streams.reduce((ws, plan) => buildStream(ws, apply, cardId, plan), workspace),
     target: card(cardId),
   }),
+  add_to_stream: (workspace, { streamId, tasks }, apply) => ({ workspace: addToStream(workspace, apply, streamId, tasks), target: stream(streamId) }),
   insert_task: (workspace, { position, taskId, ...plan }, apply) => {
     const row = newTask(plan);
     return { workspace: apply(workspace, "create-task", { ...row, place: { kind: position, taskId } }), target: task(row.id) };
   },
   update_card: (workspace, input, apply) => ({ workspace: apply(workspace, "update-card", edits(workspace.cards, input)), target: card(input.id) }),
-  update_stream: (workspace, input, apply) => ({ workspace: apply(workspace, "update-stream", edits(workspace.streams, input)), target: { type: "stream", id: input.id } }),
+  update_stream: (workspace, input, apply) => ({ workspace: apply(workspace, "update-stream", edits(workspace.streams, input)), target: stream(input.id) }),
+  combine_streams: (workspace, { streamId, intoId }, apply) => ({ workspace: apply(workspace, "merge-streams", { id: streamId, intoId }), target: stream(intoId) }),
+  split_stream: (workspace, { taskId, title }, apply) => {
+    const id = randomUUID();
+    return { workspace: apply(workspace, "split-stream", { id, taskId, title }), target: stream(id) };
+  },
+  move_task: (workspace, { taskId, streamId }, apply) => ({ workspace: apply(workspace, "move-task", { id: taskId, streamId }), target: stream(streamId) }),
   update_task: (workspace, input, apply) => ({ workspace: apply(workspace, "update-task", edits(workspace.tasks, input)), target: task(input.id) }),
   set_task_status: (workspace, { id, status, reason }, apply) => ({
     workspace: apply(workspace, "set-task-status", { id, from: rowOf(workspace.tasks, id).status, to: status, desc: reason ?? null }),
@@ -63,7 +71,11 @@ export const WRITES: { [N in AgentWriteName]: Write<N> } = {
     workspace: apply(workspace, "add-note", { id: randomUUID(), targetType: type, targetId: id, content }),
     target: { type, id },
   }),
-  link_tasks: (workspace, { beforeId, afterId }, apply) => ({ workspace: apply(workspace, "link-tasks", { fromTaskId: beforeId, toTaskId: afterId }), target: cardOf(workspace, "task", afterId) }),
+  link_tasks: (workspace, { beforeId, afterId, reason }, apply) => {
+    // 原来有软关联的，说明留下来（连接-5）。
+    const description = reason ?? softLinkBetween(workspace, task(beforeId), task(afterId))?.description ?? null;
+    return { workspace: apply(workspace, "link-tasks", { fromTaskId: beforeId, toTaskId: afterId, description }), target: cardOf(workspace, "task", afterId) };
+  },
   unlink_tasks: (workspace, { beforeId, afterId }, apply) => {
     const linked = workspace.hardLinks.some((link) => link.fromTaskId === beforeId && link.toTaskId === afterId);
     if (!linked) throw new Refusal("这两个任务之间没有直接的先后。");
