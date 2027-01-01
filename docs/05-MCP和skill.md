@@ -91,3 +91,56 @@ mkdir -p ~/.claude/skills && cp -r .claude/skills/sagnex ~/.claude/skills/
 **Sagnex 放在别的机器上时**：在上面第一条命令的 `--` 前面加 `-e SAGNEX_URL=https://plan.example.ts.net`，换成你自己的地址。
 
 Sagnex 没用 4320 端口时，启动前设好 `SAGNEX_PORT`。不想用了，运行 `claude mcp remove --scope user sagnex`。
+
+## 八、用 skill-hub 装
+
+[skill-hub](https://github.com/DestineG/skill-hub) 是一个给 agent 装 skill 和 MCP 的商店，一次能装到 Claude、Codex 和 AGY。它只是多一种装法，不用它，上面的办法照样能用。
+
+```text
+skill-hub ──装──> skill 和 MCP 的登记 ──启动──> sagnex-mcp ──> 这个文件夹里的 packages/mcp ──> Sagnex
+```
+
+商店只管 skill 和登记。Sagnex 本身、数据，还有 `sagnex-mcp` 这个命令都不归它管，它安装、更新、卸载时都不会碰。
+
+| 编号 | 规则 |
+|---|---|
+| 接口-24 | 运行 `npm run connect` 写好 `sagnex-mcp` 命令，放在 `~/.local/bin`。从哪个文件夹都能启动它，不用先找到 Node。Sagnex 没在运行时，它也能启动并列出工具 |
+| 接口-25 | 这个命令记住连哪里：`npm run connect -- 地址` 改成那里，`npm run connect -- local` 改回本机，不写就保留原来的。启动时另外设了 `SAGNEX_URL`，以它为准。地址写错时不改动 |
+| 接口-26 | 已经有别的程序叫 `sagnex-mcp` 时，不覆盖，说明在哪里 |
+| 接口-27 | 给商店的清单和 skill 放在同一个文件夹，商店只拿这个文件夹。清单里不写地址，版本号和 Sagnex 的一致 |
+
+**为什么要有 `sagnex-mcp`**：商店不让第三方直接用 `node` 运行文件，只能用装好的命令；Node 的依赖也过不了它的扫描。地址每人不同，不能写进公开的清单，所以由这个命令记住。
+
+**怎么装**：用 agent 的那台电脑上要有 Sagnex 的文件夹，先准备好命令。Sagnex 在别的机器上时，后面写上你自己的地址：
+
+```bash
+npm ci && npm run connect
+```
+
+```bash
+npm run connect -- https://plan.example.ts.net
+```
+
+以前按第七节自己加过的，先去掉，免得重名或出现两份：
+
+```bash
+claude mcp remove --scope user sagnex
+```
+
+`~/.claude/skills/sagnex` 也要移走。然后从商店安装，检查一遍，再重新打开 agent：
+
+```bash
+shub install sagnex
+```
+
+```bash
+shub doctor --unit sagnex --mcp-smoke
+```
+
+**怎么更新**：商店只更新 skill。MCP 跟着 Sagnex 的文件夹走，在那里更新代码并运行 `npm ci`。换了 Node 的版本，或移动了文件夹，再运行一次 `npm run connect`。
+
+**不想用了**：运行 `shub uninstall sagnex`，再删掉 `~/.local/bin/sagnex-mcp`。
+
+目前支持 Linux 和 macOS，macOS 还没有试过。在 Sagnex 的文件夹里打开 agent 时，会同时读到 `.mcp.json`，看到两份同样的工具，不影响使用。
+
+**登记到商店时**：`type` 是 `bundle`，`subpath` 是 `.claude/skills/sagnex`，`platforms` 是 `linux` 和 `macos`，`requires_cli` 是 `sagnex-mcp`。

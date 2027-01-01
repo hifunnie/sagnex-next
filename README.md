@@ -60,7 +60,7 @@ npm ci && npm run build && npm start
 - 加一种登录方式：在 `packages/server/src/access` 写一个文件，登记到 `index.ts`，再加进 `contract.test.ts`。
 - 加一种备份服务：加到 [putget](https://github.com/hifunnie/putget) 里，再按[备份服务](docs/07-备份服务.md)第十一节换成新的版本号。
 - 改数据库结构：只在 `storage/migrations.ts` 末尾加一步，不改旧的。
-- 发新版：改全部 `package.json` 里的版本号，写更新记录，检查通过后打标签。
+- 发新版：改全部 `package.json` 和 `.claude/skills/sagnex/skill-bundle.toml` 里的版本号，写更新记录，检查通过后打标签。
 
 ## 作者
 
