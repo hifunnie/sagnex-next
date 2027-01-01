@@ -3,7 +3,7 @@ import { type Connection, connectionOf } from "../rules/matrix.ts";
 import { byCreation } from "../rules/order.ts";
 import { createPlacer, type Place, placeOf } from "../rules/place.ts";
 import { linkEnds, softLinkProblem, type LinkedItem, type Target } from "../rules/soft-links.ts";
-import { linkProblem, mergeProblem } from "../rules/streams.ts";
+import { joinProblem, linkProblem } from "../rules/streams.ts";
 
 /** 可以选作前一步或后一步的任务。会绕圈、重复的不在里面（详情-11）。 */
 export function linkableTasks(ws: Workspace, taskId: string, side: "before" | "after"): Task[] {
@@ -12,12 +12,12 @@ export function linkableTasks(ws: Workspace, taskId: string, side: "before" | "a
     .toSorted(byCreation);
 }
 
-/** 可以并入的任务流：同一张卡片里没归档的其他几条（流-4）。 */
-export function mergeableStreams(ws: Workspace, streamId: string): Stream[] {
-  const cardId = ws.streams.find((stream) => stream.id === streamId)?.cardId;
+/** 可以和一个任务或任务流接到一起的其他任务流：同一张卡片里没归档的（流-4、详情-11）。 */
+export function joinableStreams(ws: Workspace, from: Target): Stream[] {
+  const cardId = placeOf(ws, from.type, from.id)?.card.id;
   // 每条任务流的菜单都要用，先挑出这张卡片里的，再逐条判断。
-  const near = { ...ws, streams: ws.streams.filter((stream) => stream.cardId === cardId), tasks: [] };
-  return near.streams.filter((stream) => mergeProblem(near, streamId, stream.id) === null).toSorted(byCreation);
+  const near = { ...ws, streams: ws.streams.filter((stream) => stream.cardId === cardId), tasks: ws.tasks.filter((task) => task.id === from.id) };
+  return near.streams.filter((stream) => joinProblem(near, from, { type: "stream", id: stream.id }) === null).toSorted(byCreation);
 }
 
 /** 从一个任务或任务流拖线出去，在同一张卡片里能连到哪些（详情-15）。 */

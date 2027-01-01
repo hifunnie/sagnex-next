@@ -130,6 +130,14 @@ describe("修改", () => {
     expect(() => run("tag_card", { cardId: "c1", tag: "没有的", on: false })).toThrow("没有“没有的”");
   });
 
+  it("接口-23 连接-2 整条接到任务后面；移动时断开了哪些会说明", () => {
+    const attached = runAndUndo("attach_stream", { taskId: "t1", streamId: "s2", reason: "先有数据" }).after;
+    expect(attached.hardLinks).toContainEqual(expect.objectContaining({ fromTaskId: "t1", toTaskId: "t4", description: "先有数据" }));
+    expect(runAndUndo("move_task", { taskId: "t2", streamId: "s2" }).result.reminder).toBe("断开了：收集数据 → 制作幻灯片");
+    expect(runAndUndo("link_tasks", { beforeId: "t4", afterId: "t3" }).result.reminder).toBe("断开了：制作幻灯片 → 彩排");
+    expect(runAndUndo("link_tasks", { beforeId: "t1", afterId: "t3" }).result.reminder).toBeNull();
+  });
+
   it("接口-23 并入另一条任务流，单独成一条任务流，移到已有的另一条", () => {
     expect(runAndUndo("move_task", { taskId: "t1", streamId: "s2" }).after.tasks.every((row) => row.streamId === "s2")).toBe(true);
     expect(runAndUndo("combine_streams", { streamId: "s2", intoId: "s1" }).after.streams).toHaveLength(1);

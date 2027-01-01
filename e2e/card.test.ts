@@ -131,7 +131,7 @@ test("详情-10 鼠标经过出现“+”，可以新建前后一步、连到已
   await node(page, "整体测试").hover();
   await expect(add.locator("xpath=../..")).toHaveCSS("opacity", "1");
   await add.click();
-  await expect(page.getByRole("menuitem")).toHaveText(["新建后一步", "新建前一步", "连到已有的任务"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["新建后一步", "新建前一步", "连到已有的"]);
   await item(page, "新建前一步").click();
   await expect(dialog(page, "新建任务")).toContainText("放在“整体测试”前面");
   await dialog(page, "新建任务").getByRole("textbox", { name: "名称" }).fill("准备清单");
@@ -145,18 +145,24 @@ test("详情-10 鼠标经过出现“+”，可以新建前后一步、连到已
 test("详情-11 详情-12 只列出能连的；合并、断开后说明结果，可以撤销", async ({ page, program }) => {
   await open(page, program);
   const before = program.read();
-  await plus(page, "整体测试", "连到已有的任务");
+  await plus(page, "整体测试", "连到已有的");
   const list = dialog(page, "哪个是后一步");
-  await expect(list.getByRole("textbox", { name: "搜索任务" })).toBeFocused();
+  await expect(list.getByRole("textbox", { name: "搜索任务或任务流" })).toBeFocused();
   await expect(list.getByRole("menuitem", { name: /写文章页模板|设计首页|试用现成的/ })).toHaveCount(0);
   await list.getByRole("menuitem", { name: /写第一篇/ }).click();
-  await expect(dialog(page, "整体测试 → 写第一篇")).toContainText("两条任务流合并，留下“开发上线”");
+  await expect(dialog(page, "整体测试 → 写第一篇")).toContainText("“写第一篇”移到“开发上线”，接在“整体测试”后面");
   await expect(page.getByRole("group", { name: "怎么连" })).toHaveCount(0);
   await confirm(page);
-  await expect(toast(page)).toContainText("已连接，两条任务流合并成一条");
+  await expect(toast(page)).toContainText("已连接，“写第一篇”移到“开发上线”");
   await expect(lane(page, "未命名任务流")).toHaveCount(0);
   await undo(page);
   await expect(lane(page, "未命名任务流")).toBeVisible();
+  await plus(page, "整体测试", "连到已有的");
+  await list.getByRole("menuitem", { name: "推广" }).click();
+  await expect(dialog(page, "整体测试 → 推广")).toContainText("“推广”里没有任务");
+  await page.keyboard.press("Enter");
+  await expect(toast(page)).toContainText("“推广”已接到“整体测试”后面");
+  await undo(page);
   await task(page, "写文章页模板").click();
   await part(page, "后一步").locator("div", { has: page.getByRole("button", { name: /提交收录/ }) }).last().getByRole("button", { name: "断开" }).click();
   await expect(toast(page)).toContainText("已断开，仍在这条任务流里");

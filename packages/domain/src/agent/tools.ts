@@ -31,6 +31,8 @@ type Kind = "read" | "write" | "ask";
 const tool = <T extends z.ZodType>(kind: Kind, name: string, about: string, input: T) => ({ kind, title: name, about, input });
 const none = z.strictObject({});
 
+const linkReason = hardLinkSchema.shape.description.unwrap().unwrap().optional().describe("为什么要先做前一个，不超过 140 个字");
+
 /** agent 能用的全部工具。服务和 MCP 小程序共用这一份，规则见 docs/05。 */
 export const agentTools = {
   today: tool("read", "今日近况", "今天该关注什么：进行中的、接下来能开始的、已暂停的和原因、逾期和快到期的、昨天和今天做完的、很久没动的。问近况或安排今天时先用它。", none),
@@ -73,12 +75,18 @@ export const agentTools = {
   ),
   update_card: tool("write", "改卡片", "改卡片的名称或说明，只写要改的。", z.strictObject({ id, rev, title: title.optional(), description: description.optional() })),
   update_stream: tool("write", "改任务流", "改任务流的名称或说明，只写要改的。", z.strictObject({ id, rev, title: streamSchema.shape.title.optional(), description: description.optional() })),
-  combine_streams: tool("write", "并入任务流", "把 streamId 的任务都移到同一张卡片的 intoId 里，原来的先后不变，不另外排先后，streamId 不再存在。适合把没有先后的任务放到一起。", z.strictObject({ streamId: id, intoId: id })),
+  combine_streams: tool("write", "并入任务流", "把 streamId 的任务都移到同一张卡片的 intoId 里，原来的先后不变，不另外排先后。streamId 不再存在，写过的内容转给 intoId。适合把没有先后的任务放到一起。", z.strictObject({ streamId: id, intoId: id })),
+  attach_stream: tool(
+    "write",
+    "整条接到任务后面",
+    "把同一张卡片的任务流 streamId 整条接到 taskId 后面：它的任务移过来，第一批都排在 taskId 之后。streamId 不再存在，写过的内容转给 taskId。",
+    z.strictObject({ taskId: id, streamId: id, reason: linkReason }),
+  ),
   split_stream: tool("write", "单独成一条任务流", "把一个任务和跟它连在一起的任务移到一条新的任务流。整条都连在一起时不能拆，要先取消先后。", z.strictObject({ taskId: id, title })),
   move_task: tool(
     "write",
     "移到另一条任务流",
-    "把一个任务和跟它连在一起的任务移到同一张卡片的另一条任务流，不另外排先后。原来那条空了也会留着，什么都没写的才自动消失。",
+    "把一个任务和它后面的全部任务移到同一张卡片的另一条任务流，不另外排先后。留在原处的前一步会断开。原来那条空了也会留着，什么都没写的才自动消失。",
     z.strictObject({ taskId: id, streamId: id }),
   ),
   update_task: tool(
@@ -89,7 +97,7 @@ export const agentTools = {
   ),
   set_task_status: tool("write", "改任务状态", "todo 待开始、in_progress 进行中、paused 已暂停、done 已完成。用户说过原因时一起写上。", z.strictObject({ id, status: z.enum(TASK_STATUSES), reason: reason.optional() })),
   add_note: tool("write", "写备注", "给卡片、任务流或任务写一条备注。", z.strictObject({ type: scope, id, content: noteSchema.shape.content })),
-  link_tasks: tool("write", "排先后", "同一张卡片里，先做 beforeId，再做 afterId。两个任务在不同任务流时会并成一条；只想放到一起、没有先后时用 move_task。", z.strictObject({ beforeId: id, afterId: id, reason: hardLinkSchema.shape.description.unwrap().unwrap().optional().describe("为什么要先做前一个，不超过 140 个字") })),
+  link_tasks: tool("write", "排先后", "同一张卡片里，先做 beforeId，再做 afterId。afterId 在别的任务流里时，它和它后面的任务会移到 beforeId 这条，留在原处的前一步会断开；只想放到一起、没有先后时用 move_task。", z.strictObject({ beforeId: id, afterId: id, reason: linkReason })),
   unlink_tasks: tool("write", "取消先后", "取消两个任务的先后，它们仍在同一条任务流里。", z.strictObject({ beforeId: id, afterId: id })),
   relate: tool(
     "write",

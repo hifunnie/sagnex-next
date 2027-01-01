@@ -37,7 +37,7 @@ function TaskPlus({ workspace, taskId, onNewTask, onConnect }: { workspace: Work
   const items = [
     newItem(taskId, "after", "新建后一步", onNewTask),
     newItem(taskId, "before", "新建前一步", onNewTask),
-    existingItem(workspace, taskId, "after", "连到已有的任务", onConnect),
+    existingItem(workspace, taskId, "after", "连到已有的", onConnect),
   ];
   return <ListPopover title="接着做什么" groups={[{ items }]} trigger={(props) => <PlusButton {...props} />} />;
 }

@@ -22,9 +22,10 @@ npm ci && npm run build && npm start
 
 | 要做什么 | 在这个文件夹里运行 |
 |---|---|
-| 第一次准备，或更新之后 | `npm ci && npm run build` |
+| 第一次准备 | `npm ci && npm run build` |
 | 启动 | `npm start`，再打开 http://127.0.0.1:4320 |
 | 停止 | 在启动它的终端里按 Ctrl + C |
+| 更新 | 先停止，再运行 `npm run update`，最后启动 |
 
 启动它的终端要一直开着。想开机自动启动，运行 `npm run autostart`，按提示做。找不到 `npm` 时，先运行 `. ~/.nvm/nvm.sh`。
 
@@ -36,9 +37,9 @@ npm ci && npm run build && npm start
 
 ### 更新和退回
 
-更新前先停止。换好新版的代码后，运行 `npm ci && npm run build`，再启动。数据库需要升级时会先自动备份；升级失败时，数据保持原样。
+`npm run update` 会下载新版、安装、打包，再用数据的副本试着启动一次。任何一步没成功，都自动退回原来的版本，数据不变。设成自动启动的不用先停止，它会自己停止和启动。换了端口的，更新时也要写同样的 `SAGNEX_PORT`。要先装好 Git，并且是用 `git clone` 取的代码。
 
-退回旧版也是换回旧代码后再运行同样的命令。如果新版升级过数据库，旧版会说明打不开，这时换用 `data/backups` 里名称带 `before-upgrade` 的那份数据库。
+数据库需要升级时会先自动备份。想退回旧版，先停止，换回旧代码，运行 `npm ci && npm run build`，再启动。如果新版升级过数据库，旧版会说明打不开，这时换用 `data/backups` 里名称带 `before-upgrade` 的那份数据库。
 
 每一版改了什么，见 [更新记录](CHANGELOG.md)。
 
@@ -50,6 +51,7 @@ npm ci && npm run build && npm start
 |---|---|
 | `npm run dev` | 边改边看样式总览，地址 http://127.0.0.1:4321/gallery |
 | `npm run check` | 运行全部检查。浏览器测试用电脑上的 Chrome |
+| `npm run check-update` | 用提交过的代码，在临时文件夹里真的更新一遍 |
 | `npm run smooth` | 测流畅度，用自己的临时数据 |
 | `npm run demo` | 把模拟数据加进正在 4320 端口运行的程序，会先自动备份 |
 

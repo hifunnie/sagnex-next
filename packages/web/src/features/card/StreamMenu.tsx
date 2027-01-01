@@ -1,4 +1,4 @@
-import { mergeableStreams, removalProblem, type Stream, type Workspace } from "@sagnex/domain";
+import { joinableStreams, removalProblem, type Stream, type Workspace } from "@sagnex/domain";
 import { useState } from "react";
 import { perform } from "@/data/perform";
 import { openCard } from "@/data/route";
@@ -25,7 +25,7 @@ export function StreamMenu({ workspace, stream, onLeave }: { workspace: Workspac
                 id: "merge",
                 text: "并入另一条",
                 icon: "merge",
-                ...(mergeableStreams(workspace, id).length === 0 ? { unavailable: "没有别的任务流" } : { next: () => mergePage(workspace, stream, onLeave) }),
+                ...(joinableStreams(workspace, { type: "stream", id }).length === 0 ? { unavailable: "没有别的任务流" } : { next: () => mergePage(workspace, stream, onLeave) }),
               },
               { id: "archive", text: "归档", icon: "archive", onChoose: archive },
             ],

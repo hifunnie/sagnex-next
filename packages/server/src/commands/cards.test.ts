@@ -72,6 +72,7 @@ describe("卡片", () => {
       { name: "update-task", input: { id: "t2", from: { title: "制作幻灯片" }, to: { title: "x" } } },
       { name: "delete-task", input: { id: "t2" } },
       { name: "link-tasks", input: { fromTaskId: "t3", toTaskId: "t4" } },
+      { name: "attach-stream", input: { taskId: "t3", streamId: "s2" } },
       { name: "unlink-tasks", input: { fromTaskId: "t1", toTaskId: "t2" } },
       { name: "add-note", input: { id: "n9", targetType: "task", targetId: "t2", content: "x" } },
       { name: "update-note", input: { id: "n1", from: "第三页待确认", to: "x" } },
@@ -164,13 +165,14 @@ describe("任务流", () => {
     expect(run(create("空的"))).toBeNull();
   });
 
-  it("流-4 并入另一条：先后不变、不另外加，名称用那一条的，说明、备注和关联都留下", () => {
+  it("流-4 并入另一条：先后不变、不另外加，名称用那一条的，写过的内容都留下", () => {
     run({ name: "update-stream", input: { id: "s1", from: { description: null }, to: { description: "甲" } } });
     run({ name: "add-note", input: { id: "n9", targetType: "stream", targetId: "s1", content: "留着" } });
     run({ name: "add-soft-link", input: { id: "l9", fromType: "stream", fromId: "s1", toType: "card", toId: "c1", description: null } });
     const before = read().hardLinks;
     const merged = runAndUndo({ name: "merge-streams", input: { id: "s1", intoId: "s2" } });
-    expect(merged.streams).toMatchObject([{ id: "s2", title: "汇报材料", description: "甲" }]);
+    expect(merged.streams).toMatchObject([{ id: "s2", title: "汇报材料", description: null }]);
+    expect(merged.notes.filter((row) => row.targetId === "s2").map((row) => row.content).toSorted()).toEqual(["甲", "留着"].toSorted());
     expect(merged.hardLinks).toEqual(before);
     expect(merged.tasks.every((row) => row.streamId === "s2")).toBe(true);
     expect(merged.notes.find((row) => row.id === "n9")?.targetId).toBe("s2");

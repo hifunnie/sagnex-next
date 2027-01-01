@@ -18,7 +18,19 @@
   align-self: center;
   top: 72px;
   bottom: var(--space-8);
+  margin-right: var(--space-9);
   border-radius: var(--radius-control);
+}
+
+/* 从节点接到竖线。 */
+.root::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 100%;
+  width: var(--space-9);
+  height: 2px;
+  background: var(--line-mid);
+  content: "";
 }
 
 /* 下面留的空刚好放得下选中时的阴影，所以两条任务流之间不用再隔开。 */
@@ -117,6 +129,10 @@
 
   .root {
     position: static;
+  }
+
+  .root::after {
+    display: none;
   }
 
   .scroll {

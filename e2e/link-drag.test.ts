@@ -50,33 +50,33 @@ test("补-8 详情-16 详情-22 详情-25 同一条任务流里拖过去是实�
   expect(program.read()).toEqual(before);
 });
 
-test("详情-16 详情-23 详情-24 拖到别的任务流的任务是虚线，默认只关联；选排先后会合并；关联过的只剩一种，说明先填好", async ({ page, program }) => {
+test("详情-16 详情-23 详情-24 拖到别的任务流的任务也是实线，默认排先后，写明移到哪里；改成只关联时都不变，说明先填好", async ({ page, program }) => {
   await open(page, program);
   const before = program.read();
-  const drop = async (shape: string) => {
+  const drop = async () => {
     await pull(page, "整体测试", "写第一篇");
-    await expect(line(page)).toHaveAttribute("data-line", shape);
+    await expect(line(page)).toHaveAttribute("data-line", "solid");
     await page.mouse.up();
   };
-  await drop("dashed");
+  await drop();
   const form = dialog(page, "整体测试 → 写第一篇");
   await expect(ways(page).getByRole("button")).toHaveText(["排先后", "只是有关联"]);
-  await expect(chosen(page)).toHaveText("只是有关联");
-  await expect(form).toContainText("两条任务流都不变");
+  await expect(chosen(page)).toHaveText("排先后");
+  await expect(form).toContainText("“写第一篇”移到“开发上线”，接在“整体测试”后面");
+  await expect(form).not.toContainText("会断开");
   await page.keyboard.type("一起看");
-  await ways(page).getByRole("button", { name: "排先后" }).click();
-  await expect(form).toContainText("两条任务流合并，留下“开发上线”");
-  await expect(about(page)).toHaveValue("一起看");
   await ways(page).getByRole("button", { name: "只是有关联" }).click();
+  await expect(form).toContainText("两条任务流都不变");
+  await expect(about(page)).toHaveValue("一起看");
   await page.keyboard.press("Enter");
   await expect(toast(page)).toContainText("已关联“写第一篇”");
   expect(program.read().softLinks).toHaveLength(before.softLinks.length + 1);
   expect(program.read().streams).toEqual(before.streams);
-  await drop("solid");
+  await drop();
   await expect(ways(page)).toHaveCount(0);
   await expect(about(page)).toHaveValue("一起看");
   await confirm(page);
-  await expect(toast(page)).toContainText("两条任务流合并成一条");
+  await expect(toast(page)).toContainText("“写第一篇”移到“开发上线”");
   await expect(lane(page, "未命名任务流")).toHaveCount(0);
   expect(program.read().hardLinks).toContainEqual(expect.objectContaining({ fromTaskId: "test", toTaskId: "post", description: "一起看" }));
   await undo(page);
@@ -138,57 +138,88 @@ async function pullRoot(page: Page, name: string, to: Locator) {
   await page.mouse.move(at.x, at.y, { steps: 6 });
 }
 
-test("详情-19 从任务流的“+”拖到别的任务流是虚线，按回车只关联；并入要自己选，没有说明可写；自己的任务没有反应", async ({ page, program }) => {
-  await open(page, program);
-  const before = program.read();
-  const drop = async () => {
-    await pullRoot(page, "未命名任务流", root(page, "开发上线"));
-    await expect(line(page)).toHaveAttribute("data-line", "dashed");
-    await expect(linkOf(page, "写第一篇")).toHaveAttribute("data-link", "no");
-    await page.mouse.up();
-    await expect(ways(page).getByRole("button")).toHaveText(["并入这一条", "只是有关联"]);
-  };
-  await drop();
-  await page.keyboard.press("Enter");
-  await expect(toast(page)).toContainText("已关联“开发上线”");
-  expect(program.read().streams).toEqual(before.streams);
-  await undo(page);
-  await drop();
-  await ways(page).getByRole("button", { name: "并入这一条" }).click();
-  await expect(about(page)).toHaveCount(0);
-  await expect(page.getByRole("group", { name: /空了/ })).toHaveCount(0);
-  await page.keyboard.press("Enter");
-  await expect(toast(page)).toContainText("已并入“开发上线”");
-  await expect(lane(page, "未命名任务流")).toHaveCount(0);
-  await undo(page);
-  expect(program.read()).toEqual(before);
-});
-
-test("详情-23 从任务流的“+”拖到别人的任务上，可以移过来，连在一起的一起移", async ({ page, program }) => {
-  await open(page, program);
-  await pullRoot(page, "未命名任务流", node(page, "整体测试"));
-  await page.mouse.up();
-  await expect(chosen(page)).toHaveText("只是有关联");
-  await ways(page).getByRole("button", { name: "移过来" }).click();
-  await expect(dialog(page, "未命名任务流 → 整体测试")).toContainText("一共 8 个任务移到“未命名任务流”");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-});
-
-test("详情-25 详情-28 任务拖到任务流节点上是实线，回车就移过去；移空了问怎么办，默认留着，也可以一起删除", async ({ page, program }) => {
-  await open(page, program);
-  // 让“未命名任务流”写过内容，才会问。
+/** 给“未命名任务流”写一条备注，它就不会自动消失。 */
+async function writeNote(page: Page) {
   await page.evaluate(async () => {
     const body = JSON.stringify({ id: "w1", targetType: "stream", targetId: "write", content: "先写三篇" });
     await fetch("/api/commands/add-note", { method: "POST", headers: { "content-type": "application/json" }, body });
   });
   await page.reload();
+}
+
+test("详情-19 详情-25 从任务流的“+”拖到别的任务流，回车就整条并过来，没有说明可写；自己的任务没有反应", async ({ page, program }) => {
+  await open(page, program);
   const before = program.read();
   const drop = async () => {
-    await pull(page, "写第一篇", root(page, "推广"));
+    await pullRoot(page, "开发上线", root(page, "推广"));
     await expect(line(page)).toHaveAttribute("data-line", "solid");
+    await expect(linkOf(page, "整体测试")).toHaveAttribute("data-link", "no");
     await page.mouse.up();
-    await expect(dialog(page, "写第一篇 → 推广")).toContainText("“写第一篇”移到“推广”");
+    await expect(ways(page).getByRole("button")).toHaveText(["并过来", "只是有关联"]);
+  };
+  await drop();
+  const form = dialog(page, "开发上线 → 推广");
+  await expect(form).toContainText("“推广”里没有任务。“推广”的节点消失，写过的内容转给“开发上线”");
+  await expect(about(page)).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(toast(page)).toContainText("“推广”已并入“开发上线”");
+  await expect(lane(page, "推广")).toHaveCount(0);
+  expect(program.read().notes.filter((note) => note.targetId === "dev").map((note) => note.content).toSorted()).toEqual(["先想想", "来自任务流“推广”"].toSorted());
+  await undo(page);
+  expect(program.read()).toEqual(before);
+  await drop();
+  await ways(page).getByRole("button", { name: "只是有关联" }).click();
+  await expect(about(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(toast(page)).toContainText("已关联“推广”");
+  expect(program.read().streams).toEqual(before.streams);
+});
+
+test("连接-6 详情-23 任务拖到任务流节点上，整条接到它后面，节点消失，可以写说明", async ({ page, program }) => {
+  await open(page, program);
+  const before = program.read();
+  await pull(page, "整体测试", root(page, "未命名任务流"));
+  await expect(line(page)).toHaveAttribute("data-line", "solid");
+  await page.mouse.up();
+  await expect(ways(page).getByRole("button")).toHaveText(["接到后面", "只是有关联"]);
+  await expect(dialog(page, "整体测试 → 未命名任务流")).toContainText("“未命名任务流”的 1 个任务移到“开发上线”，接在“整体测试”后面");
+  await page.keyboard.type("测好再写");
+  await page.keyboard.press("Enter");
+  await expect(toast(page)).toContainText("已接到“整体测试”后面");
+  await expect(lane(page, "未命名任务流")).toHaveCount(0);
+  await expect(lane(page, "开发上线").getByRole("button", { name: "写第一篇" })).toBeVisible();
+  expect(program.read().hardLinks).toContainEqual(expect.objectContaining({ fromTaskId: "test", toTaskId: "post", description: "测好再写" }));
+  await undo(page);
+  expect(program.read()).toEqual(before);
+});
+
+test("矩阵-3 详情-24 从任务流的“+”拖到别人的任务上，它和后面的移过来，先写明会断开什么", async ({ page, program }) => {
+  await open(page, program);
+  const before = program.read();
+  await pullRoot(page, "未命名任务流", node(page, "整体测试"));
+  await page.mouse.up();
+  await expect(chosen(page)).toHaveText("移过来");
+  const form = dialog(page, "未命名任务流 → 整体测试");
+  await expect(form).toContainText("“整体测试”移到“未命名任务流”，直接挂在它下面");
+  await expect(form).toContainText(/会断开：.*写文章页模板 → 整体测试/);
+  await page.keyboard.press("Enter");
+  await expect(toast(page)).toContainText("“整体测试”已移到“未命名任务流”");
+  await expect(lane(page, "未命名任务流").getByRole("button", { name: "整体测试" })).toBeVisible();
+  const { tasks, hardLinks } = program.read();
+  expect(tasks.filter((row) => row.streamId === "write").map((row) => row.id).toSorted()).toEqual(["post", "test"]);
+  expect(hardLinks.filter((row) => row.toTaskId === "test")).toEqual([]);
+  await undo(page);
+  expect(program.read()).toEqual(before);
+});
+
+test("详情-25 详情-28 移空了又写过内容的，问怎么办，默认留着，也可以一起删除", async ({ page, program }) => {
+  await open(page, program);
+  await writeNote(page);
+  const before = program.read();
+  const drop = async () => {
+    await pullRoot(page, "推广", node(page, "写第一篇"));
+    await page.mouse.up();
+    await expect(dialog(page, "推广 → 写第一篇")).toContainText("“写第一篇”移到“推广”");
   };
   const emptied = page.getByRole("group", { name: "原来的“未命名任务流”空了，怎么办？" });
   await drop();

@@ -219,22 +219,26 @@
   border-style: solid;
 }
 
-/* 和任务一样高，中线才对得齐。 */
+/* 和任务一样高，中线才对得齐。右边多留一点，“+”不会压住字。 */
 .stream {
+  position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   height: 76px;
+  padding: 0 var(--space-7) 0 var(--space-5);
+  border-radius: var(--radius-control);
+  background: var(--bg-track);
+  transition: background var(--speed-hover);
 }
 
-.about {
-  flex: 1;
-  min-width: 0;
-  padding-left: var(--space-2);
+.stream[data-selected] {
+  background: var(--accent-soft);
 }
 
-.about .line {
-  gap: var(--space-3);
-  height: 28px;
+.stream .line {
+  gap: var(--space-4);
+  height: 26px;
 }
 
 .stream h3 {
@@ -274,23 +278,10 @@
   gap: var(--space-2);
 }
 
-.about .description,
+.stream .description,
 .facts {
   padding-left: var(--space-9);
-}
-
-/* 从“+”接到竖线。 */
-.stub {
-  flex: none;
-  width: var(--space-6);
-  height: 2px;
-  background: var(--line-mid);
-}
-
-@container lane (max-width: 520px) {
-  .stub {
-    display: none;
-  }
+  color: var(--text-soft);
 }
 
 /* 骑在右边线上。看不见的时候也不能挡住任务。 */
@@ -305,6 +296,7 @@
 }
 
 .task:hover .plus,
+.plus[data-always],
 [data-link="from"] .plus,
 .plus:has(button:focus-visible, [aria-expanded="true"]) {
   opacity: 1;
@@ -316,6 +308,10 @@
   .plus {
     opacity: 1;
     transform: scale(0.8);
+  }
+
+  .plus[data-always] {
+    transform: none;
   }
 
   .task[data-kind="node"] .description {

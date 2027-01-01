@@ -1,7 +1,7 @@
 # 给 skill-hub 商店用的清单，说明见 docs/05-MCP和skill.md 第七、八节。
 schema_version = 1
 name = "sagnex"
-version = "1.10.0"
+version = "1.11.0"
 description = "Read and update the user's personal plan in a local or self-hosted Sagnex."
 
 [[skills]]

@@ -4,7 +4,7 @@ import type { Workspace } from "../model/workspace.ts";
 import { hasLoop } from "../rules/order.ts";
 import { sampleWorkspace } from "../testing.ts";
 import { buildCardDetail, foldDone } from "./card-detail.ts";
-import { cardLinksOf, connectionsFrom, linkableTasks, relatable } from "./choices.ts";
+import { cardLinksOf, connectionsFrom, joinableStreams, linkableTasks, relatable } from "./choices.ts";
 
 const ids = (rows: readonly { id: string }[]) => rows.map((row) => row.id);
 
@@ -64,6 +64,7 @@ describe("卡片详情", () => {
     const ws = sampleWorkspace();
     expect(ids(linkableTasks(ws, "t1", "after"))).toEqual(["t3", "t4"]);
     expect(ids(linkableTasks(ws, "t1", "before"))).toEqual(["t4"]);
+    expect(ids(joinableStreams(ws, { type: "task", id: "t1" }))).toEqual(["s2"]);
     ws.streams[1]!.archivedAt = "2026-12-09T00:00:00.000Z";
     expect(ids(linkableTasks(ws, "t1", "before"))).toEqual([]);
   });
@@ -72,9 +73,9 @@ describe("卡片详情", () => {
     const ws = sampleWorkspace();
     ws.cards.push({ ...ws.cards[0]!, id: "c2" });
     ws.streams.push({ ...ws.streams[0]!, id: "s9", cardId: "c2" });
-    const found = (type: "task" | "stream", id: string) => connectionsFrom(ws, { type, id }).map(({ target, prefer }) => `${target.id} ${prefer}`);
-    expect(found("task", "t1")).toEqual(["s2 move", "t3 order", "t4 soft"]);
-    expect(found("stream", "s2")).toEqual(["s1 soft", "t1 soft", "t2 soft", "t3 soft"]);
+    const found = (type: "task" | "stream", id: string) => connectionsFrom(ws, { type, id }).map(({ target, kinds }) => `${target.id} ${kinds[0]}`);
+    expect(found("task", "t1")).toEqual(["s2 attach", "t3 order", "t4 order"]);
+    expect(found("stream", "s2")).toEqual(["s1 merge", "t1 take", "t2 take", "t3 take"]);
     ws.streams[0]!.archivedAt = "2026-12-09T00:00:00.000Z";
     expect(found("stream", "s2")).toEqual([]);
   });

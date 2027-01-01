@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { agentTools } from "@sagnex/domain/agent";
+import { agentTools, SKILL, sumOf } from "@sagnex/domain/agent";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import own from "../package.json" with { type: "json" };
 import { toolsText } from "./tools.ts";
@@ -47,7 +47,9 @@ function start(env: Record<string, string> = {}, folder = FOLDER) {
     const { content, isError } = (await ask("tools/call", { name, arguments: given })).result as { content: { text: string }[]; isError: boolean };
     return { ok: !isError, text: content[0]?.text ?? "" };
   };
-  return { say, ask, call };
+  /** 它自己主动说的下一句。 */
+  const hear = async () => JSON.parse((await lines.next()).value as string) as { method?: string };
+  return { say, ask, call, hear };
 }
 
 /** 一份只会这样回答的假 Sagnex。 */
@@ -61,6 +63,20 @@ async function answering(status: number, body: string) {
   closing.push(() => server.close());
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, seen };
 }
+
+/** 一份假的新 Sagnex：有自己的工具。改 tag 和 tools 就像它更新过。 */
+async function serving(port = 0) {
+  const now = { tag: "新的", tools: [{ name: "today", description: "今天", inputSchema: {} }, { name: "fly", description: "飞", inputSchema: {} }] as unknown, asked: 0 };
+  const server = createServer(({ url }, response) => {
+    response.setHeader("sagnex-skill", SKILL.revision).setHeader("sagnex-tools", encodeURIComponent(now.tag));
+    if (url === "/api/agent/tools") now.asked += 1;
+    response.end(JSON.stringify(url === "/api/agent/tools" ? { tag: encodeURIComponent(now.tag), instructions: "新的说明", tools: now.tools } : { done: url?.split("/").at(-1) }));
+  });
+  await new Promise<void>((ready) => server.listen(port, "127.0.0.1", ready));
+  closing.push(() => (server.closeAllConnections(), server.close()));
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, port: (server.address() as AddressInfo).port, now };
+}
+const namesOf = async ({ ask }: ReturnType<typeof start>) => ((await ask("tools/list")).result as { tools: { name: string }[] }).tools.map(({ name }) => name);
 
 const saved = () => path.join(home, ".sagnex/address");
 
@@ -140,4 +156,56 @@ it("部署-18：不能进来时原样说明；连不上时说明连哪里、该�
   expect((await start({ SAGNEX_URL: "https://127.0.0.1:1" }).call("today")).text).toMatch(/连不上 https:\/\/127\.0\.0\.1:1.*Tailscale/);
   const old = await answering(404, '{"error":"NOT_FOUND"}');
   expect((await start({ SAGNEX_URL: old.url }).call("today")).text).toContain("版本太旧");
+});
+
+it("接口-28：工具和说明以服务器为准，connect 一直在；服务器中途更新，下一次调用后换成新的", async () => {
+  const { url, now } = await serving();
+  const agent = start({ SAGNEX_URL: url });
+  expect((await agent.ask("initialize")).result).toMatchObject({ instructions: "新的说明", capabilities: { tools: { listChanged: true } } });
+  expect(await namesOf(agent)).toEqual(["today", "fly", "connect"]);
+  expect(await agent.call("fly")).toEqual({ ok: true, text: '{"done":"fly"}' });
+  expect(now.asked).toBe(1);
+  Object.assign(now, { tag: "更新", tools: [{ name: "swim", description: "游", inputSchema: {} }] });
+  await agent.call("fly");
+  expect(await agent.hear()).toMatchObject({ method: "notifications/tools/list_changed" });
+  expect(await namesOf(agent)).toEqual(["swim", "connect"]);
+});
+
+it("接口-28：启动时问不到，用自带的；后来连上了再换成服务器的", async () => {
+  const probe = await serving();
+  closing.pop()?.();
+  const agent = start({ SAGNEX_PORT: String(probe.port) });
+  await agent.ask("initialize");
+  expect(await namesOf(agent)).toEqual([...Object.keys(agentTools), "connect"]);
+  await serving(probe.port);
+  expect((await agent.call("today")).ok).toBe(true);
+  expect((await agent.hear()).method).toContain("list_changed");
+  expect(await namesOf(agent)).toEqual(["today", "fly", "connect"]);
+});
+
+it("接口-28：服务器没有这个接口，或给的看不懂，都用自带的", async () => {
+  const strange = await serving();
+  for (const tools of [[], [{ name: "x" }], "x"]) {
+    strange.now.tools = tools;
+    const agent = start({ SAGNEX_URL: strange.url });
+    await agent.ask("initialize");
+    expect(await namesOf(agent)).toEqual([...Object.keys(agentTools), "connect"]);
+  }
+  const old = start({ SAGNEX_URL: (await answering(404, '{"error":"NOT_FOUND"}')).url });
+  await old.ask("initialize");
+  expect(await namesOf(old)).toContain("today");
+});
+
+it("接口-29：服务器旧了，做完后另外提醒一次；一样新的不提醒", async () => {
+  const texts = async (agent: ReturnType<typeof start>) => ((await agent.ask("tools/call", { name: "today", arguments: {} })).result as { content: { text: string }[] }).content.map(({ text }) => text);
+  const old = start({ SAGNEX_URL: (await answering(200, '{"cards":[]}')).url });
+  expect(await texts(old)).toEqual(['{"cards":[]}', expect.stringContaining("npm run update")]);
+  expect(await texts(old)).toHaveLength(1);
+  expect(await texts(start({ SAGNEX_URL: (await serving()).url }))).toHaveLength(1);
+});
+
+it("接口-29：改了 SKILL.md 或小程序，要决定版次加不加一", () => {
+  const text = ["SKILL.md", "scripts/mcp_server.py"].map((file) => readFileSync(path.join(FOLDER, file), "utf8")).join("");
+  const sum = sumOf(text.replaceAll("\r\n", "\n"));
+  expect(SKILL.sum, `SKILL.md 或小程序变了。会影响使用的，把 domain/agent/spec.ts 里的 revision 加一；然后把 sum 写成 ${sum}，再运行 npm run tools`).toBe(sum);
 });

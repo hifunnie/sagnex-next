@@ -30,11 +30,12 @@ export function CreateTaskDialog({ workspace, cardId, place, onClose }: CreateTa
   const [id] = useState(() => crypto.randomUUID());
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [note, setNote] = useState("");
   const [status, setStatus] = useState<"todo" | "in_progress">("todo");
   const [priority, setPriority] = useState<Priority>("normal");
   const [dueAt, setDueAt] = useState<Ymd | null>(null);
   const submit = () => {
-    const input = { id, title, description: description.trim() || null, place, status, priority, dueAt };
+    const input = { id, title, description: description.trim() || null, note: note.trim() || null, place, status, priority, dueAt };
     return perform({ name: "create-task", input }, "任务已新建", () => {
       onClose();
       openCard(cardId, { type: "task", id });
@@ -44,6 +45,7 @@ export function CreateTaskDialog({ workspace, cardId, place, onClose }: CreateTa
     <FormDialog title="新建任务" about={whereOf(workspace, place)} action="新建" ready={title.trim() !== ""} onSubmit={submit} onClose={onClose}>
       <TextField label="名称" value={title} onChange={setTitle} placeholder="具体的一步" />
       <TextArea label="说明，可以不写" value={description} onChange={setDescription} />
+      <TextArea label="备注，可以不写" value={note} onChange={setNote} />
       <div>
         <FieldRow label="状态">
           <Segments label="状态" value={status} options={START_OPTIONS} onChange={setStatus} />

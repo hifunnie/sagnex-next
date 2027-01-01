@@ -69,7 +69,7 @@ function Steps({ workspace, task, locked, onNewTask, onConnect, side }: Omit<Tas
     <ListPopover
       title={`添加${name}`}
       side="end"
-      groups={[{ items: [newItem(task.id, side, "新建一个", onNewTask), existingItem(workspace, task.id, side, "选已有的任务", onConnect)] }]}
+      groups={[{ items: [newItem(task.id, side, "新建一个", onNewTask), existingItem(workspace, task.id, side, "选已有的", onConnect)] }]}
       trigger={(props) => (
         <Button {...props} small icon="plus" aria-label={`添加${name}`}>
           添加

@@ -1,13 +1,9 @@
-import { groupOf, isBlankStream, moveProblem, moveTasks, Refusal, type Task, without } from "@sagnex/domain";
-import { openPlace, type RunCommand } from "./command.ts";
+import { joinProblem, moveBranch, Refusal } from "@sagnex/domain";
+import type { RunCommand } from "./command.ts";
 
-/** 把任务和跟它连在一起的移到另一条任务流。原来那条空了，按选择留着或删除，什么都没写的自动消失（流-7、流-8）。 */
+/** 把任务和它后面的移到另一条任务流，直接挂在它下面（流-8）。 */
 export const moveTask: RunCommand<"move-task"> = (workspace, { id, streamId, emptied }, { now }) => {
-  const problem = moveProblem(workspace, id, streamId);
+  const problem = joinProblem(workspace, { type: "stream", id: streamId }, { type: "task", id });
   if (problem) throw new Refusal(problem);
-  const { streamId: oldId } = openPlace(workspace, "task", id).task as Task;
-  const { ids, rest } = groupOf(workspace, id);
-  const moved = moveTasks(workspace, ids, streamId, now);
-  const drop = rest === 0 && (emptied === "delete" || isBlankStream(moved, oldId));
-  return { workspace: drop ? without(moved, new Set([oldId])) : moved };
+  return { workspace: moveBranch(workspace, id, streamId, emptied, now) };
 };

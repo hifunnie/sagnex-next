@@ -57,6 +57,10 @@ export const WRITES: { [N in AgentWriteName]: Write<N> } = {
   update_card: (workspace, input, apply) => ({ workspace: apply(workspace, "update-card", edits(workspace.cards, input)), target: card(input.id) }),
   update_stream: (workspace, input, apply) => ({ workspace: apply(workspace, "update-stream", edits(workspace.streams, input)), target: stream(input.id) }),
   combine_streams: (workspace, { streamId, intoId }, apply) => ({ workspace: apply(workspace, "merge-streams", { id: streamId, intoId }), target: stream(intoId) }),
+  attach_stream: (workspace, { taskId, streamId, reason }, apply) => ({
+    workspace: apply(workspace, "attach-stream", { taskId, streamId, description: reason ?? null }),
+    target: cardOf(workspace, "task", taskId),
+  }),
   split_stream: (workspace, { taskId, title }, apply) => {
     const id = randomUUID();
     return { workspace: apply(workspace, "split-stream", { id, taskId, title }), target: stream(id) };

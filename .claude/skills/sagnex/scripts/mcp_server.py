@@ -17,6 +17,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 TIMEOUT_S = 15
+# 要工具清单时不能等太久，agent 在等它启动
+SYNC_TIMEOUT_S = 3
 LOCAL = "local"
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
 # 转发的服务找不到后面的程序
@@ -27,12 +29,28 @@ CERTIFICATES = ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc
 # 这次连接的编号，撤销时用来认出哪些是自己做的（接口-20）
 SESSION = str(uuid.uuid4())
 
+# 自带的工具和说明，问不到服务器时用它
 SPEC = json.loads((Path(__file__).resolve().parent / "tools.json").read_text("utf-8"))
+# 只有它由小程序自己做，其余的都转给 Sagnex（接口-25）
+CONNECT = [tool for tool in SPEC["tools"] if tool["name"] == "connect"]
+SKILL_HEADER, TOOLS_HEADER = "Sagnex-Skill", "Sagnex-Tools"
+OLD_SERVER = ("Sagnex 比这台电脑上的 skill 旧，有的工具可能用不了，说明也可能和实际不一样，以结果为准。"
+              "请告诉用户更新 Sagnex：在它的文件夹里运行 npm run update；没有这个命令的，照部署步骤更新。")
 HOW = "要以 https:// 开头，只写到域名，例如 https://plan.example.ts.net。"
 
 
 class Problem(Exception):
     """说给用户听的原因。"""
+
+
+class Current:
+    """现在用的工具和说明（接口-28）。"""
+
+    spec = SPEC
+    # 换了工具，还没告诉 agent
+    renewed = False
+    # 提醒过服务器旧了
+    told = False
 
 
 def remembered():
@@ -80,17 +98,17 @@ def not_reached(where):
     return f"连不上 {where} 的 Sagnex。请用户检查：这台电脑有没有登录 Tailscale，那台机器有没有开着，Sagnex 有没有在运行。"
 
 
-def open_to(where):
+def open_to(where, timeout=TIMEOUT_S):
     url = urlsplit(where)
     if url.scheme == "http":
-        return http.client.HTTPConnection(url.hostname, url.port, timeout=TIMEOUT_S)
+        return http.client.HTTPConnection(url.hostname, url.port, timeout=timeout)
     context = ssl.create_default_context()
     if not context.cert_store_stats()["x509_ca"]:
         for file in CERTIFICATES:
             if os.path.isfile(file):
                 context.load_verify_locations(file)
                 break
-    return http.client.HTTPSConnection(url.hostname, url.port, timeout=TIMEOUT_S, context=context)
+    return http.client.HTTPSConnection(url.hostname, url.port, timeout=timeout, context=context)
 
 
 def compact(value):
@@ -100,6 +118,39 @@ def compact(value):
     if isinstance(value, list):
         return [compact(item) for item in value]
     return value
+
+
+def is_spec(spec):
+    """服务器给的能不能用。"""
+    return (isinstance(spec, dict) and isinstance(spec.get("tag"), str) and isinstance(spec.get("instructions"), str)
+            and isinstance(spec.get("tools"), list) and len(spec["tools"]) > 0
+            and all(isinstance(tool, dict) and isinstance(tool.get("name"), str) and isinstance(tool.get("description"), str)
+                    and isinstance(tool.get("inputSchema"), dict) for tool in spec["tools"]))
+
+
+def sync(where):
+    """向服务器要工具和说明。要不到时不变，不影响正在做的事（接口-28）。"""
+    connection = open_to(where, SYNC_TIMEOUT_S)
+    try:
+        connection.request("GET", "/api/agent/tools", headers={"Origin": where, SKILL_HEADER: str(SPEC["revision"])})
+        response = connection.getresponse()
+        spec = json.loads(response.read()) if response.status == 200 else None
+    except (OSError, ValueError, http.client.HTTPException):
+        return
+    finally:
+        connection.close()
+    if is_spec(spec) and spec["tag"] != Current.spec["tag"]:
+        tools = [tool for tool in spec["tools"] if tool["name"] != "connect"]
+        Current.spec = {**spec, "tools": tools + CONNECT}
+        Current.renewed = True
+
+
+def server_revision(response):
+    """服务器认的 skill 版次。1.10.0 和更早的不报，当作第 1 版（接口-29）。"""
+    try:
+        return int(response.getheader(SKILL_HEADER) or 1)
+    except ValueError:
+        return 1
 
 
 def ask(where, tool, given):
@@ -112,7 +163,7 @@ def ask(where, tool, given):
             raise Problem(not_reached(where)) from None
         try:
             connection.request("POST", f"/api/agent/{SESSION}/{tool}", body=json.dumps(given).encode(),
-                               headers={"Origin": where, "Content-Type": "application/json"})
+                               headers={"Origin": where, "Content-Type": "application/json", SKILL_HEADER: str(SPEC["revision"])})
             response = connection.getresponse()
             status, raw = response.status, response.read()
         except socket.timeout:
@@ -127,8 +178,14 @@ def ask(where, tool, given):
         body = json.loads(raw)
     except ValueError:
         body = None
+    # 服务器更新过、换了一台，或刚才还没启动：工具变了就重新要一次
+    if response.getheader(TOOLS_HEADER) not in (None, Current.spec["tag"]):
+        sync(where)
     if 200 <= status < 300 and body is not None:
-        return json.dumps(compact(body), ensure_ascii=False, separators=(",", ":"))
+        text = json.dumps(compact(body), ensure_ascii=False, separators=(",", ":"))
+        is_old = server_revision(response) < SPEC["revision"] and not Current.told
+        Current.told = Current.told or is_old
+        return text, [OLD_SERVER] if is_old else []
     reason = body.get("error") if isinstance(body, dict) else "NOT_FOUND"
     if reason == "NOT_FOUND":
         raise Problem(f"{where} 没有给 agent 用的接口：可能不是 Sagnex，也可能版本太旧。请用户核对地址，或更新并重新启动它。")
@@ -148,41 +205,47 @@ def connect(given):
             file.unlink()
         except FileNotFoundError:
             pass
-        return f"改回本机了：{home()}"
+        return f"改回本机了：{home()}", []
     where = origin_of(address)
-    ask(where, "list_cards", {})
+    Current.told = False
+    _, notices = ask(where, "list_cards", {})
     file.parent.mkdir(exist_ok=True)
     draft = file.with_name("address.new")
     draft.write_text(where + "\n", "utf-8")
     os.replace(draft, file)
-    return f"连上了，以后都连 {where}。"
+    return f"连上了，以后都连 {where}。", notices
 
 
 def call(params):
     name, given = params.get("name"), params.get("arguments") or {}
     try:
-        if name not in {tool["name"] for tool in SPEC["tools"]}:
+        if name not in {tool["name"] for tool in Current.spec["tools"]}:
             raise Problem(f"没有这个工具：{name}")
         if not isinstance(given, dict):
             raise Problem("工具的参数要写成一个对象。")
-        text, failed = connect(given) if name == "connect" else ask(home(), name, given), False
+        (text, notices), failed = connect(given) if name == "connect" else ask(home(), name, given), False
     except Problem as problem:
-        text, failed = str(problem), True
+        text, notices, failed = str(problem), [], True
     except OSError as error:
-        text, failed = f"读写文件时出错了：{error.strerror}", True
-    return {"content": [{"type": "text", "text": text}], "isError": failed}
+        text, notices, failed = f"读写文件时出错了：{error.strerror}", [], True
+    return {"content": [{"type": "text", "text": one} for one in [text, *notices]], "isError": failed}
 
 
 def answer(message):
     method, params = message.get("method"), message.get("params") or {}
     if method == "initialize":
         wanted = params.get("protocolVersion")
-        return {"protocolVersion": wanted if wanted in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {}},
-                "serverInfo": {"name": "sagnex", "version": SPEC["version"]}, "instructions": SPEC["instructions"]}
+        try:
+            sync(home())
+        except Problem:
+            pass  # 地址写错了，等用到时再说
+        Current.renewed = False
+        return {"protocolVersion": wanted if wanted in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {"listChanged": True}},
+                "serverInfo": {"name": "sagnex", "version": SPEC["version"]}, "instructions": Current.spec["instructions"]}
     if method == "ping":
         return {}
     if method == "tools/list":
-        return {"tools": SPEC["tools"]}
+        return {"tools": Current.spec["tools"]}
     if method == "tools/call":
         return call(params)
     return None
@@ -211,6 +274,9 @@ def main():
             send(id=message["id"], error={"code": -32601, "message": "Method not found"})
         else:
             send(id=message["id"], result=result)
+        if Current.renewed:
+            Current.renewed = False
+            send(method="notifications/tools/list_changed")
 
 
 if __name__ == "__main__":

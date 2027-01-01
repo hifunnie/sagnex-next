@@ -27,6 +27,7 @@ function randomCommand(pick: ReturnType<typeof dice>, step: number): AnyCommand 
     { name: "delete-task", input: { id: pick(tasks), rest: pick(["join", "cut"] as const) } },
     { name: "link-tasks", input: { fromTaskId: pick(tasks), toTaskId: pick(tasks) } },
     { name: "link-tasks", input: { fromTaskId: pick(tasks), toTaskId: pick(tasks) } },
+    { name: "attach-stream", input: { taskId: pick(tasks), streamId: pick(["s1", "s2", `s-${step - 1}`]) } },
     { name: "unlink-tasks", input: { fromTaskId: pick(tasks), toTaskId: pick(tasks) } },
     { name: "create-stream", input: { id: `s-${step}`, cardId: "c1", title: "随机", description: null, tasks: [] } },
     { name: "merge-streams", input: { id: pick(["s1", `s-${step - 1}`]), intoId: "s2" } },

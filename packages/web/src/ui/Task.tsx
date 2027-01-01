@@ -152,42 +152,43 @@ export interface StreamNodeProps {
   };
   selected?: boolean;
   onOpen: () => void;
-  /** 名称右边的更多操作 */
+  /** 右上角的更多操作 */
   action?: ReactNode;
-  /** 线开始的地方的“+”，一直显示（详情-19） */
+  /** 骑在右边线上的“+”，一直显示（详情-19） */
   plus?: ReactNode;
 }
 
-/** 任务流自己的节点：没有底色、边框和竖条，和任务一眼能分开（详情-17）。 */
+/** 任务流自己的节点：一块浅底，没有任务的白底和竖条，一眼能分开（详情-17）。 */
 export function StreamNode({ stream, selected = false, onOpen, action, plus }: StreamNodeProps) {
   const { title, description, status, done, total, notes, links } = stream;
   const name = title ?? "未命名任务流";
   return (
     <header className={styles.stream} data-kind="stream" data-selected={selected || undefined}>
-      <div className={styles.about}>
-        <div className={styles.line}>
-          <StatusMark status={status} />
-          <h3>
-            <button type="button" data-unnamed={title === null || undefined} data-tip={name} onClick={onOpen}>
-              {name}
-            </button>
-          </h3>
-          {action}
-        </div>
-        {description && (
-          <p className={styles.description} data-tip={description}>
-            {description}
-          </p>
-        )}
-        <div className={styles.facts}>
-          <span>
-            {done}/{total}
-          </span>
-          <Counts notes={notes} links={links} />
-        </div>
+      <div className={styles.line}>
+        <StatusMark status={status} />
+        <h3>
+          <button type="button" data-unnamed={title === null || undefined} data-tip={name} onClick={onOpen}>
+            {name}
+          </button>
+        </h3>
+        {action}
       </div>
-      {plus}
-      <span className={styles.stub} />
+      {description && (
+        <p className={styles.description} data-tip={description}>
+          {description}
+        </p>
+      )}
+      <div className={styles.facts}>
+        <span>
+          {done}/{total}
+        </span>
+        <Counts notes={notes} links={links} />
+      </div>
+      {plus && (
+        <span className={styles.plus} data-always>
+          {plus}
+        </span>
+      )}
     </header>
   );
 }

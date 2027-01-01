@@ -19,6 +19,9 @@ const tagFields = tagSchema.pick({ name: true, color: true });
 const id = taskSchema.shape.id;
 const newTag = tagFields.extend({ id });
 
+/** 原来那条任务流空了，留着还是一起删除（流-8） */
+const emptied = z.enum(["keep", "delete"]).default("keep");
+
 /** 新任务放在哪里：直接挂在任务流下面、接在某个任务后面或前面。 */
 const taskPlace = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("in-stream"), streamId: id }),
@@ -34,14 +37,18 @@ export const commandInputs = {
   "add-note": noteSchema.pick({ id: true, targetType: true, targetId: true, content: true }),
   "update-note": z.object({ id, from: noteSchema.shape.content, to: noteSchema.shape.content }),
   "delete-note": noteSchema.pick({ id: true, rev: true }),
-  "create-task": taskFields.extend({ id, status: z.enum(["todo", "in_progress"]), place: taskPlace }),
+  /** note：顺手写的一条备注（任务-1） */
+  "create-task": taskFields.extend({ id, status: z.enum(["todo", "in_progress"]), place: taskPlace, note: noteSchema.shape.content.nullable().default(null) }),
   /** from 是界面上看到的旧内容，和现在的不一致说明别处改过，会被拒绝 */
   "update-task": z.object({ id, from: taskFields.partial(), to: taskFields.partial() }),
   /** rest：前面和后面都有任务时，接上还是断开（任务-6） */
   "delete-task": z.object({ id, rest: z.enum(["join", "cut"]).default("join") }),
   /** desc 是为什么改，和状态一起写下，之后不能改（记录-2） */
   "set-task-status": z.object({ id, from: taskSchema.shape.status, to: taskSchema.shape.status, desc: statusEventSchema.shape.desc.default(null) }),
-  "link-tasks": hardLinkSchema.pick({ fromTaskId: true, toTaskId: true, description: true }),
+  /** 后一步在别的任务流里时，它和它后面的移过来（连接-2）。emptied 同 move-task */
+  "link-tasks": hardLinkSchema.pick({ fromTaskId: true, toTaskId: true, description: true }).extend({ emptied }),
+  /** 把整条任务流 streamId 接到任务后面，streamId 不再存在（连接-6） */
+  "attach-stream": z.object({ taskId: id, streamId: id, description: hardLinkSchema.shape.description }),
   /** 改先后的说明（连接-5） */
   "update-link": z.object({ fromTaskId: id, toTaskId: id, from: hardLinkSchema.shape.description, to: hardLinkSchema.shape.description }),
   "unlink-tasks": z.object({ fromTaskId: id, toTaskId: id }),
@@ -52,8 +59,8 @@ export const commandInputs = {
   "merge-streams": z.object({ id, intoId: id }),
   /** 把任务和跟它连在一起的，移到一条新的任务流 id（流-5） */
   "split-stream": z.object({ id, taskId: id, title: taskFields.shape.title }),
-  /** 把任务和跟它连在一起的，移到已有的任务流 streamId。emptied：原来那条空了，留着还是一起删除（流-8） */
-  "move-task": z.object({ id, streamId: id, emptied: z.enum(["keep", "delete"]).default("keep") }),
+  /** 把任务和它后面的，移到已有的任务流 streamId（流-8） */
+  "move-task": z.object({ id, streamId: id, emptied }),
   "delete-stream": z.object({ id }),
   /** newTags 是当场新建的标签，和卡片一起保存；要贴上的都写在 tagIds 里（顶-4） */
   "create-card": cardFields.extend({ id, tagIds: z.array(id), newTags: z.array(newTag).default([]) }),

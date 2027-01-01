@@ -1,6 +1,5 @@
 import type { EventEmitter } from "node:events";
 import { Refusal } from "@sagnex/domain";
-import { isAgentTool } from "@sagnex/domain/agent";
 import { Hono } from "hono";
 import { ZodError } from "zod";
 import { createAgentTools } from "../agent/index.ts";
@@ -10,6 +9,7 @@ import type { Logs } from "../logs/logs.ts";
 import type { Storage } from "../storage/database.ts";
 import { readSettings } from "../storage/settings-store.ts";
 import { readWorkspace } from "../storage/workspace-store.ts";
+import { createAgentApi } from "./agent-api.ts";
 import { createBackupApi } from "./backup-api.ts";
 import { createLogApi, timed } from "./log-api.ts";
 import { notices } from "./notices.ts";
@@ -28,7 +28,6 @@ export function createApi({ storage, keeper, changes, logs, build }: ApiOptions)
   const { db } = storage;
   const api = new Hono();
   const commands = createCommands(db);
-  const runTool = createAgentTools(db, commands);
   /** 数据的第几版。从启动的时刻数起，重新启动后也只会更大。页面靠它知道要不要再读 */
   let version = Date.now();
   const changed = () => {
@@ -51,15 +50,7 @@ export function createApi({ storage, keeper, changes, logs, build }: ApiOptions)
     return c.json({ undo, version });
   });
 
-  // 给 MCP 小程序用的，规则见 docs/05。session 是它这次连接的编号。
-  api.post("/agent/:session/:tool", timed(logs, "agent"), async (c) => {
-    const tool = c.req.param("tool");
-    if (!isAgentTool(tool)) return c.json({ error: "没有这个工具。" }, 404);
-    const { changed: done, result } = runTool(`agent ${c.req.param("session")}`, tool, await c.req.json());
-    if (done) changed();
-    return c.json(result);
-  });
-
+  api.route("/agent", createAgentApi({ runTool: createAgentTools(db, commands), changed, logs }));
   api.route("/backup/services", createServiceApi(keeper));
   api.route(
     "/backup",

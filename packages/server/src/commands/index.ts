@@ -7,6 +7,7 @@ import { inTransaction } from "../storage/transaction.ts";
 import { changesBetween, readWorkspace, reversed, writeChanges } from "../storage/workspace-store.ts";
 import { addNote } from "./add-note.ts";
 import { addSoftLink } from "./add-soft-link.ts";
+import { attachStream } from "./attach-stream.ts";
 import type { RunCommand } from "./command.ts";
 import { createCard } from "./create-card.ts";
 import { createStream } from "./create-stream.ts";
@@ -54,6 +55,7 @@ const COMMANDS: { [N in WorkspaceCommand]: RunCommand<N> } = {
   "delete-task": deleteTask,
   "set-task-status": setTaskStatus,
   "link-tasks": linkTasks,
+  "attach-stream": attachStream,
   "unlink-tasks": unlinkTasks,
   "update-link": updateLink,
   "move-task": moveTask,

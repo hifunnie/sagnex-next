@@ -1,6 +1,6 @@
 {
   "name": "sagnex-next",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -14,6 +14,7 @@
     "dev": "npm run dev -w @sagnex/web",
     "build": "npm run build -w @sagnex/web",
     "start": "node packages/server/src/main.ts",
+    "update": "node packages/server/src/update/main.ts",
     "autostart": "node packages/server/src/autostart/main.ts",
     "icons": "node tools/icons/main.ts",
     "tools": "node packages/mcp/src/main.ts",
@@ -25,6 +26,7 @@
     "test": "vitest run",
     "rules": "node tools/check-rules.ts",
     "e2e": "npm run build && playwright test",
+    "check-update": "node tools/check-update.ts",
     "check": "node tools/check.ts"
   },
   "devDependencies": {

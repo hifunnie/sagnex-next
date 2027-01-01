@@ -37,6 +37,7 @@ test("顶-8 详情-19 从任务流的“+”新建任务，写明放在哪里，
   await expect(form).toContainText("放进“开发上线”");
   await expect(form.getByRole("button", { name: /^放在哪里/ })).toHaveCount(0);
   await form.getByRole("textbox", { name: "名称" }).fill("找人试用");
+  await form.getByRole("textbox", { name: "备注，可以不写" }).fill("先找三个朋友");
   await expect(form.getByRole("group", { name: "状态" }).getByRole("button")).toHaveText(["待开始", "进行中"]);
   await form.getByRole("group", { name: "状态" }).getByRole("button", { name: "进行中" }).click();
   await form.getByRole("group", { name: "优先级" }).getByRole("button", { name: "高优" }).click();
@@ -47,6 +48,8 @@ test("顶-8 详情-19 从任务流的“+”新建任务，写明放在哪里，
   const ws = program.read();
   const made = ws.tasks.find((row) => row.title === "找人试用")!;
   expect(made).toMatchObject({ streamId: "dev", status: "in_progress", priority: "high", dueAt: "2026-12-31" });
+  expect(ws.notes.filter((row) => row.targetId === made.id).map((row) => row.content)).toEqual(["先找三个朋友"]);
+  await expect(part(page, "备注")).toContainText("先找三个朋友");
   expect(ws.hardLinks.filter((row) => [row.fromTaskId, row.toTaskId].includes(made.id))).toEqual([]);
   await expect(part(page, "前一步")).toContainText("没有，直接挂在任务流下面");
 });
@@ -64,11 +67,16 @@ test("补-6 没有任务的任务流有虚线框，点了把任务放进来；�
   expect(program.read().tasks.find((row) => row.title === "发给朋友")!.streamId).toBe("spread");
 });
 
-test("详情-17 详情-18 任务流的节点没有底色和边框，点名称打开抽屉；到任务的线不能点", async ({ page, program }) => {
+test("详情-17 详情-18 任务流的节点是一块浅底，没有边框，操作都在里面；点名称打开抽屉；到任务的线不能点", async ({ page, program }) => {
   await open(page, program);
   const head = root(page, "开发上线");
   for (const text of ["先能用，再好看", "3/8"]) await expect(head.getByText(text, { exact: true })).toBeVisible();
-  await expect(head).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const bg = (target: typeof head) => target.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(["rgba(0, 0, 0, 0)", await bg(node(page, "整体测试"))]).not.toContain(await bg(head));
+  const [box, more, add] = [(await head.boundingBox())!, (await head.getByRole("button", { name: "任务流操作" }).boundingBox())!, (await head.getByRole("button", { name: "新建任务" }).boundingBox())!];
+  expect(more.x + more.width).toBeLessThan(box.x + box.width);
+  expect(more.y).toBeGreaterThanOrEqual(box.y);
+  expect(Math.abs(add.x + add.width / 2 - box.x - box.width)).toBeLessThan(1);
   await expect(head).toHaveCSS("border-top-width", "0px");
   await expect(root(page, "推广").getByLabel("备注 1 条")).toBeVisible();
   const belong = lane(page, "开发上线").locator("[data-belong] path").first();

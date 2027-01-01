@@ -14,9 +14,12 @@ function neighbors(pairs: readonly (readonly [string, string])[]): Map<string, s
   return new Map([...Map.groupBy(pairs, ([from]) => from)].map(([from, group]) => [from, group.map(([, to]) => to)]));
 }
 
+/** 一个任务和它后面的全部任务，中间隔着别的也算。 */
+export const tasksAfter = (links: readonly Link[], id: string): Set<string> => reach(id, neighbors(links.map((link) => [link.fromTaskId, link.toTaskId])));
+
 /** before 是不是排在 after 之前，中间隔着别的任务也算。同一个任务也返回 true。 */
 export function comesBefore(links: readonly Link[], before: string, after: string): boolean {
-  return reach(before, neighbors(links.map((link) => [link.fromTaskId, link.toTaskId]))).has(after);
+  return tasksAfter(links, before).has(after);
 }
 
 /** 两个任务有没有先后，不管谁在前（关联-2）。 */

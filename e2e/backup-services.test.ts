@@ -121,7 +121,8 @@ test("设置-9 添加时能改 3 项规则，和管理里的一致；关掉加�
   await expect(form(page).getByLabel("备份密码")).toHaveCount(0);
   await form(page).getByRole("button", { name: "测试并启用" }).click();
   await expect(row(page, "文件夹")).toContainText("每周 · 没有加密");
-  expect(readdirSync(disk)).toEqual([expect.stringMatching(/\.json$/)]);
+  // 第一份在后台写，比页面上的字晚一点。
+  await expect.poll(() => readdirSync(disk)).toEqual([expect.stringMatching(/\.json$/)]);
   await manage(page, "备份规则");
   await expect(inManager(page, "多久备份一次").getByRole("button")).toHaveText("每周");
   await expect(inManager(page, "留多久").getByRole("button")).toHaveText("1 年");

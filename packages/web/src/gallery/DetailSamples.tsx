@@ -50,7 +50,7 @@ const plus = (
           { id: "new", text: "新建后一步", icon: "plus", onChoose: say("新建后一步") },
           {
             id: "old",
-            text: "连到已有的任务",
+            text: "连到已有的",
             icon: "merge",
             next: () => ({ title: "哪个是后一步", search: "搜索任务", groups: [{ items: [{ id: "a", text: "写第一篇文章", onChoose: say("已连接") }] }] }),
           },
