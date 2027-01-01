@@ -1,6 +1,6 @@
 {
   "name": "sagnex-next",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -16,8 +16,7 @@
     "start": "node packages/server/src/main.ts",
     "autostart": "node packages/server/src/autostart/main.ts",
     "icons": "node tools/icons/main.ts",
-    "mcp": "node packages/mcp/src/main.ts",
-    "connect": "node packages/mcp/src/connect/main.ts",
+    "tools": "node packages/mcp/src/main.ts",
     "smooth": "npm run -s build && node tools/smooth/main.ts",
     "demo": "node tools/demo/main.ts",
     "typecheck": "tsc -p packages/domain && tsc -p packages/server && tsc -p packages/mcp && tsc -p packages/web && tsc -p e2e",
@@ -29,6 +28,7 @@
     "check": "node tools/check.ts"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",

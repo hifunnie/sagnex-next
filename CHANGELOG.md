@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.10.0（2027-01-01）
+
+- **用 agent 的电脑不用再下载整个 Sagnex**：从 skill-hub 商店装好就能用，Windows 也可以。
+- **地址说一次就行**：告诉 agent 你的 Sagnex 在哪里，它试过能连上就记住，更新后也不丢。
+- MCP 小程序改用 Python 自带的功能重写，和 skill 放在一起，不再需要 Node。电脑上要有 Python 3.9 以上；从商店装的已经有了。
+- 去掉了 `npm run connect` 和 `npm run mcp`。装过 1.9.0 的，先 `shub uninstall sagnex` 再重新安装。
+
 ## 1.9.0（2027-01-01）
 
 - **可以从 skill-hub 商店安装 skill 和 MCP**，一次装到 Claude、Codex 和 AGY。以前的装法照样能用，见 [MCP 和 skill](docs/05-MCP和skill.md) 第八节。

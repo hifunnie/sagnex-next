@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# 启动 MCP 小程序。有的程序打开时找不到 nvm 装的 node，这里帮它找一下。
-set -e
-cd "$(dirname "$0")/../.."
-command -v node >/dev/null || . "${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null
-exec node packages/mcp/src/main.ts
+# 启动 MCP 小程序。它和 skill 放在一起，这里只是让 .mcp.json 和以前的设置找得到它。
+command -v python3 >/dev/null || { echo "Sagnex 的 MCP 需要 Python 3.9 以上，没有找到 python3。" >&2; exit 1; }
+exec python3 -I -B "$(dirname "$0")/../../.claude/skills/sagnex/scripts/mcp_server.py"

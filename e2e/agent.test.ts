@@ -23,7 +23,7 @@ test("接口-3 agent 改完，打开着的卡片马上更新；撤销后也一�
   await open(page, program);
   const { client, call } = await connect(program.url);
   const { tools } = await client.listTools();
-  expect(tools.map((tool) => tool.name).toSorted()).toEqual(Object.keys(agentTools).toSorted());
+  expect(tools.map((tool) => tool.name).toSorted()).toEqual([...Object.keys(agentTools), "connect"].toSorted());
   expect(client.getInstructions()).toContain("Sagnex");
 
   const made = await call("add_tasks", { cardId: "blog", streams: [{ title: "agent 的流", tasks: [{ title: "agent 加的任务" }] }] });
