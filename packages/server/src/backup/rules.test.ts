@@ -1,10 +1,10 @@
 import { DEFAULT_BACKUP_RULES } from "@sagnex/domain";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
+import { StoreProblem } from "putget";
 import { expect, it } from "vitest";
 import { temporaryFolder } from "../testing.ts";
 import { day, PASSWORD, start } from "./keeper-fakes.ts";
-import { ServiceProblem } from "./services/service.ts";
 
 /** 加好一个服务，内容每次都变，数一数到某个时刻会不会自动送。 */
 async function ready() {
@@ -47,7 +47,7 @@ it("备份-12：电脑的时间往回调过，也不会一直等下去", async (
 it("备份-15：只手动的没成功时不自动重试，也不写什么时候再试", async () => {
   const { id, keeper, setRules, sentAt, state, view } = await ready();
   await setRules(id, { every: "manual" });
-  state.problem = new ServiceProblem("unreachable", "断网了");
+  state.problem = new StoreProblem("unreachable", "断网了");
   await keeper.run(id, day(5));
   expect(view(id)).toMatchObject({ problem: { text: "断网了" }, retryAt: null });
   expect(await sentAt(day(6))).toBe(false);
@@ -116,7 +116,7 @@ it("备份-37：改规则不马上删；先算出会多删几份，下次备份�
 
 it("设置-7：几天没成功才提醒，每个服务自己设，也可以不提醒", async () => {
   const { id, keeper, setRules, state } = await ready();
-  state.problem = new ServiceProblem("unreachable", "断网了");
+  state.problem = new StoreProblem("unreachable", "断网了");
   await keeper.run(id, day(5));
   expect(keeper.view().attention).toBe(false);
   await setRules(id, { remindDays: 1 });

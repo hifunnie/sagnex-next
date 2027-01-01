@@ -1,10 +1,10 @@
-import { addServiceSchema, backupRulesSchema, deleteBackupsSchema, editServiceSchema, openBackupSchema, pickBackupSchema, pinBackupSchema, servicePasswordSchema, serviceRulesSchema, serviceSwitchSchema } from "@sagnex/domain";
+import { addServiceSchema, backupRulesSchema, deleteBackupsSchema, editServiceSchema, openBackupSchema, pickBackupSchema, pinBackupSchema, servicePasswordSchema, serviceRulesSchema, serviceSwitchSchema, startLoginSchema } from "@sagnex/domain";
 import { type Context, Hono } from "hono";
 import type { BackupKeeper } from "../backup/keeper.ts";
 
 /** 备份服务的设置、手动备份，以及管理和取回已经存好的备份。取回后的检查和替换，和选文件恢复走同一条路。 */
 export function createServiceApi(keeper: BackupKeeper): Hono {
-  const { shelf } = keeper;
+  const { shelf, logins } = keeper;
   const api = new Hono();
   api.use(async (c, next) => {
     await next();
@@ -32,6 +32,12 @@ export function createServiceApi(keeper: BackupKeeper): Hono {
     shelf.pin(id, name, on);
   });
 
+  api.post("/login", async (c) => c.json(await keeper.startLogin(startLoginSchema.parse(await c.req.json()))));
+  api.post("/login/cancel", (c) => {
+    logins.cancel();
+    return c.json({});
+  });
+  api.get("/login/:id", (c) => c.json(logins.stateOf(c.req.param("id"))));
   api.post("/open", async (c) => {
     const { text, password } = openBackupSchema.parse(await c.req.json());
     return c.json(await shelf.open(text, password));

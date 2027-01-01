@@ -1,6 +1,6 @@
 import type { TagColor } from "@sagnex/domain";
 import { useState } from "react";
-import { AddRow, Button, Checkbox, ColorPicker, Compare, Dialog, EmptyRow, FileButton, IconButton, InlineTitle, ItemRow, RowIcon, RowNote, SettingGroup, SettingRow, showToast, Switch, TabDialog, TechText } from "@/ui";
+import { AddRow, Button, Checkbox, ColorPicker, Compare, Dialog, EmptyRow, FileButton, IconButton, InlineTitle, ItemRow, LoginSteps, RowIcon, RowNote, SettingGroup, SettingRow, showToast, Switch, TabDialog, TechText } from "@/ui";
 import { Row, Sample, Section } from "./Section";
 
 const TABS = [
@@ -40,6 +40,7 @@ export function SettingSamples() {
         </SettingRow>
         <SettingRow title="出了问题的一项" about="写明原因" problem lead={<RowIcon name="folder" problem />} />
         <SettingRow title="多选时" about="最前面是勾选框" lead={<Checkbox label="选这一项" on={checked} onChange={setChecked} />} />
+        <LoginSteps url="https://login.example" code="ABC-DEF-GHI" />
         <ItemRow label="示例标签">
           <ColorPicker label="示例颜色" value={color} onChange={setColor} />
           <InlineTitle small label="示例标签的名称" value={name} onChange={setName} />

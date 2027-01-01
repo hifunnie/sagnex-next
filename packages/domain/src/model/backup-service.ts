@@ -1,7 +1,9 @@
 import { z } from "./zod.ts";
 
-/** address 是网址，改了要重新填密码；secret 保存后不再显示；switch 的值是 "on" 或空。 */
-export type FieldKind = "text" | "address" | "secret" | "switch";
+/** address 是网址，改了要重新填密码；secret 保存后不再显示；switch 的值是 "on" 或空；login 填的是登录的编号，凭证不给界面。 */
+export type FieldKind = "text" | "address" | "secret" | "switch" | "login";
+/** 保存后不再显示的（备份-25、备份-46）。 */
+export const isHidden = (kind: FieldKind) => kind === "secret" || kind === "login";
 
 /** 一种备份服务要用户填的一项。 */
 export interface ServiceField {
@@ -128,6 +130,17 @@ export const editServiceSchema = z.strictObject(connection);
 export type EditService = z.infer<typeof editServiceSchema>;
 export const serviceRulesSchema = z.strictObject(protection);
 export type ServiceRules = z.infer<typeof serviceRulesSchema>;
+
+/** 开始登录。service：修改哪个服务，密码空着就用它保存的 */
+export const startLoginSchema = z.strictObject({ kind: z.string(), values: connection.values, service: z.string().nullable() });
+export type StartLogin = z.infer<typeof startLoginSchema>;
+/** 请用户打开 url，输入 code，点同意。 */
+export interface LoginOffer {
+  id: string;
+  url: string;
+  code: string;
+}
+export type LoginState = { state: "waiting" | "done" } | { state: "failed"; text: string };
 
 export const servicePasswordSchema = z.strictObject({ password: newPassword });
 export const serviceSwitchSchema = z.strictObject({ on: z.boolean() });

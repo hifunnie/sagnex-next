@@ -1,4 +1,4 @@
-import type { AddService, BackupRules, BackupServices, EditService, OpenedBackup, ServiceRules, StoredBackup } from "@sagnex/domain";
+import type { AddService, BackupRules, BackupServices, EditService, LoginOffer, LoginState, OpenedBackup, ServiceRules, StartLogin, StoredBackup } from "@sagnex/domain";
 import { createStore, useStore } from "@/base/store";
 import { saveAs } from "./backup";
 import { onEvent } from "./live";
@@ -25,6 +25,10 @@ onEvent("services", refresh);
 const act = async (path: string, input: object = {}) => store.set(await post<BackupServices>(`backup/services/${path}`, JSON.stringify(input)));
 
 export const addService = (input: AddService) => act("add", input);
+export const startLogin = (input: StartLogin) => post<LoginOffer>("backup/services/login", JSON.stringify(input));
+export const loginState = (id: string) => get<LoginState>(`/login/${id}`);
+/** 没成功也不要紧：过期后自己会作废。 */
+export const cancelLogin = () => void post("backup/services/login/cancel", "{}").catch(() => undefined);
 export const editService = (id: string, input: EditService) => act(`${id}/edit`, input);
 export const setServiceRules = (id: string, input: ServiceRules) => act(`${id}/rules`, input);
 /** 换成这样的规则，会多删几份。 */

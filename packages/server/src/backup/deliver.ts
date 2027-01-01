@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
+import path from "node:path";
 import type { BackupStock, StoredBackup } from "@sagnex/domain";
+import { type Store, type StoredFile, StoreProblem } from "putget";
 import type { Naming } from "./names.ts";
-import { PART, type Place, ServiceProblem, type StoredFile } from "./services/service.ts";
 
 const STEP_MS = 30_000;
 
@@ -11,7 +12,7 @@ export async function step<T>(stop: AbortSignal, work: (signal: AbortSignal) => 
   const signal = AbortSignal.any([stop, late]);
   signal.throwIfAborted();
   const aborted = Promise.withResolvers<never>();
-  const onAbort = () => aborted.reject(late.aborted ? new ServiceProblem("unreachable", `等了 ${ms / 1000} 秒没有回应`) : signal.reason);
+  const onAbort = () => aborted.reject(late.aborted ? new StoreProblem("unreachable", `等了 ${ms / 1000} 秒没有回应`) : signal.reason);
   signal.addEventListener("abort", onAbort);
   try {
     return await Promise.race([work(signal), aborted.promise]);
@@ -32,7 +33,7 @@ function backupOf({ name, bytes }: StoredFile, { naming, pinned }: Viewer): Stor
 }
 
 /** 一个位置里的全部备份，新的在前。 */
-export const backupsIn = async (place: Place, viewer: Viewer, stop: AbortSignal) => backupsAmong(await step(stop, (signal) => place.list(signal)), viewer);
+export const backupsIn = async (place: Store, viewer: Viewer, stop: AbortSignal) => backupsAmong(await step(stop, (signal) => place.list(signal)), viewer);
 
 /** 时间只记到秒。同一秒里的：更新前存的最早，恢复前存的最晚。 */
 const turnOf = ({ reason }: StoredBackup) => ({ update: 0, none: 1, restore: 2 })[reason ?? "none"];
@@ -47,19 +48,19 @@ export const stockOf = (backups: readonly StoredBackup[]): BackupStock => ({
 });
 
 /** 备份-14：存完再取回来比对，一致才算成功。 */
-export async function putChecked(place: Place, name: string, content: Buffer, stop: AbortSignal): Promise<void> {
+export async function putChecked(place: Store, name: string, content: Buffer, stop: AbortSignal): Promise<void> {
   await step(stop, (signal) => place.put(name, content, signal));
   const back = await step(stop, (signal) => place.get(name, signal));
   if (back.equals(content)) return;
   await step(stop, (signal) => place.remove(name, signal));
-  throw new ServiceProblem("other", "存进去的和取回来的不一样，没有算成功");
+  throw new StoreProblem("other", "存进去的和取回来的不一样，没有算成功");
 }
 
 /** 备份-18：清理旧的，和这台电脑上次中途断掉留下的半截文件。outdated 说哪些是旧的。返回清理以后还有哪些。 */
-export async function tidy(place: Place, viewer: Viewer, outdated: (backups: readonly StoredBackup[]) => readonly string[], stop: AbortSignal): Promise<StoredBackup[]> {
+export async function tidy(place: Store, viewer: Viewer, outdated: (backups: readonly StoredBackup[]) => readonly string[], stop: AbortSignal): Promise<StoredBackup[]> {
   const files = await step(stop, (signal) => place.list(signal));
   // 这台电脑同一时间只存一份，所以现在的半截文件都是没用的。
-  const broken = files.filter(({ name }) => name.endsWith(PART) && viewer.naming.read(name.slice(0, -PART.length))?.own);
+  const broken = files.filter(({ name, unfinished }) => unfinished && viewer.naming.read(path.parse(name).name)?.own);
   const backups = backupsAmong(files, viewer);
   const old = new Set(outdated(backups));
   for (const name of [...broken.map((file) => file.name), ...old]) await step(stop, (signal) => place.remove(name, signal));
@@ -67,21 +68,21 @@ export async function tidy(place: Place, viewer: Viewer, outdated: (backups: rea
 }
 
 /** 用一个小文件把四个动作走一遍，全部对才算通过。没通过时写明是哪一步。 */
-export async function tryOut(place: Place, stop: AbortSignal): Promise<void> {
+export async function tryOut(place: Store, stop: AbortSignal): Promise<void> {
   const name = `sagnex-test-${randomBytes(4).toString("hex")}.tmp`;
   const content = randomBytes(64);
   const at = async <T>(label: string, work: (signal: AbortSignal) => Promise<T>) => {
     try {
       return await step(stop, work);
     } catch (error) {
-      if (error instanceof ServiceProblem) throw new ServiceProblem(error.reason, `${label}时没有成功：${error.message}`);
+      if (error instanceof StoreProblem) throw new StoreProblem(error.reason, `${label}时没有成功：${error.message}`);
       throw error;
     }
   };
   await at("存文件", (signal) => place.put(name, content, signal));
   const files = await at("列文件", (signal) => place.list(signal));
-  if (!files.some((file) => file.name === name)) throw new ServiceProblem("other", "存进去了，却列不出来");
+  if (!files.some((file) => file.name === name)) throw new StoreProblem("other", "存进去了，却列不出来");
   const back = await at("取文件", (signal) => place.get(name, signal));
   await at("删文件", (signal) => place.remove(name, signal));
-  if (!back.equals(content)) throw new ServiceProblem("other", "存进去的和取回来的不一样");
+  if (!back.equals(content)) throw new StoreProblem("other", "存进去的和取回来的不一样");
 }

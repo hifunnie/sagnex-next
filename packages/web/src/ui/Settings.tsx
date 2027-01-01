@@ -75,6 +75,20 @@ export const ProblemNote = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
+/** 在别的网站上登录要做的事：打开网址，输入代码。网址也能在手机上打开。 */
+export const LoginSteps = ({ url, code }: { url: string; code: string }) => (
+  <div className={styles.login}>
+    <p>
+      打开{" "}
+      <a href={url} target="_blank" rel="noreferrer">
+        {url}
+      </a>
+      ，输入代码，点同意。手机上也行。
+    </p>
+    <strong>{code}</strong>
+  </div>
+);
+
 /** 给修软件的人看的内容，一行一条，原样显示。 */
 export const TechText = ({ children }: { children: string }) => <pre className={styles.tech}>{children}</pre>;
 

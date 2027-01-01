@@ -1,14 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
-import { type AddService, type BackupServices, type EditService, LOCAL_BACKUPS, localDay, Refusal, REMIND_DAYS, type ServiceReason, type ServiceRules } from "@sagnex/domain";
+import { type AddService, type BackupServices, type EditService, LOCAL_BACKUPS, localDay, type LoginOffer, Refusal, REMIND_DAYS, type ServiceReason, type ServiceRules, type StartLogin } from "@sagnex/domain";
+import { StoreProblem } from "putget";
 import type { Logs } from "../logs/logs.ts";
 import { backupsIn, putChecked, stockOf, tidy, tryOut } from "./deliver.ts";
 import { lock, type LockKey, makeKey } from "./lock.ts";
+import { LoginDesk } from "./logins.ts";
 import { isDue, nextRetry, type Retry } from "./schedule.ts";
-import { explained, problemOf, ServiceBook } from "./service-book.ts";
+import { explained, problemOf, type Remote, ServiceBook, type ServiceProblem } from "./service-book.ts";
 import { checkedPassword, filledIn } from "./service-form.ts";
 import type { SavedService, ServiceStore } from "./service-store.ts";
-import { SERVICE_KINDS } from "./services/index.ts";
-import { type ServiceKind, ServiceProblem } from "./services/service.ts";
 import { BackupShelf } from "./shelf.ts";
 import { outdated } from "./tidy.ts";
 
@@ -22,7 +22,7 @@ export interface KeeperOptions {
   /** 现在的全部内容，写成备份文件 */
   makeBackup: () => string;
   onChange: () => void;
-  kinds?: readonly ServiceKind[];
+  remote?: Remote;
   /** 每次备份的结果，和意外的错误，记在这里 */
   logs?: Pick<Logs, "add" | "fault">;
 }
@@ -36,6 +36,7 @@ function digestOf(text: string, key: LockKey | null): string {
 /** 管着“这台电脑”和全部备份服务：什么时候送、送没送成。已经存好的备份归 shelf 管。 */
 export class BackupKeeper {
   readonly shelf: BackupShelf;
+  readonly logins: LoginDesk;
   readonly #makeBackup: () => string;
   readonly #onChange: () => void;
   readonly #book: ServiceBook;
@@ -45,11 +46,12 @@ export class BackupKeeper {
   readonly #running = new Map<string, AbortController>();
   readonly #retries = new Map<string, Retry>();
 
-  constructor({ store, dataFolder, makeBackup, onChange, kinds = SERVICE_KINDS, logs }: KeeperOptions) {
+  constructor({ store, dataFolder, makeBackup, onChange, remote, logs }: KeeperOptions) {
     this.#logs = logs;
     this.#makeBackup = makeBackup;
     this.#onChange = onChange;
-    this.#book = new ServiceBook({ store, dataFolder, kinds, onChange });
+    this.#book = new ServiceBook({ store, dataFolder, onChange, ...(remote && { remote }) });
+    this.logins = new LoginDesk(this.#book.login, this.#stop.signal);
     this.shelf = new BackupShelf(this.#book, { isBusy: (id) => this.#running.has(id), stop: this.#stop.signal });
   }
 
@@ -73,7 +75,7 @@ export class BackupKeeper {
 
   /** 先试一遍，通过了才保存并启用，然后马上送一次。没通过时什么都不改。 */
   async add({ kind, name, values: typed, encrypted, rules, password }: AddService): Promise<void> {
-    const values = filledIn(this.#book.kindOf(kind).fields, typed, undefined);
+    const values = filledIn(this.#book.kindOf(kind).fields, typed, undefined, this.logins.tokenOf);
     const checked = this.#passwordFor(encrypted, password);
     await this.#test({ kind, values });
     await this.#useKey(checked);
@@ -83,11 +85,19 @@ export class BackupKeeper {
     void this.run(id);
   }
 
+  /** 备份-46：先给网址和代码，等用户同意。修改时，密码空着就用保存的。 */
+  startLogin({ kind, values: typed, service }: StartLogin): Promise<LoginOffer> {
+    const before = service === null ? undefined : this.#added(service);
+    const others = this.#book.kindOf(kind).fields.filter((field) => field.kind !== "login");
+    const values = filledIn(others, typed, before, this.logins.tokenOf);
+    return explained(() => this.logins.start(kind, values));
+  }
+
   /** 改名称和连接。连接变了要先试一遍，再马上送一次；只改名称不用。 */
   async edit(id: string, { name, values: typed }: EditService): Promise<void> {
     const before = this.#added(id);
     const { fields } = this.#book.kindOf(before.kind);
-    const values = filledIn(fields, typed, before);
+    const values = filledIn(fields, typed, before, this.logins.tokenOf);
     const same = fields.every((field) => values[field.id] === before.values[field.id]);
     if (same && !before.problem) return this.#book.update(id, { name });
     await this.#test({ kind: before.kind, values });
@@ -152,7 +162,7 @@ export class BackupKeeper {
   async #deliver(service: SavedService, now: Date, auto: boolean, stop: AbortSignal): Promise<Pick<SavedService, "last" | "skipped" | "stock">> {
     const { id, encrypted, last } = service;
     const { key: saved } = this.#book.config;
-    if (encrypted && !saved) throw new ServiceProblem("wrong", "还没有设备份密码");
+    if (encrypted && !saved) throw new StoreProblem("wrong", "还没有设备份密码");
     const key = encrypted ? saved : null;
     const place = this.#book.open(service);
     const text = this.#makeBackup();

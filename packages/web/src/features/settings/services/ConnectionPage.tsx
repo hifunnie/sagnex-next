@@ -9,6 +9,7 @@ import { report, submitted } from "./text";
 
 function shownValue({ id, kind }: ServiceField, { values, savedSecrets }: ServiceView): string {
   if (kind === "secret") return savedSecrets.includes(id) ? "已保存" : "没有填";
+  if (kind === "login") return savedSecrets.includes(id) ? "已登录" : "没有登录";
   if (kind === "switch") return values[id] === ON ? "开" : "关";
   return values[id] || "没有填";
 }

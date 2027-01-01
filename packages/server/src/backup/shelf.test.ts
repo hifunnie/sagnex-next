@@ -1,6 +1,6 @@
+import { StoreProblem } from "putget";
 import { expect, it } from "vitest";
 import { day, PASSWORD, start } from "./keeper-fakes.ts";
-import { ServiceProblem } from "./services/service.ts";
 
 const OTHER = "sagnex-ffffff-2026-01-01T00-00-00.000Z.enc";
 
@@ -61,7 +61,7 @@ it("备份-41：原样给出那份文件，加密的还是加密的；只能取�
 it("备份-37、备份-38：连不上时说明原因，不当成没有备份", async () => {
   const { id, shelf, state, view } = await ready();
   await shelf.list(id);
-  state.problem = new ServiceProblem("unreachable", "找不到这个文件夹");
+  state.problem = new StoreProblem("unreachable", "找不到这个文件夹");
   await expect(shelf.list(id)).rejects.toThrow("找不到这个文件夹。");
   await expect(shelf.wouldRemove(id, view(id).rules)).rejects.toThrow("找不到这个文件夹。");
   expect(view(id).stock?.count).toBe(4);

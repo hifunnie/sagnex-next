@@ -88,6 +88,25 @@
   color: var(--danger);
 }
 
+.login {
+  padding: var(--space-5) var(--space-7);
+  border-top: 1px solid var(--line-soft);
+  overflow-wrap: anywhere;
+}
+
+.login a {
+  color: var(--accent-deep);
+}
+
+.login strong {
+  display: block;
+  margin-top: var(--space-4);
+  font-size: var(--size-title);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+
 .tech {
   margin: 0;
   max-height: 260px;

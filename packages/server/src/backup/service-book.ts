@@ -1,17 +1,29 @@
-import { mkdir } from "node:fs/promises";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { type BackupServices, LOCAL_BACKUPS, Refusal, type ServiceReason, type ServiceView } from "@sagnex/domain";
+import { type BackupServices, isHidden, LOCAL_BACKUPS, Refusal, type ServiceKindInfo, type ServiceReason, type ServiceView } from "@sagnex/domain";
+import * as putget from "putget";
 import type { Viewer } from "./deliver.ts";
 import { LOCAL_NAMING, sentNaming } from "./names.ts";
 import { nextAfter, type Retry } from "./schedule.ts";
 import type { SavedService, ServiceStore } from "./service-store.ts";
-import { folderPlace } from "./services/folder.ts";
-import { type Place, type ServiceKind, ServiceProblem } from "./services/service.ts";
+
+/** 存取文件的那一层。测试时换成假的。 */
+export type Remote = Pick<typeof putget, "listServices" | "openStore" | "placeOf" | "startLogin">;
+/** 没写文件夹时放在哪里 */
+const DEFAULT_FOLDER = "Sagnex";
+
+export interface ServiceProblem {
+  reason: ServiceReason;
+  message: string;
+  /** 意外的错误，只用来记日志 */
+  cause?: unknown;
+}
 
 export const problemOf = (error: unknown): ServiceProblem => {
-  if (error instanceof ServiceProblem) return error;
+  // “没有这个文件”不单独算一种：旧版读不懂，处理也和“其他”一样。
+  if (error instanceof putget.StoreProblem) return { reason: error.reason === "missing" ? "other" : error.reason, message: error.message, cause: error.cause };
   // 不把原文给出去：里面可能带着地址和密码（备份-27）。原来的错误只用来记日志。
-  return new ServiceProblem("other", "出了意外的问题", { cause: error });
+  return { reason: "other", message: "出了意外的问题", cause: error };
 };
 
 /** 没成功的，换成给用户看的说明。 */
@@ -28,7 +40,7 @@ export async function explained<T>(work: () => Promise<T>): Promise<T> {
 export interface BookOptions {
   store: ServiceStore;
   dataFolder: string;
-  kinds: readonly ServiceKind[];
+  remote?: Remote;
   onChange: () => void;
 }
 
@@ -44,9 +56,13 @@ export interface Moment {
 /** 保存着的全部备份服务，“这台电脑”总在最前面：查找、修改、打开，以及给界面看的样子。 */
 export class ServiceBook {
   readonly #options: BookOptions;
+  readonly #remote: Remote;
+  readonly #kinds: readonly ServiceKindInfo[];
 
   constructor(options: BookOptions) {
     this.#options = options;
+    this.#remote = options.remote ?? putget;
+    this.#kinds = this.#remote.listServices(DEFAULT_FOLDER);
   }
 
   get config() {
@@ -78,29 +94,29 @@ export class ServiceBook {
     this.change({ services: this.config.services.map((service) => (service.id === id ? { ...service, ...change } : service)) });
   }
 
-  kindOf(id: string): ServiceKind {
-    const kind = this.#options.kinds.find((other) => other.id === id);
+  kindOf(id: string): ServiceKindInfo {
+    const kind = this.#kinds.find((other) => other.id === id);
     if (!kind) throw new Refusal("这个程序不认识这种备份服务。");
     return kind;
   }
 
-  open({ kind, values }: Pick<SavedService, "kind" | "values">): Place {
-    if (kind !== LOCAL_BACKUPS) return this.kindOf(kind).open(values, this.#options.dataFolder);
-    return folderPlace(async () => {
-      await mkdir(this.#localFolder, { recursive: true, mode: 0o700 });
-      return this.#localFolder;
-    });
+  open({ kind, values }: Pick<SavedService, "kind" | "values">): putget.Store {
+    if (kind !== LOCAL_BACKUPS) return this.#remote.openStore(this.kindOf(kind).id, values, { forbiddenFolder: this.#options.dataFolder });
+    mkdirSync(this.#localFolder, { recursive: true, mode: 0o700 });
+    return putget.openStore("folder", { folder: this.#localFolder });
   }
+
+  login = (kind: string, values: putget.Values, signal: AbortSignal) => this.#remote.startLogin(kind, values, signal);
 
   viewer(id: string): Viewer {
     return { naming: id === LOCAL_BACKUPS ? LOCAL_NAMING : sentNaming(this.config.device), pinned: this.find(id).pinned };
   }
 
   view(momentOf: (id: string) => Moment): BackupServices {
-    const { store, kinds } = this.#options;
+    const { store } = this.#options;
     const lost = store.lost && this.config.services.length === 0;
     return {
-      kinds: kinds.map(({ id, name, about, online, fields }) => ({ id, name, about, online, fields })),
+      kinds: this.#kinds,
       services: this.services.map((service) => this.#viewOf(service, momentOf(service.id))),
       hasPassword: this.config.key !== null,
       attention: lost || this.services.some(needsLook),
@@ -110,11 +126,11 @@ export class ServiceBook {
 
   #viewOf(service: SavedService, { busy, retry }: Moment): ServiceView {
     const { id, kind, name, enabled, encrypted, rules, values, lastSuccess, skipped, stock, problem } = service;
-    const known = this.#options.kinds.find((other) => other.id === kind);
-    const isSecret = (field: string) => !known?.fields.some((other) => other.id === field && other.kind !== "secret");
+    const known = this.#kinds.find((other) => other.id === kind);
+    const isSecret = (field: string) => !known?.fields.some((other) => other.id === field && !isHidden(other.kind));
     return {
       id, kind, name, enabled, encrypted, rules, lastSuccess, skipped, stock, busy,
-      place: kind === LOCAL_BACKUPS ? this.#localFolder : (known?.placeOf(values) ?? ""),
+      place: kind === LOCAL_BACKUPS ? this.#localFolder : known ? this.#remote.placeOf(kind, values) : "",
       values: Object.fromEntries(Object.entries(values).filter(([field]) => !isSecret(field))),
       savedSecrets: Object.keys(values).filter((field) => isSecret(field) && values[field] !== ""),
       problem: problem && { reason: problem.reason, text: problem.text },

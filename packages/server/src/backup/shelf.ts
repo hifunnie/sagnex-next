@@ -1,8 +1,8 @@
 import { type BackupRules, type OpenedBackup, Refusal, type StoredBackup } from "@sagnex/domain";
+import type { Store } from "putget";
 import { backupsIn, step, stockOf } from "./deliver.ts";
 import { isLocked, unlock } from "./lock.ts";
 import { explained, type ServiceBook } from "./service-book.ts";
-import type { Place } from "./services/service.ts";
 import { outdated } from "./tidy.ts";
 
 export interface ShelfOptions {
@@ -72,12 +72,12 @@ export class BackupShelf {
     return outdated(backups, rules, now).filter((name) => !already.has(name)).length;
   }
 
-  #open(id: string): Place {
+  #open(id: string): Store {
     return this.#book.open(this.#book.find(id));
   }
 
   /** 看一遍那边有什么，顺便记下一共几份、多大。 */
-  async #listed(id: string, place: Place): Promise<StoredBackup[]> {
+  async #listed(id: string, place: Store): Promise<StoredBackup[]> {
     const backups = await backupsIn(place, this.#book.viewer(id), this.#options.stop);
     const { stock } = this.#book.find(id);
     const now = stockOf(backups);

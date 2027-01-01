@@ -2,18 +2,18 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DEFAULT_BACKUP_RULES } from "@sagnex/domain";
 import { sampleWorkspace } from "@sagnex/domain/testing";
+import { StoreProblem } from "putget";
 import { expect, it, vi } from "vitest";
 import { readBackup } from "./backup-file.ts";
 import { step } from "./deliver.ts";
 import { BACKUP, day, PASSWORD, start } from "./keeper-fakes.ts";
-import { ServiceProblem } from "./services/service.ts";
 
 /** 测试里的内容一直不变，所以关掉“内容没变就跳过”，才看得出送没送 */
 const ALWAYS = { rules: { ...DEFAULT_BACKUP_RULES, skipSame: false } };
 
 it("备份-4：界面拿到的是服务的自我介绍，要填什么由服务自己说", () => {
-  const { keeper, kind } = start();
-  expect(keeper.view().kinds).toEqual([{ id: "cloud", name: "假网盘", about: "测试用", online: true, fields: kind.fields }]);
+  const { keeper, remote } = start();
+  expect(keeper.view().kinds).toEqual(remote.listServices());
 });
 
 it("备份-7：没有启用服务时，不往外连", async () => {
@@ -59,7 +59,7 @@ it("备份-14：取回来的不一样就不算成功，也不留下坏的", asyn
 it("备份-15：没成功先隔 10 分钟，之后每小时再试，第二天马上再试", async () => {
   const { add, keeper, settled, state, view } = start();
   const id = await add(ALWAYS);
-  state.problem = new ServiceProblem("unreachable", "断网了");
+  state.problem = new StoreProblem("unreachable", "断网了");
   await keeper.run(id, day(5));
   const tries = async (now: Date) => {
     const before = state.puts;
@@ -87,10 +87,10 @@ it("备份-15：填得不对不自动重试；放不下的第二天再试", asyn
     await settled();
     return state.puts - before;
   };
-  state.problem = new ServiceProblem("full", "满了");
+  state.problem = new StoreProblem("full", "满了");
   await keeper.run(id, day(5));
   expect(await triesOn(day(5, 23))).toBe(0);
-  state.problem = new ServiceProblem("wrong", "密码不对");
+  state.problem = new StoreProblem("wrong", "密码不对");
   expect(await triesOn(day(6))).toBe(1);
   expect(await triesOn(day(9))).toBe(0);
 });
@@ -212,7 +212,7 @@ it("备份-29：移除时删掉本机的密码，不删那边的备份", async (
 it("设置-7：连续 3 天没成功，或填得不对时提醒，成功后消失", async () => {
   const { add, keeper, state } = start();
   const id = await add();
-  state.problem = new ServiceProblem("unreachable", "断网了");
+  state.problem = new StoreProblem("unreachable", "断网了");
   for (const n of [5, 6]) await keeper.run(id, day(n));
   await keeper.run(id, day(6, 12));
   expect(keeper.view().attention).toBe(false);
@@ -222,14 +222,14 @@ it("设置-7：连续 3 天没成功，或填得不对时提醒，成功后消�
   expect(keeper.view().attention).toBe(false);
   state.problem = null;
   await keeper.run(id);
-  state.problem = new ServiceProblem("wrong", "密码不对");
+  state.problem = new StoreProblem("wrong", "密码不对");
   keeper.turn(id, true);
   await vi.waitFor(() => expect(keeper.view().attention).toBe(true));
 });
 
 it("没通过测试时什么都不保存；只能取列出来的备份", async () => {
   const { add, form, keeper, state } = start();
-  state.problem = new ServiceProblem("wrong", "密码不对");
+  state.problem = new StoreProblem("wrong", "密码不对");
   await expect(keeper.add(form({ encrypted: true, password: PASSWORD }))).rejects.toThrow("存文件时没有成功：密码不对");
   expect(keeper.view()).toMatchObject({ services: [{ name: "这台电脑" }], hasPassword: false });
   state.problem = null;
