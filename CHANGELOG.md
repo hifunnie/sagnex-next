@@ -2,7 +2,7 @@
 
 ## 1.7.0（2027-01-01）
 
-- **可以备份到 Google Drive**：设置 → 备份 → 添加。要先在 Google Cloud 里建一个自己的客户端，步骤见 [备份服务](docs/07-备份服务.md)。
+- **可以备份到 Google Drive**：设置 → 备份 → 添加。要先在 Google Cloud 里建一个自己的客户端，步骤见 [备份到 Google Drive](docs/11-Google-Drive备份.md)。
 - **存取文件换成用 [putget](https://github.com/hifunnie/putget)**：以前的设置和备份直接能用。
 - 修正：从网上读备份时中途断网，可能把没读完的当成全部。现在会说明断了。
 

@@ -30,7 +30,7 @@ npm ci && npm run build && npm start
 
 - **数据**在 `data` 文件夹。每天自动备份，放在 `data/backups`，默认留 30 天，在设置 → 备份 → 这台电脑 → 管理里可以改。
 - **日志**在 `data/logs`，设置 → 日志里可以看出过的问题、导出和清空，见 [日志](docs/09-日志.md)。
-- **再存一份到别处**：设置 → 备份 → 自动备份 → 添加，可以存到 U 盘、坚果云、NAS、云存储或 Google Drive，见 [备份服务](docs/07-备份服务.md)。
+- **再存一份到别处**：设置 → 备份 → 自动备份 → 添加，可以存到 U 盘、坚果云、NAS、云存储或 Google Drive，见 [备份服务](docs/07-备份服务.md)。Google Drive 要先做几步准备，见 [备份到 Google Drive](docs/11-Google-Drive备份.md)。
 - **换回以前的内容**：设置 → 备份 → 这台电脑（或别的服务）→ 管理，选一份恢复。自己手里的文件用“从文件恢复”。
 - **让 agent 帮忙看和改计划**：见 [MCP 和 skill](docs/05-MCP和skill.md)。
 
