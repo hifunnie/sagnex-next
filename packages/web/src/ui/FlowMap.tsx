@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef } from "react";
-import { aboutSpots, type Box, type FlowLink, layoutFlow, pathOf } from "./flow-layout";
+import { aboutSpots, belongPath, type Box, CORNER, type FlowLink, layoutFlow, pathOf } from "./flow-layout";
 import styles from "./FlowMap.module.css";
 import { LinkNote } from "./LinkNote";
 
@@ -12,6 +12,8 @@ const GAPS = { x: 52, y: 18 };
 const ROOT = 76;
 /** 竖线到第一列任务有多远 */
 const GUTTER = 28;
+/** 竖线画在哪里。线宽 2，往里 1，左边才不会被滚动区域切掉 */
+const TRUNK = 1 - GUTTER;
 /** 右边多留一点，“+”才不会被截掉。 */
 const ROOM = 16;
 
@@ -53,8 +55,9 @@ export function FlowMap({ root, nodes, links, selectedId }: FlowMapProps) {
   const last = middle(layout.starts.at(-1));
   const above = Math.max(0, ROOT / 2 - first);
   const below = Math.max(0, ROOT / 2 - (layout.height - last));
-  // 节点只在第一个和最后一个任务之间移动，连着它们的竖线才接得上。
-  const places = { "--at-first": `${first}px`, "--at-last": `${last}px`, "--at-above": `${first + above - ROOT / 2}px`, "--at-below": `${layout.height - last + below - ROOT / 2}px` };
+  // 节点只在第一个和最后一个任务之间移动，并让开两端的圆角，才接得上竖线。
+  const inset = layout.starts.length > 1 ? CORNER : 0;
+  const places = { "--at-above": `${first + above - ROOT / 2 + inset}px`, "--at-below": `${layout.height - last + below - ROOT / 2 + inset}px` };
   return (
     <div className={styles.flow} style={places as CSSProperties}>
       <div className={styles.side}>
@@ -64,12 +67,12 @@ export function FlowMap({ root, nodes, links, selectedId }: FlowMapProps) {
       </div>
       <div ref={scroll} className={styles.scroll} data-flow-scroll>
         <div className={styles.map} style={{ width: layout.width + ROOM, height: layout.height, marginLeft: GUTTER, marginTop: above, marginBottom: below }}>
-          <span className={styles.trunk} />
           <svg width={layout.width} height={layout.height} aria-hidden="true">
-            <g data-belong>
-              {layout.starts.map((box) => (
-                <path key={box.top} d={`M${-GUTTER} ${middle(box)}H${box.left}`} />
-              ))}
+            <g data-belong="side">
+              <path d={belongPath(layout.starts, TRUNK)} />
+            </g>
+            <g data-belong="above">
+              <path d={belongPath(layout.starts, TRUNK, -above - ROOM / 2)} />
             </g>
             {layout.routes.map(({ link: { from, to }, boxes }) => {
               const end = boxes.at(-1);

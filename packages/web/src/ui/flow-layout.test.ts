@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aboutSpots, type Box, layoutFlow, pathOf } from "./flow-layout";
+import { aboutSpots, belongPath, type Box, layoutFlow, pathOf } from "./flow-layout";
 
 const GAPS = { x: 50, y: 20 };
 const layout = (ids: string, ...pairs: string[]) =>
@@ -75,5 +75,23 @@ describe("详情-26 说明的圆点", () => {
     const all = spots("ac!", "ad!", "bc!", "bd!");
     const gaps = all.flatMap((a, index) => all.slice(index + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe("详情-18 节点到第一列任务的线", () => {
+  const starts = layout("abc").starts;
+
+  it("两端是圆角，中间的直接接上；每个任务都连到", () => {
+    expect(belongPath(starts, -27)).toBe("M0 40H-15Q-27 40 -27 52V228Q-27 240 -15 240H0M-27 140H0");
+  });
+
+  it("只有一个任务时是一条直线", () => {
+    expect(belongPath(starts.slice(0, 1), -27)).toBe("M-27 40H0");
+    expect(belongPath([], -27)).toBe("");
+  });
+
+  it("节点在上面时，从上面往下，只有最后一个是圆角", () => {
+    expect(belongPath(starts, -27, -8)).toBe("M-27 -8V228Q-27 240 -15 240H0M-27 40H0M-27 140H0");
+    expect(belongPath(starts.slice(0, 1), -27, -8)).toBe("M-27 -8V28Q-27 40 -15 40H0");
   });
 });

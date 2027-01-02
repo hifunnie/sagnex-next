@@ -47,16 +47,6 @@
   position: relative;
 }
 
-/* 任务流和第一列任务之间的线最浅，没有箭头：只表示属于这一组（详情-18）。 */
-.trunk {
-  position: absolute;
-  top: calc(var(--at-first) - 1px);
-  left: -29px;
-  width: 2px;
-  height: calc(var(--at-last) - var(--at-first) + 2px);
-  background: var(--line-mid);
-}
-
 .map > svg {
   position: absolute;
   inset: 0;
@@ -67,15 +57,20 @@
 .map > svg path {
   fill: none;
   stroke: var(--line-strong);
-  stroke-width: 1.7;
+  stroke-width: 2;
 }
 
 .map > svg circle {
   fill: var(--line-strong);
 }
 
+/* 任务流和第一列任务之间的线最浅，没有箭头：只表示属于这一组（详情-18）。 */
 .map > svg [data-belong] path {
   stroke: var(--line-mid);
+}
+
+.map > svg [data-belong="above"] {
+  display: none;
 }
 
 .map > svg [data-folded] path {
@@ -139,8 +134,11 @@
     flex: none;
   }
 
-  .trunk {
-    top: calc(-1 * var(--space-4));
-    height: calc(var(--at-last) + var(--space-4) + 1px);
+  .map > svg [data-belong="side"] {
+    display: none;
+  }
+
+  .map > svg [data-belong="above"] {
+    display: inline;
   }
 }

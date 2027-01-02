@@ -25,11 +25,6 @@
   background: var(--task-paused-bg);
 }
 
-.task[data-status="done"] {
-  background: var(--task-done-bg);
-  box-shadow: none;
-}
-
 .task:hover {
   border-color: var(--st-mark);
 }
@@ -44,6 +39,43 @@
   width: 228px;
   height: 76px;
   padding: var(--space-5) var(--space-6) var(--space-4) var(--space-8);
+}
+
+/* 每种状态分量不同，不看字也分得开（详情-29）。 */
+.task[data-kind="node"][data-status="in_progress"] {
+  --st-line: var(--node-doing-line);
+
+  background: var(--node-doing-bg);
+}
+
+.task[data-kind="node"][data-status="paused"] {
+  --st-line: var(--node-paused-line);
+
+  background: var(--node-paused-bg);
+}
+
+.task[data-kind="node"][data-status="done"] {
+  --st-line: var(--node-done-line);
+
+  background: var(--node-done-bg);
+}
+
+.task[data-kind="node"][data-status="done"]:not([data-selected], :hover) {
+  box-shadow: none;
+}
+
+.task[data-kind="node"][data-status="todo"]::before {
+  border: 1px solid var(--st-mark);
+  background: none;
+}
+
+.task[data-kind="node"][data-status="done"]::before {
+  background: var(--node-done-bar);
+}
+
+.task[data-kind="node"][data-status="done"] .title:not(:hover) {
+  color: var(--text-faint);
+  font-weight: var(--weight-medium);
 }
 
 .task[data-kind="node"][data-tall] {
@@ -103,6 +135,10 @@
   font-size: var(--size-tiny);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.task[data-kind="node"][data-status="in_progress"] .description {
+  color: var(--text-about-doing);
 }
 
 .task[data-status="paused"] .description {

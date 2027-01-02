@@ -161,6 +161,24 @@ export function pathOf(boxes: readonly Box[]): string {
     .join("");
 }
 
+/** 竖线两端圆角的半径 */
+export const CORNER = 12;
+
+/**
+ * 从竖线接到第一列的每个任务，x 是竖线的位置（详情-18）。
+ * 节点在左边时，竖线从第一个到最后一个，两端是圆角；节点在上面时，竖线从 above 往下，只有最后一个是圆角。
+ */
+export function belongPath(starts: readonly Box[], x: number, above?: number): string {
+  const last = starts.at(-1);
+  if (!last) return "";
+  const across = (box: Box) => `M${x} ${middle(box)}H${box.left}`;
+  const [first] = starts;
+  if (above === undefined && (!first || first === last)) return across(last);
+  const turn = `V${middle(last) - CORNER}Q${x} ${middle(last)} ${x + CORNER} ${middle(last)}H${last.left}`;
+  if (above !== undefined || !first) return `M${x} ${above ?? 0}${turn}${starts.slice(0, -1).map(across).join("")}`;
+  return `M${first.left} ${middle(first)}H${x + CORNER}Q${x} ${middle(first)} ${x} ${middle(first) + CORNER}${turn}${starts.slice(1, -1).map(across).join("")}`;
+}
+
 interface Spot {
   x: number;
   y: number;

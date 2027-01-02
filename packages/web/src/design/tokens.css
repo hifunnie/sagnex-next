@@ -30,8 +30,9 @@
   --text-soft: #42524A;
   --text-faint: #57685F;
   --text-about: #687970;
+  --text-about-doing: #607167;
   --text-about-paused: #7A6D5A;
-  --text-about-done: #63746B;
+  --text-about-done: #5E6F66;
   --text-on-fill: #FFFFFF;
   --text-inverse-accent: #8FE0BC;
 
@@ -78,9 +79,17 @@
   --card-empty-bg: rgb(255 255 255 / 50%);
   --card-archived-bg: #EEF1EF;
 
-  /* 任务块的底色，其余状态用卡面白 */
+  /* 聚焦页里已暂停的任务，其余用卡面白 */
   --task-paused-bg: #FFFCF6;
-  --task-done-bg: #F4F7F5;
+
+  /* 详情里的任务，四种状态分得更开（详情-29）。待开始用卡面白 */
+  --node-doing-bg: #EAF6F0;
+  --node-doing-line: #7DBB9F;
+  --node-paused-bg: #FCF3E2;
+  --node-paused-line: #DDBE8A;
+  --node-done-bg: #E9EEEB;
+  --node-done-line: #D3DDD7;
+  --node-done-bar: #A9C4B7;
 
   /* “过去”的墨迹：做完的圆点、底的边和影子、还没走到的线、走过的墨色、流过的亮光、底下的光、关联、备注 */
   --past-done: #60A88A;
