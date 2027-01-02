@@ -61,6 +61,27 @@ test("抽屉-13 点关联跳过去：停在中间，光圈散开一次；在图�
   expect(await spreading(node(page, "读《百年孤独》"))).toBe(false);
 });
 
+test("抽屉-13 光圈先停住约半秒，再散开变淡；只有一次，前后不到两秒", async ({ page, program }) => {
+  await follow(page, program);
+  const at = (ms: number) =>
+    node(page, "写文章页模板").evaluate((el, time) => {
+      const halo = el.getAnimations({ subtree: true }).find((one) => (one as CSSAnimation).animationName.includes("spread"))!;
+      halo.pause();
+      halo.currentTime = time;
+      const { boxShadow, opacity } = getComputedStyle(el, "::after");
+      const { endTime, iterations } = halo.effect!.getComputedTiming();
+      return { size: parseFloat(boxShadow.split(" ").at(-1)!), opacity: Number(opacity), end: Number(endTime), iterations };
+    }, ms);
+  const [waiting, shown, held, later, over] = [await at(100), await at(450), await at(780), await at(1300), await at(1690)];
+  expect(waiting.opacity).toBe(0);
+  expect([held.size, held.opacity]).toEqual([shown.size, shown.opacity]);
+  expect(shown.opacity).toBeGreaterThan(0.4);
+  expect(later.size).toBeGreaterThan(held.size);
+  expect(later.opacity).toBeLessThan(held.opacity);
+  expect(over.opacity).toBeLessThan(0.02);
+  expect([shown.iterations, shown.end < 2000]).toEqual([1, true]);
+});
+
 test("抽屉-13 从抽屉跳到任务流时，它的节点也散开；直接点节点不散开", async ({ page, program }) => {
   await open(page, program, "/cards/blog?task=post");
   await part(page, "所在的任务流").getByRole("button", { name: /未命名任务流/ }).click();

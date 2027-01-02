@@ -138,8 +138,8 @@
   --shadow-rest: 0 1px 2px rgb(22 50 38 / 5%), 0 2px 8px rgb(22 50 38 / 5%);
   --shadow-hover: 0 2px 6px rgb(22 50 38 / 7%), 0 10px 24px rgb(22 50 38 / 10%);
   --shadow-floating: 0 2px 6px rgb(22 50 38 / 8%), 0 18px 48px rgb(22 50 38 / 18%);
-  --shadow-spread: 0 0 0 4px currentcolor;
-  --shadow-spread-out: 0 0 0 14px currentcolor;
+  --shadow-spread: 0 0 0 9px currentcolor;
+  --shadow-spread-out: 0 0 0 17px currentcolor;
   --shadow-picked: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--accent);
   --shadow-field: 0 0 0 3px rgb(15 118 82 / 13%);
   --shadow-chosen: 0 0 0 2px currentcolor;
@@ -176,7 +176,8 @@
   --speed-floating: 0.16s;
   --speed-drawer: 0.24s;
   --speed-roll: 0.3s;
-  --speed-arrive: 0.8s;
+  --speed-arrive: 1.4s;
+  --wait-arrive: 0.3s;
   --speed-undo: 6s;
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
 }

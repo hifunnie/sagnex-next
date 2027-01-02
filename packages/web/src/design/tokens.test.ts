@@ -75,7 +75,7 @@ describe("总控", () => {
     for (const color of colorsOf(bg)) expect(contrast(colorsOf(ink)[0] ?? "", color)).toBeGreaterThanOrEqual(MIN_CONTRAST);
   });
 
-  it("通-1 动画时间：鼠标经过 0.15、浮层 0.16、抽屉 0.24、字幕 0.3、光圈散开 0.8 秒", () => {
-    expect(["hover", "floating", "drawer", "roll", "arrive"].map((name) => tokens.get(`--speed-${name}`))).toEqual(["0.15s", "0.16s", "0.24s", "0.3s", "0.8s"]);
+  it("通-1 动画时间：鼠标经过 0.15、浮层 0.16、抽屉 0.24、字幕 0.3、光圈 1.4 秒", () => {
+    expect(["hover", "floating", "drawer", "roll", "arrive"].map((name) => tokens.get(`--speed-${name}`))).toEqual(["0.15s", "0.16s", "0.24s", "0.3s", "1.4s"]);
   });
 });

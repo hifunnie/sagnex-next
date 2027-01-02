@@ -130,8 +130,12 @@ test("过去-10 鼠标停一下显示小卡片，移开收起；点一下固定�
   await button(page, "播放").click();
   // 那时还没有的任务不显示（过去-14），等它出现再指上去。
   await expect(node(page, "写文章页模板")).not.toHaveAccessibleName(/那时还没有/);
-  await page.mouse.move(x, y);
-  await expect(small("写文章页模板")).toBeVisible();
+  // 名称比圆点早一帧。真人的手一直在动，所以圆点画出来以后总会再碰到它；只动一下就可能错过。
+  await expect(async () => {
+    await page.mouse.move(x + 1, y);
+    await page.mouse.move(x, y);
+    await expect(small("写文章页模板")).toBeVisible({ timeout: 700 });
+  }).toPass({ timeout: 3000 });
   const held = await slider(page).inputValue();
   await page.waitForTimeout(300);
   expect(await slider(page).inputValue()).toBe(held);

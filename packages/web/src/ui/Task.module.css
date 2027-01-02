@@ -65,7 +65,7 @@
   box-shadow: var(--st-picked), var(--shadow-hover);
 }
 
-/* 从别处跳过来时散开一次（抽屉-13）。等画面滚到位再开始。 */
+/* 从别处跳过来时散开一次（抽屉-13）。等画面停稳再开始。 */
 .task[data-selected][data-arrived]::after,
 .stream[data-selected][data-arrived]::after {
   position: absolute;
@@ -74,18 +74,16 @@
   color: var(--st-mark, var(--accent));
   opacity: 0;
   pointer-events: none;
-  animation: spread var(--speed-arrive) ease-out var(--speed-drawer);
+  animation: spread var(--speed-arrive) linear var(--wait-arrive);
   content: "";
 }
 
+/* 先停住让人看到，再匀速散开。 */
 @keyframes spread {
-  from {
+  8%,
+  36% {
     box-shadow: var(--shadow-spread);
-    opacity: 0.6;
-  }
-
-  60% {
-    opacity: 0.4;
+    opacity: 0.5;
   }
 
   to {
