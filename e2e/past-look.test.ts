@@ -122,7 +122,7 @@ test("过去-10 鼠标停一下显示小卡片，移开收起；点一下固定�
   await expect(small("写文章页模板")).toHaveCount(0);
   const panel = (await small("整体测试").boundingBox())!;
   await page.mouse.move(panel.x + 20, panel.y + 20, { steps: 3 });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
   await expect(small("整体测试")).toBeVisible();
   await page.mouse.move(5, 300);
   await expect(small("整体测试")).toHaveCount(0);
@@ -143,7 +143,7 @@ test("过去-10 鼠标停一下显示小卡片，移开收起；点一下固定�
   await expect(small("写文章页模板")).toBeVisible();
   await page.mouse.click(x, y);
   await page.mouse.move(5, 300);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
   await expect(small("写文章页模板")).toBeVisible();
   await expect(button(page, "播放")).toBeVisible();
   await page.mouse.click(5, 300);
@@ -155,7 +155,7 @@ test("过去-10 拖动画面时不弹出小卡片", async ({ page }) => {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + 40, y + 20, { steps: 4 });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.mouse.up();
 });

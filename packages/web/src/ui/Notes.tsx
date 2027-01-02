@@ -106,7 +106,8 @@ export function NotesPopover({ notes, today, writer }: Pick<NoteListProps, "note
     <Popover
       title="备注"
       side="end"
-      hover
+      beside='[data-kind="focal"]'
+      hover={notes.length > 0}
       unsaved={isFilled(writer)}
       onClosed={writer.cancel}
       trigger={({ onClick, ...props }) => (

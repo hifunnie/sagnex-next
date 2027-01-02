@@ -63,7 +63,7 @@ test("件-15 预览移上去保持，移开消失；点空白处固定，别处�
   await expect(read).toBeVisible();
   const inside = await blank();
   await page.mouse.move(inside.x, inside.y, { steps: 3 });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
   await expect(read).toBeVisible();
   await page.mouse.move(5, 5);
   await expect(read).toHaveCount(0);
@@ -74,7 +74,7 @@ test("件-15 预览移上去保持，移开消失；点空白处固定，别处�
   await page.mouse.click(inside.x, inside.y);
   await expect(page).toHaveURL(/\/all$/);
   await node(page, "trip").hover();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
   await expect(read).toBeVisible();
   await expect(preview("春节去云南")).toHaveCount(0);
   await page.keyboard.press("Escape");

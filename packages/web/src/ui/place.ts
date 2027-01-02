@@ -13,6 +13,7 @@ export type Side = "start" | "end" | "center" | "right";
 
 const GAP = 6;
 const EDGE = 8;
+const LEAST = 120;
 
 const within = (value: number, size: number, view: number) => Math.max(EDGE, Math.min(value, view - size - EDGE));
 
@@ -37,6 +38,41 @@ export function place(anchor: Box, panel: Size, view: Size, side: Side = "start"
   const top = within(!fitsBelow && above >= EDGE ? above : below, panel.height, view.height);
   const shift = { start: 0, right: 0, center: (anchor.width - panel.width) / 2, end: anchor.width - panel.width }[side];
   return { left: within(anchor.left + shift, panel.width, view.width), top };
+}
+
+/** 放在一整块东西的哪一边（聚焦-14） */
+export type Edge = "right" | "below" | "left" | "above";
+
+/** 这一边最多能放多大。上下放时可以和它错开，所以宽度按整个窗口算，左右放时高度也是。 */
+function roomAt(edge: Edge, block: Box, view: Size): Size {
+  const [width, height] = [view.width - 2 * EDGE, view.height - 2 * EDGE];
+  const before = (start: number) => start - GAP - EDGE;
+  if (edge === "right") return { width: before(view.width - block.left - block.width), height };
+  if (edge === "left") return { width: before(block.left), height };
+  return { width, height: before(edge === "below" ? view.height - block.top - block.height : block.top) };
+}
+
+/** 选第一个放得下的；都放不下时，选上下较空的一边。 */
+export function edgeFor(block: Box, panel: Size, view: Size): Edge {
+  const fits = (edge: Edge) => {
+    const room = roomAt(edge, block, view);
+    return panel.width <= room.width && panel.height <= room.height;
+  };
+  const roomier = roomAt("above", block, view).height > roomAt("below", block, view).height ? "above" : "below";
+  return (["right", "below", "left", "above"] as const).find(fits) ?? roomier;
+}
+
+/** 在这一边最多多高，留一点才点得到。 */
+export const mostAt = (edge: Edge, block: Box, view: Size): number => Math.max(LEAST, roomAt(edge, block, view).height);
+
+export function placeAt(edge: Edge, block: Box, panel: Size, view: Size): { left: number; top: number } {
+  const spot = {
+    right: { left: block.left + block.width + GAP, top: block.top },
+    left: { left: block.left - GAP - panel.width, top: block.top },
+    below: { left: block.left + block.width - panel.width, top: block.top + block.height + GAP },
+    above: { left: block.left + block.width - panel.width, top: block.top - GAP - panel.height },
+  }[edge];
+  return { left: within(spot.left, panel.width, view.width), top: within(spot.top, panel.height, view.height) };
 }
 
 const covered = (a: Box, b: Box) =>

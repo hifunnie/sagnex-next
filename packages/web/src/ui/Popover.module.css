@@ -15,7 +15,7 @@
   width: max-content;
   min-width: 200px;
   max-width: min(380px, 94vw);
-  max-height: calc(100dvh - 16px);
+  max-height: var(--at-most, calc(100dvh - 16px));
   margin: 0;
   padding: 0;
   overflow: hidden;

@@ -1,5 +1,5 @@
 import { type PointerEvent as PointerOver, type ReactNode, type RefObject, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
-import { place, placeClear, type Side } from "./place";
+import { type Edge, edgeFor, mostAt, place, placeAt, placeClear, type Side } from "./place";
 import styles from "./Popover.module.css";
 import { useEscape } from "./use-escape";
 import { useUnsaved } from "./unsaved";
@@ -21,6 +21,8 @@ export interface PopoverProps {
   side?: Side;
   /** 里面自己有完整的样子（例如一张卡片），不加标题条，放在旁边。clear 给出尽量不要挡住的东西 */
   clear?: () => readonly Element[];
+  /** 不挡住按钮所在的这一整块（聚焦-14），写它的选择器 */
+  beside?: string;
   /** 触发按钮占满一行 */
   wide?: boolean;
   /** 鼠标停在按钮上就先显示，移开收起；点一下固定住 */
@@ -66,9 +68,20 @@ function useOnlyOne(state: Openness, root: RefObject<HTMLElement | null>, close:
 interface Placing {
   side: Side | undefined;
   clear: PopoverProps["clear"];
+  beside: string | undefined;
 }
 
-function usePosition(open: boolean, { side, clear }: Placing, root: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>) {
+/** 放在一整块的旁边。before 是已经选好的一边，没有就重新选（聚焦-15）。返回用的是哪一边。 */
+function putBeside(block: Element, el: HTMLElement, before: Edge | null) {
+  const view = { width: document.body.clientWidth, height: window.innerHeight };
+  const from = block.getBoundingClientRect();
+  if (!before) el.style.removeProperty("--at-most");
+  const edge = before ?? edgeFor(from, { width: el.offsetWidth, height: el.offsetHeight }, view);
+  el.style.setProperty("--at-most", `${mostAt(edge, from, view)}px`);
+  return { edge, ...placeAt(edge, from, { width: el.offsetWidth, height: el.offsetHeight }, view) };
+}
+
+function usePosition(open: boolean, { side, clear, beside }: Placing, root: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>) {
   const spotFor = useEffectEvent((anchor: Element, size: { width: number; height: number }) => {
     const view = { width: document.body.clientWidth, height: window.innerHeight };
     const from = anchor.getBoundingClientRect();
@@ -79,23 +92,35 @@ function usePosition(open: boolean, { side, clear }: Placing, root: RefObject<HT
     const el = panel.current;
     const anchor = whole ? root.current : root.current?.querySelector("button");
     if (!open || !el || !anchor) return;
-    const update = () => {
-      const { left, top } = spotFor(anchor, { width: el.offsetWidth, height: el.offsetHeight });
+    const block = beside ? anchor.closest(beside) : null;
+    let edge: Edge | null = null;
+    const follow = () => {
+      const spot = block ? putBeside(block, el, edge) : { edge: null, ...spotFor(anchor, { width: el.offsetWidth, height: el.offsetHeight }) };
+      const { left, top } = spot;
+      edge = spot.edge;
       el.style.setProperty("--at-left", `${left}px`);
       el.style.setProperty("--at-top", `${top}px`);
     };
+    const update = () => {
+      edge = null;
+      follow();
+    };
+    // 浮层里面自己滚动时，位置不用变。
+    const scrolled = (event: Event) => {
+      if (!el.contains(event.target as Node)) update();
+    };
     el.showPopover();
     update();
-    const resized = new ResizeObserver(update);
+    const resized = new ResizeObserver(follow);
     resized.observe(el);
     window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
+    window.addEventListener("scroll", scrolled, true);
     return () => {
       resized.disconnect();
       window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("scroll", scrolled, true);
     };
-  }, [open, side, whole, root, panel]);
+  }, [open, side, whole, beside, root, panel]);
 }
 
 /** 打开后光标放在哪里：输入框、已选中的一项、第一个按钮。 */
@@ -109,8 +134,8 @@ function focusInside(panel: HTMLElement): void {
 /** 收起、鼠标停着时先看看、固定住 */
 export type Openness = "closed" | "peek" | "pinned";
 export const PEEK_MS = 180;
-/** 鼠标从按钮移到浮层要经过一条缝，等一下再收起 */
-const LEAVE_MS = 240;
+/** 鼠标从按钮移到浮层要一点时间，等一下再收起 */
+const LEAVE_MS = 400;
 
 /** 鼠标停留时先显示。已经有固定住的浮层时不打扰。 */
 function usePeek(setState: (next: (now: Openness) => Openness) => void, near: boolean | undefined, pinned: boolean) {
@@ -154,7 +179,7 @@ function usePeek(setState: (next: (now: Openness) => Openness) => void, near: bo
 }
 
 /** 全站唯一的浮层。位置、只开一个、Esc、点外面关闭、关闭后回到原处都在这里。 */
-export function Popover({ trigger, title, head, side, clear, wide = false, hover = false, near, unsaved = false, onState, onClosed, children }: PopoverProps) {
+export function Popover({ trigger, title, head, side, clear, beside, wide = false, hover = false, near, unsaved = false, onState, onClosed, children }: PopoverProps) {
   const [state, setState] = useState<Openness>("closed");
   const open = state !== "closed";
   const pinned = state === "pinned";
@@ -162,7 +187,7 @@ export function Popover({ trigger, title, head, side, clear, wide = false, hover
   const panel = useRef<HTMLDivElement>(null);
   const [dismiss] = useState(() => () => setState("closed"));
   const id = useId();
-  usePosition(open, { side, clear }, root, panel);
+  usePosition(open, { side, clear, beside }, root, panel);
   useOnlyOne(state, root, dismiss);
   useUnsaved(unsaved, root);
   const peek = usePeek(setState, near, pinned);

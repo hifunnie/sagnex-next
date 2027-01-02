@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { place, placeClear } from "./place";
+import { edgeFor, mostAt, place, placeAt, placeClear } from "./place";
 
 const view = { width: 1000, height: 800 };
 const panel = { width: 300, height: 200 };
@@ -45,5 +45,34 @@ describe("关系图-3 停留时的卡片不挡住有关的卡片", () => {
 
   it("靠近窗口边时仍在窗口里，也不盖住自己", () => {
     expect(placeClear(box(780, 700), panel, view, [])).toEqual({ left: 474, top: 592 });
+  });
+});
+
+describe("聚焦-14 备注不挡住它的任务", () => {
+  const block = (left: number, top: number) => ({ left, top, width: 230, height: 94 });
+  it("按右、下、左、上的次序，选第一个放得下的", () => {
+    expect(edgeFor(block(100, 300), panel, view)).toBe("right");
+    expect(edgeFor(block(600, 300), panel, view)).toBe("below");
+    expect(edgeFor(block(600, 600), panel, view)).toBe("left");
+    expect(edgeFor(block(80, 600), panel, { width: 390, height: 800 })).toBe("above");
+  });
+
+  it("左右放时顶边对齐，上下放时右边对齐，都在窗口里", () => {
+    expect(placeAt("right", block(100, 300), panel, view)).toEqual({ left: 336, top: 300 });
+    expect(placeAt("left", block(600, 300), panel, view)).toEqual({ left: 294, top: 300 });
+    expect(placeAt("below", block(600, 300), panel, view)).toEqual({ left: 530, top: 400 });
+    expect(placeAt("above", block(600, 300), panel, view)).toEqual({ left: 530, top: 94 });
+    expect(placeAt("right", block(100, 700), panel, view).top).toBe(592);
+  });
+
+  it("四边都放不下时，放在上下较空的一边，变矮后仍不挡住任务", () => {
+    const small = { width: 390, height: 420 };
+    for (const [top, edge] of [[100, "below"], [200, "above"]] as const) {
+      const from = block(80, top);
+      expect(edgeFor(from, { width: 300, height: 320 }, small)).toBe(edge);
+      const size = { width: 300, height: mostAt(edge, from, small) };
+      const at = placeAt(edge, from, size, small);
+      expect(at.top + size.height <= from.top || at.top >= from.top + from.height).toBe(true);
+    }
   });
 });

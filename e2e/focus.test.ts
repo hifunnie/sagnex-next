@@ -135,20 +135,20 @@ test("聚焦-12 鼠标停在备注上就显示，移开收起；点一下固定�
   await expect(notes.getByRole("listitem")).toHaveCount(2);
   await expect(button).not.toBeFocused();
   await notes.getByText("目录以后再加").hover();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
   await expect(notes).toBeVisible();
   await page.mouse.move(5, 500);
   await expect(notes).toHaveCount(0);
   await button.click();
   await page.mouse.move(5, 500);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
   await expect(notes).toBeVisible();
   await page.mouse.click(5, 500);
   await expect(notes).toHaveCount(0);
   await button.hover();
   await notes.getByText("目录以后再加").click();
   await page.mouse.move(5, 500);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
   await expect(notes).toBeVisible();
 });
 
