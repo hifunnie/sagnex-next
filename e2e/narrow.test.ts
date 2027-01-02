@@ -3,7 +3,7 @@ import { test } from "./program.ts";
 
 test.use({ seed: "detail" });
 
-const WIDTHS = [390, 768, 1280, 1920];
+const WIDTHS = [390, 768, 1280, 1920, 2560];
 const PATHS = ["/", "/all", "/past", "/cards/blog", "/cards/blog?task=page", "/gallery"];
 
 /** 页面比屏幕宽多少 */

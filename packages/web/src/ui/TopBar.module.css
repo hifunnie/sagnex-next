@@ -6,7 +6,7 @@
   align-items: center;
   gap: var(--space-3);
   height: var(--height-topbar);
-  padding: 0 var(--space-10);
+  padding: 0 var(--page-side);
   border-bottom: 1px solid var(--line-soft);
   background: var(--bg-topbar);
   backdrop-filter: blur(10px);
@@ -70,7 +70,6 @@
 @media (max-width: 720px) {
   .bar {
     gap: var(--space-1);
-    padding: 0 var(--space-5);
   }
 
   .brand {

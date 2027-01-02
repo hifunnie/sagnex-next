@@ -1,14 +1,9 @@
-/* 左右各留多少是算出来的，不用 auto：抽屉打开、右边让出位置时，左边停在原处（抽屉-1）。 */
+/* 页面总是铺满，多宽由里面的内容自己决定（通-7）。 */
 .page {
-  --page-max: 1720px;
-  --page-side: max(0px, (100% - var(--page-max)) / 2);
-
-  max-width: var(--page-max);
-  margin-inline: var(--page-side);
-  padding: var(--space-9) var(--space-10) var(--space-13);
+  padding: var(--space-9) var(--page-side) var(--space-13);
 }
 
-.page:not([data-reading="true"]) > section + section {
+.page > section + section {
   margin-top: var(--space-11);
   padding-top: var(--space-9);
   border-top: 1px solid var(--line-soft);
@@ -57,10 +52,6 @@
   margin-top: var(--space-6);
 }
 
-.page[data-reading="true"] {
-  --page-max: 1296px;
-}
-
 @media (min-width: 721px) {
   .page[data-beside="true"] {
     margin-right: var(--width-drawer);
@@ -69,7 +60,7 @@
 
 @media (max-width: 720px) {
   .page {
-    padding: var(--space-7) var(--space-7) var(--space-13);
+    padding-top: var(--space-7);
   }
 
   /* 标题不折行；右边的实在放不下时，整块换到下一行，仍然靠右。 */

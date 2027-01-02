@@ -7,8 +7,8 @@
 .top {
   position: absolute;
   top: 14px;
-  right: 24px;
-  left: 24px;
+  right: var(--page-side);
+  left: var(--page-side);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -41,11 +41,6 @@
 }
 
 @media (max-width: 720px) {
-  .top {
-    right: 14px;
-    left: 14px;
-  }
-
   .space {
     display: none;
   }

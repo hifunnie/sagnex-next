@@ -155,6 +155,8 @@
 
   /* 宽度和高度 */
   --width-drawer: 408px;
+  /* 页面两边的边距，顶栏和内容都用它（通-8） */
+  --page-side: clamp(16px, 2vw, 48px);
   --height-topbar: 56px;
   --height-control: 34px;
   --height-small: 28px;

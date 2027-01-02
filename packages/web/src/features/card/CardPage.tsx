@@ -21,7 +21,7 @@ function Missing() {
         <BackButton />
         <BarSpace />
       </TopBar>
-      <Page reading>
+      <Page>
         <Blank title="这张卡片已经不在了" about="可能已经删除，或者新建后又撤销了">
           <Button onClick={() => openPage({ page: "focus" })}>去“聚焦”</Button>
         </Blank>
@@ -124,7 +124,7 @@ export function CardPage({ workspace, route: { cardId, open, edit } }: { workspa
         archived={{ on: old.on, count: detail.archived.length, onToggle: old.toggle }}
         onNewStream={() => setAdding("stream")}
       />
-      <Page reading beside={opened !== null}>
+      <Page beside={opened !== null}>
         {detail.card.archivedAt && <Banner>这张卡片已归档，只能看，不能改。要修改请先恢复。</Banner>}
         <CardHero workspace={workspace} detail={detail} />
         <LinkArea targetsOf={(from) => linkLines(workspace, from)} onLink={(from, to) => setAdding({ from: targetOf(workspace, from), to: targetOf(workspace, to) })}>

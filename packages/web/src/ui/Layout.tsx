@@ -5,10 +5,10 @@ import styles from "./Layout.module.css";
 import { Count, StatusMark } from "./Marks";
 import { useGradual } from "./use-gradual";
 
-/** 页面的内容区，所有页面左右留白一样。reading 用在详情，不排得太宽；beside 表示右边开着抽屉，要让出位置（抽屉-1）。 */
-export function Page({ reading, beside, children }: { reading?: boolean; beside?: boolean; children: ReactNode }) {
+/** 页面的内容区，总是铺满，左右边距一样（通-7、通-8）。beside 表示右边开着抽屉，要让出位置（抽屉-1）。 */
+export function Page({ beside, children }: { beside?: boolean; children: ReactNode }) {
   return (
-    <main className={styles.page} data-reading={reading} data-beside={beside}>
+    <main className={styles.page} data-beside={beside}>
       {children}
     </main>
   );

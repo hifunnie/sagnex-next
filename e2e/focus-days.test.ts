@@ -109,3 +109,28 @@ test("聚焦-18 通-3 窄屏上天数是三位数时，标题不折行，也不�
   expect(pair?.y).toBeLessThan(head?.y ?? 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("件-10 聚焦-18 鼠标在天数里面移动，提示一直在，不闪；点过以后不再弹出，移开再来才有", async ({ page }) => {
+  const box = await daysButton(page).boundingBox();
+  if (!box) throw new Error("没有天数");
+  const tip = page.locator('[popover][aria-hidden="true"]');
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 3, y);
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText("看 14 天内到期的");
+  await tip.evaluate((el) => el.addEventListener("toggle", () => (el.dataset["changes"] = String(Number(el.dataset["changes"] ?? 0) + 1))));
+  for (let x = 3; x < box.width - 2; x += 1) await page.mouse.move(box.x + x, y);
+  for (let dy = 2; dy < box.height - 2; dy += 1) await page.mouse.move(box.x + box.width / 2, box.y + dy);
+  await page.waitForTimeout(300);
+  await expect(tip).toBeVisible();
+  expect(await tip.getAttribute("data-changes")).toBeNull();
+
+  await page.mouse.click(box.x + box.width / 2, y);
+  await page.keyboard.press("Escape");
+  await page.mouse.move(box.x + 3, y, { steps: 5 });
+  await page.waitForTimeout(300);
+  await expect(tip).toBeHidden();
+  await page.mouse.move(5, 300);
+  await page.mouse.move(box.x + 3, y);
+  await expect(tip).toBeVisible();
+});

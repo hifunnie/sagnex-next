@@ -55,6 +55,8 @@ function Tip() {
     const el = ref.current;
     if (!el) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** 鼠标现在停在哪一处 */
+    let over: HTMLElement | null = null;
     const close = () => {
       if (el.matches(":popover-open")) el.hidePopover();
     };
@@ -73,8 +75,11 @@ function Tip() {
       el.style.setProperty("--at-top", `${at.top}px`);
     };
     const onOver = (event: PointerEvent) => {
-      hide();
       const anchor = (event.target as Element).closest<HTMLElement>("[data-tip]");
+      // 按钮里面有图标和字，从一个移到另一个，还是同一处。
+      if (anchor === over) return;
+      over = anchor;
+      hide();
       if (anchor && event.pointerType === "mouse") timer = setTimeout(() => show(anchor), TIP_DELAY_MS);
     };
     document.addEventListener("pointerover", onOver);
