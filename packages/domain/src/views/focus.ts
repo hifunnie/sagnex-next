@@ -28,6 +28,9 @@ export interface FocusView {
 
 const STATUS_RANK = { in_progress: 0, paused: 1, todo: 2, done: 3, empty: 4 };
 
+/** 卡片上有“高优”标记的排前面。普通和低优没有标记，不分先后。 */
+const rush = ({ summary }: Pick<FocusCardView, "summary">) => (summary.priority === "high" ? 0 : 1);
+
 /** 一条任务流里能聚焦的任务，按先后排，进行中的在前。 */
 function focusable(ws: Workspace, streamId: string): Task[] {
   const all = rowsWhere(ws.tasks, "streamId", streamId);
@@ -36,7 +39,7 @@ function focusable(ws: Workspace, streamId: string): Task[] {
   return [...ordered.filter((task) => task.status === "in_progress"), ...ordered.filter((task) => task.status === "paused")];
 }
 
-/** “聚焦”页：没归档、有进行中或已暂停任务的卡片，按卡片状态分两区，最近动过的在前（聚焦-1、聚焦-2）。 */
+/** “聚焦”页：没归档、有进行中或已暂停任务的卡片，按卡片状态分两区，高优的在前，再看最近动过（聚焦-1、聚焦-2）。 */
 export function buildFocus(ws: Workspace): FocusView {
   const summaries = summarizeWorkspace(ws);
   const times = activityByCard(ws);
@@ -57,7 +60,7 @@ export function buildFocus(ws: Workspace): FocusView {
         streams: streamsOf(card.id),
         lastActiveAt: lastActiveAt(card, times.get(card.id)),
       }))
-      .toSorted((a, b) => (a.lastActiveAt === b.lastActiveAt ? byCreation(a.card, b.card) : a.lastActiveAt > b.lastActiveAt ? -1 : 1));
+      .toSorted((a, b) => rush(a) - rush(b) || (a.lastActiveAt === b.lastActiveAt ? byCreation(a.card, b.card) : a.lastActiveAt > b.lastActiveAt ? -1 : 1));
   return { active: inStatus("in_progress"), paused: inStatus("paused") };
 }
 

@@ -28,12 +28,14 @@ describe("聚焦", () => {
     expect(buildFocus(ws).paused).toEqual([]);
   });
 
-  it("聚焦-2 最近动过的排前面，不管优先级", () => {
+  it("聚焦-2 高优的排前面，其余按最近动过，普通和低优不分先后", () => {
     const ws = sampleWorkspace();
     addCard(ws, "a", { priority: "low" });
     addCard(ws, "b", { priority: "high" });
-    ws.notes.push({ ...ws.notes[0]!, id: "n2", targetType: "card", targetId: "a", createdAt: T9 });
-    expect(buildFocus(ws).active.map(({ card }) => card.id)).toEqual(["a", "b"]);
+    addCard(ws, "c", { priority: "normal" });
+    addCard(ws, "d", { priority: "high" });
+    for (const [id, createdAt] of [["a", T9], ["d", T9]] as const) ws.notes.push({ ...ws.notes[0]!, id: `n${id}`, targetType: "card", targetId: id, createdAt });
+    expect(buildFocus(ws).active.map(({ card }) => card.id)).toEqual(["d", "b", "a", "c"]);
   });
 
   it("聚焦-9 先选进行中的任务流和任务，再选已暂停的", () => {

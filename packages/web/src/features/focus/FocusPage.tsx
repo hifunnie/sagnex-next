@@ -8,6 +8,7 @@ import { CreateCardDialog } from "../shared/CreateCardDialog";
 import { RestoreButton } from "../shared/RestoreBackup";
 import { DueButton } from "./DueButton";
 import { FocusCardItem } from "./FocusCardItem";
+import { useHeldOrder } from "./hold";
 
 /** 补-5：一张卡片都没有，多半是刚开始用，或者换了电脑。 */
 function FirstUse({ workspace }: Pick<Loaded, "workspace">) {
@@ -32,7 +33,9 @@ export function FocusPage(data: Loaded) {
 
 function Focus({ workspace, settings }: Loaded) {
   const today = useToday();
-  const { active, paused } = useMemo(() => buildFocus(workspace), [workspace]);
+  const view = useMemo(() => buildFocus(workspace), [workspace]);
+  const active = useHeldOrder(view.active);
+  const paused = useHeldOrder(view.paused);
   const grid = (views: readonly FocusCardView[]) => (
     <CardGrid>
       {views.map((view) => (

@@ -34,8 +34,8 @@ test("顶-1 左边三个页面，右边搜索、设置、新建；换页面时�
   await expect(page.getByRole("heading", { name: "正在进行" })).toBeVisible();
 });
 
-test("聚焦-1 聚焦-2 分正在进行和已暂停两区，最近动过的在前，不含已归档和没开始的", async ({ page }) => {
-  expect(await names(page, "正在进行")).toEqual(["春节去云南", "搭建个人博客"]);
+test("聚焦-1 聚焦-2 分正在进行和已暂停两区，高优的在前，不含已归档和没开始的", async ({ page }) => {
+  expect(await names(page, "正在进行")).toEqual(["搭建个人博客", "春节去云南"]);
   expect(await names(page, "已暂停")).toEqual(["搬家整理"]);
   await expect(page.getByText("换新手机")).toHaveCount(0);
   await expect(page.getByText("读书计划")).toHaveCount(0);
