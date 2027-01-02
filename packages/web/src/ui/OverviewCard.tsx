@@ -79,10 +79,13 @@ export function OverviewCard(props: OverviewCardProps) {
   );
 }
 
-export type GraphCardProps = Pick<OverviewCardProps, "title" | "status" | "archived" | "tags" | "done" | "total" | "onOpen">;
+export type GraphCardProps = Pick<OverviewCardProps, "title" | "status" | "archived" | "tags" | "done" | "total" | "onOpen"> & {
+  /** 不符合筛选的：标签的位置写它的状态（关系图-6） */
+  outside?: boolean;
+};
 
 /** 关系图里的小卡片。 */
-export function GraphCard({ title, status, archived = false, tags, done, total, onOpen }: GraphCardProps) {
+export function GraphCard({ title, status, archived = false, tags, done, total, onOpen, outside = false }: GraphCardProps) {
   return (
     <Card status={status} archived={archived} lift>
       <div className={styles.small}>
@@ -90,7 +93,7 @@ export function GraphCard({ title, status, archived = false, tags, done, total, 
           <StatusMark status={status} />
           <Progress done={done} total={total} />
         </CardHead>
-        <TagRow tags={tags} max={2} />
+        {outside ? <TagRow tags={[]}>{archived ? <Chip>已归档</Chip> : <StatusChip status={status} />}</TagRow> : <TagRow tags={tags} max={2} />}
       </div>
     </Card>
   );

@@ -273,11 +273,14 @@ test("打开页面没有报错", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("关系图-2 线的粗细分三档：1 个、2–3 个、4 个以上", async ({ page }) => {
-  const lines = section(page, "查找和关系图").locator("svg[data-weight]");
+test("关系图-2 关系图-6 线都一样细，2 个以上写数字；不符合筛选的变淡", async ({ page }) => {
+  const map = section(page, "查找和关系图").getByRole("group", { name: "关系图" });
+  const lines = map.locator("svg[data-edge]");
   await expect(lines).toHaveCount(4);
-  const widths = await lines.evaluateAll((all) => all.map((el) => getComputedStyle(el).strokeWidth));
-  expect(widths).toEqual(["1.6px", "3px", "5px", "1.6px"]);
+  const looks = await lines.evaluateAll((all) => all.map((el) => getComputedStyle(el)).map((style) => [style.strokeWidth, style.strokeDasharray]));
+  expect(new Set(looks.map(String)).size).toBe(1);
+  await expect(map.getByRole("button", { name: /个关联$/ })).toHaveText(["", "2", "4", ""]);
+  await expect(map.locator('[data-node][data-look="quiet"]')).toHaveCount(1);
 });
 
 test("件-8 弹窗后面只变暗，不模糊", async ({ page }) => {

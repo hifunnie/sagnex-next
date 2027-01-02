@@ -1,8 +1,8 @@
-import { buildCardGraph, type CardEdge, type CardOverview, titleOf, type Workspace } from "@sagnex/domain";
+import { buildCardGraph, type CardEdge, type CardOverview, overviewOf, titleOf, type Workspace } from "@sagnex/domain";
 import { useMemo } from "react";
 import { moveCard, setOverview, useOverview } from "@/data/overview";
 import { openCard } from "@/data/route";
-import { CardGrid, GraphCard, type GraphEdge, GraphMap, SectionHead } from "@/ui";
+import { Button, CardGrid, FindCount, GraphCard, type GraphEdge, GraphMap, type GraphNode, SectionHead } from "@/ui";
 import { CardItem, CardPreview } from "./CardItem";
 
 /** 点线后列出具体是哪几项有关（关系图-4）。点一项，打开它在前一张卡片里的那一端。 */
@@ -22,33 +22,51 @@ function edgeOf({ id, a, b, links }: CardEdge): GraphEdge {
   return { id, a, b, count: links.length, title, groups: [{ items }] };
 }
 
-export function GraphView({ workspace, views }: { workspace: Workspace; views: readonly CardOverview[] }) {
+/** 上面一行：有几张，几张是因为有关联才画的；拖过以后才有“重新排布”（关系图-5、关系图-6）。 */
+function GraphCount({ cards, around, moved }: { cards: number; around: number; moved: boolean }) {
+  return (
+    <FindCount>
+      共 {cards} 张卡片{around > 0 && `，另有 ${around} 张不符合筛选、但有关联，变淡显示`}
+      {moved && (
+        <Button small icon="arrange" onClick={() => setOverview({ moved: new Map() })}>
+          重新排布
+        </Button>
+      )}
+    </FindCount>
+  );
+}
+
+const nodeOf = (view: CardOverview, quiet: boolean): GraphNode => {
+  const { card, summary, tags } = view;
+  const content = <GraphCard {...summary} title={card.title} archived={card.archivedAt !== null} tags={tags} outside={quiet} onOpen={() => openCard(card.id)} />;
+  return { id: card.id, title: card.title, content, preview: <CardPreview view={view} />, quiet };
+};
+
+export function GraphView({ workspace, views, today }: { workspace: Workspace; views: readonly CardOverview[]; today: string }) {
   const { moved } = useOverview();
-  const { edges, linked, alone } = useMemo(() => {
-    // 和排序无关，换排序时卡片位置不变。
-    const graph = buildCardGraph(workspace, views.map(({ card }) => card.id).toSorted());
-    return { ...graph, edges: graph.edges.map(edgeOf) };
-  }, [workspace, views]);
-  const nodes = views
-    .filter(({ card }) => linked.includes(card.id))
-    .toSorted((x, y) => (x.card.id < y.card.id ? -1 : 1))
-    .map((view) => {
-      const { card, summary, tags } = view;
-      const content = <GraphCard {...summary} title={card.title} archived={card.archivedAt !== null} tags={tags} onOpen={() => openCard(card.id)} />;
-      return { id: card.id, title: card.title, content, preview: <CardPreview view={view} /> };
-    });
+  const { edges, nodes, around, alone } = useMemo(() => {
+    const graph = buildCardGraph(workspace, views.map(({ card }) => card.id));
+    const inside = views.filter(({ card }) => graph.linked.includes(card.id)).map((view) => nodeOf(view, false));
+    const outside = overviewOf(workspace, graph.around, today).map((view) => nodeOf(view, true));
+    return {
+      edges: graph.edges.map(edgeOf),
+      // 和排序无关，换排序时卡片位置不变。
+      nodes: [...inside, ...outside].toSorted((x, y) => (x.id < y.id ? -1 : 1)),
+      around: outside.length,
+      alone: views.filter(({ card }) => graph.alone.includes(card.id)),
+    };
+  }, [workspace, views, today]);
   return (
     <>
-      {nodes.length > 0 && <GraphMap nodes={nodes} edges={edges} moved={moved} onMove={moveCard} onReset={() => setOverview({ moved: new Map() })} />}
+      <GraphCount cards={views.length} around={around} moved={nodes.some(({ id }) => moved.has(id))} />
+      {nodes.length > 0 && <GraphMap nodes={nodes} edges={edges} moved={moved} onMove={moveCard} />}
       {alone.length > 0 && (
-        <section aria-label="还没有关联的卡片">
-          <SectionHead title="还没有关联的卡片" count={alone.length} />
+        <section aria-label="和别的卡片没有关联">
+          <SectionHead title="和别的卡片没有关联" count={alone.length} />
           <CardGrid>
-            {views
-              .filter(({ card }) => alone.includes(card.id))
-              .map((view) => (
-                <CardItem key={view.card.id} workspace={workspace} view={view} />
-              ))}
+            {alone.map((view) => (
+              <CardItem key={view.card.id} workspace={workspace} view={view} />
+            ))}
           </CardGrid>
         </section>
       )}

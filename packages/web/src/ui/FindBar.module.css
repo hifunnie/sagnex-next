@@ -10,9 +10,16 @@
 }
 
 .count {
-  margin-bottom: var(--space-6);
+  display: flex;
+  align-items: center;
+  min-height: var(--height-small);
+  margin-bottom: var(--space-4);
   color: var(--text-soft);
   font-size: var(--size-small);
+}
+
+.count button {
+  margin-left: auto;
 }
 
 .box {

@@ -4,7 +4,7 @@ import type { Scope, Workspace } from "../model/workspace.ts";
 import { filterName, PRESETS, sameFilter } from "../rules/filters.ts";
 import { sampleWorkspace } from "../testing.ts";
 import { buildCardGraph } from "./card-graph.ts";
-import { buildOverview, recentCards, type Sort } from "./overview.ts";
+import { buildOverview, overviewOf, recentCards, type Sort } from "./overview.ts";
 
 const TODAY = "2026-12-30";
 const options = { today: TODAY, dueDays: 14 };
@@ -75,8 +75,31 @@ describe("关系图", () => {
     const all = buildCardGraph(ws, ["c1", "c2", "c3", "c4"]);
     expect(all.edges.map(({ id, links }) => [id, links.length])).toEqual([["c1 c2", 2], ["c2 c3", 1]]);
     expect(all.edges[0]?.links.map(({ ends }) => ends.map(({ target }) => target.id))).toEqual([["t4", "c2"], ["s1", "y2"]]);
-    expect([all.linked, all.alone]).toEqual([["c1", "c2", "c3"], ["c4"]]);
-    // c3 只和筛选外的 c2 有关联，不算。
-    expect(buildCardGraph(ws, ["c1", "c3"])).toEqual({ edges: [], linked: [], alone: ["c1", "c3"] });
+    expect([all.linked, all.around, all.alone]).toEqual([["c1", "c2", "c3"], [], ["c4"]]);
+  });
+
+  it("关系图-6 关联的另一张不符合筛选时也画，只画直接有关联的", () => {
+    const ws = fourCards();
+    link(ws, "l2", ["task", "t4"], ["card", "c2"]);
+    link(ws, "l3", ["card", "c2"], ["card", "c3"]);
+    const { edges, ...cards } = buildCardGraph(ws, ["c1", "c4"]);
+    expect(edges.map(({ id }) => id)).toEqual(["c1 c2"]);
+    expect(cards).toEqual({ linked: ["c1"], around: ["c2"], alone: ["c4"] });
+    expect(overviewOf(ws, cards.around, TODAY).map(({ card, links }) => [card.id, links])).toEqual([["c2", 2]]);
+  });
+
+  it("关系图-1 卡片、任务流、任务任意搭配的关联都画，做完或归档了也画", () => {
+    const ids = { card: ["c1", "c2"], stream: ["s1", "x2"], task: ["t4", "y2"] } as const;
+    for (const one of ["card", "stream", "task"] as const) {
+      for (const two of ["card", "stream", "task"] as const) {
+        for (const archivedAt of [null, `${TODAY}T01:00:00.000Z`]) {
+          const ws = fourCards();
+          ws.softLinks = [];
+          Object.assign(ws.cards.find(({ id }) => id === "c2")!, { archivedAt });
+          link(ws, "l", [one, ids[one][0]], [two, ids[two][1]]);
+          expect(buildCardGraph(ws, ["c1"]).edges.map(({ id }) => id), `${one} ${two} ${archivedAt}`).toEqual(["c1 c2"]);
+        }
+      }
+    }
   });
 });

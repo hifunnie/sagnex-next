@@ -1,4 +1,4 @@
-/* 页面总是铺满，多宽由里面的内容自己决定（通-7）。 */
+/* 每一页的正文一样宽（通-7）。 */
 .page {
   padding: var(--space-9) var(--page-side) var(--space-13);
 }
@@ -27,7 +27,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
   gap: var(--space-8);
 }
 
@@ -55,6 +55,7 @@
 @media (min-width: 721px) {
   .page[data-beside="true"] {
     margin-right: var(--width-drawer);
+    padding-right: var(--bar-side);
   }
 }
 

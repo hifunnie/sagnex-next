@@ -33,14 +33,16 @@ function wrap(sizes: readonly Size[], limit: number, gap: number): Packed {
   return { points, width, height: y + rowHeight };
 }
 
-/** 把大小不同的方块排成几行，整体尽量接近 aspect（宽除以高），这样缩放后最大。 */
-export function packRows(sizes: readonly Size[], aspect: number, gap: number): Packed {
+/** 把大小不同的方块排成几行，整体尽量接近 aspect（宽除以高），这样缩放后最大。most 是最宽能到多少。 */
+export function packRows(sizes: readonly Size[], aspect: number, gap: number, most = Infinity): Packed {
   const widest = Math.max(0, ...sizes.map((size) => size.width));
   const total = sizes.reduce((sum, size) => sum + size.width + gap, 0);
   let best = wrap(sizes, widest, gap);
   const need = ({ width, height }: Size) => Math.max(width / aspect, height);
   for (let step = 1; step <= TRIES; step += 1) {
-    const next = wrap(sizes, widest + ((total - widest) * step) / TRIES, gap);
+    const limit = widest + ((total - widest) * step) / TRIES;
+    if (limit > most) break;
+    const next = wrap(sizes, limit, gap);
     if (need(next) < need(best)) best = next;
   }
   return best;

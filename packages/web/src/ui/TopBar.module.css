@@ -6,7 +6,7 @@
   align-items: center;
   gap: var(--space-3);
   height: var(--height-topbar);
-  padding: 0 var(--page-side);
+  padding: 0 var(--bar-side);
   border-bottom: 1px solid var(--line-soft);
   background: var(--bg-topbar);
   backdrop-filter: blur(10px);

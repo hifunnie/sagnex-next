@@ -20,7 +20,7 @@ const NAMES = [
   "past-trail",
   "past-flow",
   "past-glow",
-  "past-link",
+  "soft-link",
 ] as const;
 
 export type Paint = Record<(typeof NAMES)[number], string>;

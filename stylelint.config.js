@@ -1,5 +1,5 @@
 const onlyTokens = (prefix, ...others) => [`/^var\\(--${prefix}-[\\w-]+\\)$/`, ...others];
-const spacing = "/^((var\\(--(space-\\d+|width-drawer|page-side)\\)|0|auto)\\s?)+$/";
+const spacing = "/^((var\\(--(space-\\d+|width-drawer|(?:page|bar)-side)\\)|0|auto)\\s?)+$/";
 /** 外边距还可以是负的，用来收回多留的内边距 */
 const pullBack = "/^calc\\(-1 \\* var\\(--space-\\d+\\)\\)$/";
 

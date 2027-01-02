@@ -5,7 +5,7 @@ import styles from "./Layout.module.css";
 import { Count, StatusMark } from "./Marks";
 import { useGradual } from "./use-gradual";
 
-/** 页面的内容区，总是铺满，左右边距一样（通-7、通-8）。beside 表示右边开着抽屉，要让出位置（抽屉-1）。 */
+/** 页面的正文，每一页一样宽（通-7）。beside 表示右边开着抽屉，要让出位置（抽屉-1）。 */
 export function Page({ beside, children }: { beside?: boolean; children: ReactNode }) {
   return (
     <main className={styles.page} data-beside={beside}>
@@ -30,7 +30,7 @@ export function SectionHead({ title, status, count, children }: { title: string;
 /** 一批画几张卡片，够满一屏 */
 const BATCH = 24;
 
-/** 卡片网格：每张至少 390 宽，放得下就多排几列。 */
+/** 卡片网格：每张至少 380 宽，放得下就多排几列。 */
 export function CardGrid({ children }: { children: readonly ReactNode[] }) {
   const count = useGradual(children.length, BATCH);
   return <div className={styles.grid}>{children.slice(0, count)}</div>;

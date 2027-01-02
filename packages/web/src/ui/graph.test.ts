@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layoutGraph } from "./graph-layout";
+import { graphLine } from "./graph-line";
 import { arrange, settle } from "./graph-settle";
 import { packRows, type Point } from "./pack";
 
@@ -32,7 +33,7 @@ describe("关系图-5 卡片的位置", () => {
   });
 
   it("线不从别的卡片下面穿过", () => {
-    for (const edges of ["ab bc", "ab bc cd de", "ab ac ad ae", "ab bc ca cd de"]) {
+    for (const edges of ["ab bc", "ab bc cd de", "ab ac ad ae", "ab bc ca cd de", "ab ac ad be de"]) {
       const at = layout("abcde", edges);
       for (const { a, b } of pairs(edges)) expect(runsUnder(at, a, b), `${edges}：${a}${b}`).toBe(false);
     }
@@ -70,10 +71,37 @@ describe("关系图-5 卡片的位置", () => {
   });
 });
 
+describe("关系图-7 图有多高就占多高", () => {
+  it("几组卡片一行放不下时换行，不超出左右；上面从头开始，左右居中", () => {
+    for (const width of [500, 640, 900]) {
+      const at = [...layout("abcdefghij", "ab bc cd ef gh ij", { width, height: 420 }).values()];
+      expect(Math.max(...at.map(({ x }) => x)) + CARD.width, `${width}`).toBeLessThanOrEqual(width);
+      expect(Math.min(...at.map(({ y }) => y))).toBe(12);
+    }
+    const [one, two] = [...layout("ab", "ab").values()].toSorted((a, b) => a.x - b.x);
+    expect(one!.x).toBe(900 - two!.x - CARD.width);
+  });
+});
+
+describe("关系图-2 线停在卡片边上", () => {
+  it("横着、竖着、斜着都从边到边，中间写数字的地方在两头之间", () => {
+    const from = { x: 200, y: 200 };
+    for (const to of [{ x: 400, y: 200 }, { x: 200, y: 400 }, { x: 0, y: 90 }]) {
+      const { ends, middle } = graphLine(from, to, CARD);
+      for (const [index, card] of [from, to].entries()) {
+        const [dx, dy] = [Math.abs(ends[index]!.x - card.x - 50) / 50, Math.abs(ends[index]!.y - card.y - 25) / 25];
+        expect(Math.max(dx, dy)).toBeCloseTo(1);
+      }
+      expect(Math.hypot(middle.x - (ends[0].x + ends[1].x) / 2, middle.y - (ends[0].y + ends[1].y) / 2)).toBeLessThan(10);
+    }
+  });
+});
+
 it("大小不同的方块排成接近窗口形状的几行", () => {
   const boxes = Array.from({ length: 6 }, () => CARD);
   const wide = packRows(boxes, 3, 0);
   expect([wide.width, wide.height]).toEqual([300, 100]);
   expect(packRows(boxes, 0.5, 0).width).toBe(100);
+  expect(packRows(boxes, 3, 0, 250).width).toBe(200);
   expect(packRows([], 1, 10)).toEqual({ points: [], width: 0, height: 0 });
 });

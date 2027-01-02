@@ -30,7 +30,7 @@ export function AllPage({ workspace, settings: { dueDays } }: Loaded) {
     <Page>
       <FilterRow workspace={workspace} />
       {views.length === 0 && <Nothing filter={filter} workspace={workspace} />}
-      {views.length > 0 && view === "graph" && <GraphView workspace={workspace} views={views} />}
+      {views.length > 0 && view === "graph" && <GraphView workspace={workspace} views={views} today={today} />}
       {views.length > 0 && view === "cards" && (
         <>
           <FindCount>共 {views.length} 张卡片</FindCount>

@@ -92,7 +92,9 @@ test("全部-6 切换卡片和关系图、去别的页面再回来，条件不�
   await box(page).fill("博客");
   await bar(page).getByRole("button", { name: "关系图" }).click();
   await expect(box(page)).toHaveValue("博客");
-  await expect(cards(page)).toHaveCount(1);
+  // 另外两张是和它有关联的，变淡（关系图-6）。
+  await expect(page.locator("[data-node]:not([data-look])")).toHaveCount(1);
+  await expect(page.locator('[data-node][data-look="quiet"]')).toHaveCount(2);
   await page.getByRole("navigation").getByRole("button", { name: "聚焦" }).click();
   await page.getByRole("navigation").getByRole("button", { name: "全部" }).click();
   await expect(box(page)).toHaveValue("博客");

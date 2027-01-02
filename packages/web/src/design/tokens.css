@@ -88,7 +88,7 @@
   --task-done-line: #D3DDD7;
   --task-done-bar: #A9C4B7;
 
-  /* “过去”的墨迹：做完的圆点、底的边和影子、还没走到的线、走过的墨色、流过的亮光、底下的光、关联、备注 */
+  /* “过去”的墨迹：做完的圆点、底的边和影子、还没走到的线、走过的墨色、流过的亮光、底下的光、备注 */
   --past-done: #60A88A;
   --past-edge: #9DBDAE;
   --past-shade: #14503C;
@@ -96,7 +96,9 @@
   --past-trail: #6FAE93;
   --past-flow: #7FDDB5;
   --past-glow: #26966A;
-  --past-link: #3C6E86;
+
+  /* 软关联的线和圆点：“过去”和关系图共用（关系图-2） */
+  --soft-link: #3C6E86;
 
   /* 标签的 8 种颜色 */
   --tag-emerald-ink: #0F6546;
@@ -164,8 +166,10 @@
 
   /* 宽度和高度 */
   --width-drawer: 408px;
-  /* 页面两边的边距，顶栏和内容都用它（通-8） */
-  --page-side: clamp(16px, 2vw, 48px);
+  /* 正文两边的留白：各 7.5%，正文就占 85%。要松紧只改这一个数（通-7） */
+  --page-side: 7.5vw;
+  /* 顶栏两边的边距（通-8） */
+  --bar-side: clamp(16px, 2vw, 48px);
   --height-topbar: 56px;
   --height-control: 34px;
   --height-small: 28px;
@@ -180,4 +184,11 @@
   --wait-arrive: 0.3s;
   --speed-undo: 6s;
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* 手机上正文只留很窄的边。 */
+@media (max-width: 720px) {
+  :root {
+    --page-side: 16px;
+  }
 }

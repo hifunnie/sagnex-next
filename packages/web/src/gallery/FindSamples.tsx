@@ -19,7 +19,8 @@ const edges: GraphEdge[] = PAIRS.map(([a, b, count]) => ({
 const nodes = CARDS.map((card, index) => ({
   id: String(index),
   title: card.title,
-  content: <GraphCard {...card} onOpen={say(`打开卡片“${card.title}”`)} />,
+  quiet: index === 4,
+  content: <GraphCard {...card} outside={index === 4} onOpen={say(`打开卡片“${card.title}”`)} />,
   preview: <OverviewCard {...card} preview onOpen={say(`打开卡片“${card.title}”`)} />,
 }));
 
@@ -32,7 +33,7 @@ export function FindSamples() {
   const [moved, setMoved] = useState<ReadonlyMap<string, { x: number; y: number }>>(new Map());
   const [searching, setSearching] = useState(false);
   return (
-    <Section title="查找和关系图" about="选好的条件是搜索框里的小块；关系图里两张卡片之间只有一条线，越粗关联越多。">
+    <Section title="查找和关系图" about="选好的条件是搜索框里的小块；关系图里两张卡片之间只有一条线，2 个以上写数字；不符合筛选的变淡。">
       <FindBar label="查找示例">
         <FindBox
           label="搜索卡片、任务或备注"
@@ -49,7 +50,7 @@ export function FindSamples() {
         <Segments label="显示方式" value={view} options={[{ value: "cards", text: "卡片" }, { value: "graph", text: "关系图" }]} onChange={setView} />
         <Button onClick={() => setSearching(true)}>打开搜索</Button>
       </FindBar>
-      <GraphMap nodes={nodes} edges={edges} moved={moved} onMove={(id, to) => setMoved(new Map(moved).set(id, to))} onReset={() => setMoved(new Map())} />
+      <GraphMap nodes={nodes} edges={edges} moved={moved} onMove={(id, to) => setMoved(new Map(moved).set(id, to))} />
       {searching && (
         <Finder
           title="搜索"

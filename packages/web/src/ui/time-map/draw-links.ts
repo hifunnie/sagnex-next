@@ -19,7 +19,7 @@ const plainOf = ({ look }: LinkMotion) => Math.max(0, PLAIN + (PLAIN - DIM) * Ma
 /** 动-9：从两端往中间连。 */
 function stroke(pen: Pen, { camera, paint }: Picture, { points }: LinkLine, { grown }: LinkMotion, width: number) {
   const thin = 1 / camera.zoom;
-  pen.strokeStyle = paint["past-link"];
+  pen.strokeStyle = paint["soft-link"];
   pen.lineWidth = width * thin;
   pen.setLineDash([4 * thin, 5 * thin]);
   if (grown === 1) drawPart(pen, points, 0, 1);
@@ -41,7 +41,7 @@ export function drawUnderLinks(pen: Pen, picture: Picture): void {
 /** 停在卡片边缘的小圆点。 */
 function drawEnds(pen: Pen, { camera, paint }: Picture, { link, points }: LinkLine, alpha: number) {
   pen.globalAlpha = alpha;
-  pen.fillStyle = paint["past-link"];
+  pen.fillStyle = paint["soft-link"];
   pen.strokeStyle = paint["bg-surface"];
   pen.lineWidth = 1.5 / camera.zoom;
   link.ends.forEach(({ taskId }, index) => {

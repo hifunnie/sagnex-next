@@ -88,6 +88,11 @@ export function buildOverview(ws: Workspace, filter: Filter, sort: Sort, options
   return describeCards(ws, findCards(ws, filter, options), filter.keyword, options.today).toSorted(sorter(ws, sort));
 }
 
+/** 指定的几张卡片在“全部”里显示什么，不管符不符合筛选（关系图-6）。 */
+export function overviewOf(ws: Workspace, ids: readonly string[], today: Ymd): CardOverview[] {
+  return describeCards(ws, ws.cards.filter((card) => ids.includes(card.id)), "", today);
+}
+
 /** 最近动过的几张卡片，不含已归档的（顶-6）。 */
 export function recentCards(ws: Workspace, count: number): Card[] {
   const times = activityByCard(ws);

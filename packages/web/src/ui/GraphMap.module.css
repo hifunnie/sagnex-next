@@ -1,17 +1,7 @@
-.frame {
-  overflow: hidden;
-  margin-bottom: var(--space-10);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
-}
-
-.scroll {
-  height: calc(100dvh - 270px);
-  min-height: 420px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: radial-gradient(circle at 1px 1px, var(--line-soft) 1px, transparent 1.4px) 0 0 / 22px 22px var(--bg-subtle);
+/* 直接画在页面上（关系图-7）。窄屏放不下时，图自己左右滚动。 */
+.map {
+  margin-bottom: var(--space-9);
+  overflow-x: auto;
   scrollbar-color: var(--line-mid) transparent;
   scrollbar-width: thin;
 }
@@ -20,31 +10,28 @@
   position: relative;
 }
 
+/* 和“过去”里的关联同一个样子（关系图-2、过去-12）。 */
 .edge {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   fill: none;
+  opacity: 0.7;
   pointer-events: none;
-  stroke: var(--line-strong);
-  transition: opacity var(--speed-hover), stroke var(--speed-hover);
+  stroke: var(--soft-link);
+  stroke-dasharray: 4 5;
+  stroke-width: 1.4;
+  transition: opacity var(--speed-hover);
 }
 
-.edge[data-weight="1"] {
-  stroke-width: 1.6;
-}
-
-.edge[data-weight="2"] {
-  stroke-width: 3;
-}
-
-.edge[data-weight="3"] {
-  stroke-width: 5;
+.edge[data-look="quiet"] {
+  opacity: 0.45;
 }
 
 .edge[data-look="on"] {
-  stroke: var(--accent);
+  opacity: 1;
+  stroke-width: 2;
 }
 
 .edge[data-look="dim"] {
@@ -56,23 +43,60 @@
   cursor: pointer;
   pointer-events: stroke;
   stroke: transparent;
+  stroke-dasharray: none;
   stroke-width: 20;
+}
+
+.end {
+  position: absolute;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--bg-surface);
+  border-radius: var(--radius-round);
+  background: var(--soft-link);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity var(--speed-hover);
 }
 
 .middle {
   position: absolute;
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
   border-radius: var(--radius-round);
   transform: translate(-50%, -50%);
-}
-
-.node {
-  position: absolute;
   transition: opacity var(--speed-hover);
 }
 
-.node[data-look="dim"] {
+/* 2 个以上时写数字，盖住下面的线。 */
+.middle span {
+  min-width: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-round);
+  background: var(--bg-page);
+  color: var(--soft-link);
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-medium);
+  line-height: 20px;
+}
+
+/* 变淡的只是里面的卡片，底下垫着页面的颜色，穿过去的线不会透出来。 */
+.node {
+  position: absolute;
+  border-radius: var(--radius-card);
+  background: var(--bg-page);
+}
+
+.node[data-look="quiet"] .grip {
+  opacity: 0.6;
+}
+
+.node[data-look="dim"] .grip,
+.end[data-look="dim"],
+.middle[data-look="dim"] {
   opacity: 0.32;
 }
 
@@ -81,6 +105,7 @@
   height: 74px;
   cursor: grab;
   touch-action: none;
+  transition: opacity var(--speed-hover);
   user-select: none;
 }
 
@@ -94,40 +119,4 @@
 
 .grip button {
   cursor: inherit;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4) var(--space-8);
-  padding: var(--space-4) var(--space-6);
-  border-top: 1px solid var(--line-soft);
-  color: var(--text-soft);
-  font-size: var(--size-tiny);
-}
-
-.legend span {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.legend i {
-  width: 22px;
-  height: 1.6px;
-  border-radius: var(--radius-round);
-  background: var(--line-strong);
-}
-
-.legend i[data-weight="2"] {
-  height: 3px;
-}
-
-.legend i[data-weight="3"] {
-  height: 5px;
-}
-
-.legend button {
-  margin-left: auto;
 }

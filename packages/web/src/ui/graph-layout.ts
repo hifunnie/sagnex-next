@@ -77,10 +77,19 @@ function costOf(card: number, cells: Cells, links: readonly Link[]): number {
   return cost;
 }
 
-/** 一组卡片放进格子：先依次放好，再反复试着换到更好的格子，直到不能更好。 */
+/** 卡片不多时，换几种列数都排一遍，挑代价最小的：只排一种，有时换不出更好的。 */
+const FEW = 20;
+
 function placeGroup(ids: readonly string[], edges: readonly GraphEnds[], most: number, aspect: number): Cells {
   const links = edges.map(({ a, b }): Link => [ids.indexOf(a), ids.indexOf(b)]);
-  const columns = Math.max(2, Math.min(most, Math.ceil(Math.sqrt(ids.length * aspect))));
+  const fit = Math.max(2, Math.min(most, Math.ceil(Math.sqrt(ids.length * aspect))));
+  const tries = ids.length > FEW ? [fit] : [fit, fit - 1, fit + 1].filter((columns) => columns === fit || (columns >= 2 && columns <= most));
+  const cost = (cells: Cells) => links.reduce((sum, link) => sum + linkCost(link, cells, links), 0);
+  return tries.map((columns) => placeIn(columns, ids, links)).reduce((best, next) => (cost(next) < cost(best) - 1e-9 ? next : best));
+}
+
+/** 一组卡片放进格子：先依次放好，再反复试着换到更好的格子，直到不能更好。 */
+function placeIn(columns: number, ids: readonly string[], links: readonly Link[]): Cells {
   const rows = Math.ceil(ids.length / columns) + 1;
   const slots = Array.from({ length: columns * rows }, (_, index) => ({ x: index % columns, y: Math.floor(index / columns) }));
   const cells = slots.slice(0, ids.length);
@@ -111,24 +120,14 @@ function placeGroup(ids: readonly string[], edges: readonly GraphEnds[], most: n
 }
 
 /** 图的外框里留多少边 */
-const EDGE = 24;
-/** 地方宽裕时最多拉开几倍，太远了反而看不出关系 */
-const MAX_STRETCH = 1.6;
+const EDGE = 12;
 
 export interface GraphSizes {
   card: Size;
   /** 两张卡片之间至少隔多远 */
   gap: Size;
-  /** 图能用的地方 */
+  /** 图能用的地方。高度只用来决定往宽里还是往高里排 */
   frame: Size;
-}
-
-/** 从 0 开始的一排位置，拉开到合适的宽度并放到中间。 */
-function spread(most: number, room: number): (at: number) => number {
-  const free = room - 2 * EDGE;
-  const scale = most > 0 ? Math.min(MAX_STRETCH, Math.max(1, free / most)) : 1;
-  const start = EDGE + Math.max(0, (free - most * scale) / 2);
-  return (at) => Math.round(start + at * scale);
 }
 
 /** 算出关系图里每张卡片的左上角。同样的内容每次结果相同，卡片一定不重叠；一屏放不下时会超出外框。 */
@@ -146,12 +145,13 @@ export function layoutGraph(ids: readonly string[], edges: readonly GraphEnds[],
     };
     return { group, cells, left, top, size };
   });
-  const { points } = packRows(groups.map(({ size }) => size), frame.width / frame.height, 0);
+  const { points } = packRows(groups.map(({ size }) => size), frame.width / frame.height, 0, frame.width - 2 * EDGE + gap.width);
   const spots = groups.flatMap(({ group, cells, left, top }, index) => {
     const origin = points[index] ?? NOWHERE;
     return cells.map((cell, at) => ({ id: group[at] ?? "", x: origin.x + (cell.x - left) * step.x, y: origin.y + (cell.y - top) * step.y }));
   });
-  const x = spread(Math.max(0, ...spots.map((spot) => spot.x)), frame.width - card.width);
-  const y = spread(Math.max(0, ...spots.map((spot) => spot.y)), frame.height - card.height);
-  return new Map(spots.map((spot) => [spot.id, { x: x(spot.x), y: y(spot.y) }]));
+  // 左右放到中间，上面从头开始：图有多高就占多高（关系图-7）。
+  const wide = Math.max(0, ...spots.map((spot) => spot.x)) + card.width;
+  const left = Math.max(EDGE, Math.round((frame.width - wide) / 2));
+  return new Map(spots.map((spot) => [spot.id, { x: left + spot.x, y: EDGE + spot.y }]));
 }

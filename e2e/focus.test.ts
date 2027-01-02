@@ -41,12 +41,12 @@ test("聚焦-1 聚焦-2 分正在进行和已暂停两区，高优的在前，�
   await expect(page.getByText("读书计划")).toHaveCount(0);
 });
 
-test("聚焦-2 聚焦-3 样-2 卡片至少 390 宽，一样高，切换时高度不变，也不会左右滚动", async ({ page }) => {
+test("聚焦-2 聚焦-3 样-2 卡片至少 380 宽，一样高，切换时高度不变，也不会左右滚动", async ({ page }) => {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     const boxes = await page.getByRole("article").evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
     expect(new Set(boxes.map((box) => Math.round(box.height))).size, `${width}`).toBe(1);
-    if (width > 390) expect(Math.min(...boxes.map((box) => box.width))).toBeGreaterThanOrEqual(390);
+    if (width > 390) expect(Math.min(...boxes.map((box) => box.width))).toBeGreaterThanOrEqual(380);
     expect(new Set(boxes.map((box) => box.left)).size > 1).toBe(width > 768);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width} 能左右滚动`).toBe(true);
     const height = (await blog(page).boundingBox())!.height;

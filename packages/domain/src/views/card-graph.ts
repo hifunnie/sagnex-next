@@ -20,11 +20,13 @@ export interface CardGraph {
   edges: CardEdge[];
   /** 彼此有关联的卡片，画在图上 */
   linked: string[];
-  /** 没有关联的，放在图下面 */
+  /** 不符合筛选，但和上面的卡片有关联，变淡画出来（关系图-6） */
+  around: string[];
+  /** 和别的卡片没有关联的，放在图下面 */
   alone: string[];
 }
 
-/** 关系图（关系图-1）。cardIds 是符合筛选条件的卡片，和别的卡片的关联不算。 */
+/** 关系图（关系图-1）。cardIds 是符合筛选条件的卡片。一条线至少有一头是它们（关系图-6）。 */
 export function buildCardGraph(ws: Workspace, cardIds: readonly string[]): CardGraph {
   const placeOf = createPlacer(ws);
   const wanted = new Set(cardIds);
@@ -34,7 +36,7 @@ export function buildCardGraph(ws: Workspace, cardIds: readonly string[]): CardG
     if (!one?.place || !two?.place || one.place.card === two.place.card) continue;
     const ends = [one, two].toSorted((x, y) => ((x.place?.card.id ?? "") < (y.place?.card.id ?? "") ? -1 : 1)) as [EdgeEnd, EdgeEnd];
     const [a, b] = [ends[0].place.card.id, ends[1].place.card.id];
-    if (!wanted.has(a) || !wanted.has(b)) continue;
+    if (!wanted.has(a) && !wanted.has(b)) continue;
     const id = `${a} ${b}`;
     const edge = edges.get(id) ?? { id, a, b, links: [] };
     edge.links.push({ link, ends });
@@ -44,6 +46,7 @@ export function buildCardGraph(ws: Workspace, cardIds: readonly string[]): CardG
   return {
     edges: [...edges.values()],
     linked: cardIds.filter((id) => touched.has(id)),
+    around: [...touched].filter((id) => !wanted.has(id)).toSorted(),
     alone: cardIds.filter((id) => !touched.has(id)),
   };
 }

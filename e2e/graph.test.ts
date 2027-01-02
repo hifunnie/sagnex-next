@@ -22,21 +22,49 @@ test.beforeEach(async ({ page, program }) => {
 });
 
 test("关系图-1 有关联的在图里，没有的在下面；换了筛选跟着变", async ({ page }) => {
-  const alone = page.getByRole("region", { name: "还没有关联的卡片" });
+  const alone = page.getByRole("region", { name: "和别的卡片没有关联" });
   await expect(alone.getByRole("article")).toHaveCount(1);
   await expect(alone).toContainText("搬家整理");
   await page.getByRole("search").getByRole("textbox").fill("计划");
-  await expect(map(page)).toHaveCount(0);
-  await expect(alone).toContainText("读书计划");
+  // “读书计划”还在，和它有关联的那张不符合条件，变淡。
+  await expect(alone).toHaveCount(0);
+  await expect(map(page).getByRole("article")).toHaveCount(2);
+  await expect(node(page, "read")).not.toHaveAttribute("data-look");
+  await expect(node(page, "blog")).toHaveAttribute("data-look", "quiet");
 });
 
 test("关系图-2 两张卡片之间只有一条线，线不会动", async ({ page }) => {
-  const lines = map(page).locator("svg[data-weight]");
+  const lines = map(page).locator("svg[data-edge]");
   await expect(lines).toHaveCount(2);
   for (const line of await lines.all()) {
-    await expect(line).toHaveAttribute("data-weight", "1");
     expect(await line.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   }
+});
+
+test("关系图-6 关联的另一张归档了，线还在，变淡并写“已归档”，鼠标停上去恢复清楚", async ({ page, program }) => {
+  const done = await page.request.post(`${program.url}/api/commands/set-archived`, { headers: { origin: program.url }, data: { type: "card", id: "read", archived: true } });
+  expect(done.ok(), await done.text()).toBe(true);
+  await expect(node(page, "read")).toHaveAttribute("data-look", "quiet");
+  await expect(node(page, "read")).toContainText("已归档");
+  await expect(map(page).locator("svg[data-edge]")).toHaveCount(2);
+  await expect(page.getByText("另有 1 张不符合筛选、但有关联")).toBeVisible();
+  const clear = () =>
+    node(page, "read").getByRole("article").first().evaluate((el) => {
+      let least = 1;
+      for (let at: Element | null = el; at && !at.hasAttribute("data-node"); at = at.parentElement) least = Math.min(least, Number(getComputedStyle(at).opacity));
+      return least;
+    });
+  await expect.poll(clear).toBeLessThan(0.7);
+  await node(page, "read").hover();
+  await expect.poll(clear).toBe(1);
+});
+
+test("关系图-7 没有外框和底纹，图多高就占多高，不用上下滚动图", async ({ page }) => {
+  const look = await map(page).evaluate((el) => {
+    const { borderStyle, backgroundImage } = getComputedStyle(el);
+    return [borderStyle, backgroundImage, el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth];
+  });
+  expect(look).toEqual(["none", "none", 0, 0]);
 });
 
 test("关系图-3 停留时显示和“全部”里一样的卡片，突出有关的，其他变淡，不挡住有关的卡片", async ({ page }) => {
@@ -121,6 +149,7 @@ test("关系图-4 点线列出是哪几项有关，点一项打开它；点卡�
 
 test("关系图-5 拖动后停在新位置，不算点击，也盖不住别的卡片；可以重新排布", async ({ page }) => {
   const before = await at(page, "trip");
+  await expect(button(page, "重新排布")).toHaveCount(0);
   await drag(page, "trip", 60, 90);
   await expect(page).toHaveURL(/\/all$/);
   const after = await at(page, "trip");
