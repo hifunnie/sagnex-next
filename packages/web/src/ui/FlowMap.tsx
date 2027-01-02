@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef } from "react";
+import { isCalm } from "@/design";
 import { aboutSpots, belongPath, type Box, CORNER, type FlowLink, layoutFlow, pathOf } from "./flow-layout";
 import styles from "./FlowMap.module.css";
 import { LinkNote } from "./LinkNote";
@@ -16,6 +17,8 @@ const GUTTER = 28;
 const TRUNK = 1 - GUTTER;
 /** 右边多留一点，“+”才不会被截掉。 */
 const ROOM = 16;
+/** 上面留的空，和样式里的一样。节点在上面一行时，竖线从这里开始 */
+const TOP = 18;
 
 export interface FlowNode {
   id: string;
@@ -32,24 +35,33 @@ export interface FlowMapProps {
   nodes: readonly FlowNode[];
   links: readonly FlowLink[];
   selectedId: string | null;
+  /** 第几次从别处跳到选中的任务，0 表示不是（抽屉-13） */
+  jump?: number;
 }
 
 const middle = (box: Box | undefined) => (box ? box.top + box.height / 2 : 0);
 
 /** 一条任务流：左边是它的节点，右边是先后图。比屏幕宽时只有先后图左右滚动，节点不动（详情-5、详情-21）。 */
-export function FlowMap({ root, nodes, links, selectedId }: FlowMapProps) {
+export function FlowMap({ root, nodes, links, selectedId, jump = 0 }: FlowMapProps) {
   const scroll = useRef<HTMLDivElement>(null);
+  const settled = useRef(false);
   const layout = useMemo(() => layoutFlow(nodes.map(({ id, folded, tall }) => ({ id, ...(folded ? FOLD : tall ? TALL : TASK) })), links, GAPS), [nodes, links]);
   const folds = new Set(nodes.filter((node) => node.folded).map((node) => node.id));
   const { left, top } = (selectedId !== null && layout.boxes.get(selectedId)) || {};
 
-  // 抽屉-1：选中的，或者选中后位置变了，都滚动到看得见的地方。
+  // 抽屉-1：选中的，或者选中后位置变了，都滚动到看得见的地方；从别处跳过来的放到中间（抽屉-13）。
   useEffect(() => {
     if (left === undefined || top === undefined) return;
-    const calm = document.documentElement.hasAttribute("data-calm");
+    const smooth = settled.current && !isCalm();
     const selected = scroll.current?.querySelector("[data-selected-node]");
-    selected?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: calm ? "auto" : "smooth" });
-  }, [selectedId, left, top]);
+    selected?.scrollIntoView({ block: jump > 0 ? "center" : "nearest", inline: "nearest", behavior: smooth ? "smooth" : "auto" });
+  }, [selectedId, left, top, jump]);
+
+  // 放在滚动的后面：刚打开这一页时直接到位，不用看着它滚过去。
+  useEffect(() => {
+    settled.current = true;
+    return () => void (settled.current = false);
+  }, []);
 
   const first = middle(layout.starts[0]);
   const last = middle(layout.starts.at(-1));
@@ -72,7 +84,7 @@ export function FlowMap({ root, nodes, links, selectedId }: FlowMapProps) {
               <path d={belongPath(layout.starts, TRUNK)} />
             </g>
             <g data-belong="above">
-              <path d={belongPath(layout.starts, TRUNK, -above - ROOM / 2)} />
+              <path d={belongPath(layout.starts, TRUNK, -above - TOP)} />
             </g>
             {layout.routes.map(({ link: { from, to }, boxes }) => {
               const end = boxes.at(-1);

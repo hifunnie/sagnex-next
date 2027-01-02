@@ -1,9 +1,14 @@
-/* 样-3：同一个状态的颜色只在这里搭配一次。加上 data-status 的地方，里面用 --st-* 取色。 */
+/* 样-3：同一个状态的颜色只在这里搭配一次。加上 data-status 的地方，里面用 --st-* 取色。
+   任务卡片的样子也只在这里搭配（样-9）：--st-block 底、--st-edge 边、--st-bar 竖条、--st-about 说明。 */
 [data-status="todo"] {
   --st-ink: var(--todo-ink);
   --st-mark: var(--todo-mark);
   --st-soft: var(--todo-soft);
   --st-line: var(--todo-line);
+  --st-block: var(--bg-surface);
+  --st-edge: var(--todo-line);
+  --st-bar: var(--todo-mark);
+  --st-about: var(--text-about);
 }
 
 [data-status="in_progress"] {
@@ -11,6 +16,10 @@
   --st-mark: var(--doing-mark);
   --st-soft: var(--doing-soft);
   --st-line: var(--doing-line);
+  --st-block: var(--task-doing-bg);
+  --st-edge: var(--task-doing-line);
+  --st-bar: var(--doing-mark);
+  --st-about: var(--text-about-doing);
 }
 
 [data-status="paused"] {
@@ -18,6 +27,10 @@
   --st-mark: var(--paused-mark);
   --st-soft: var(--paused-soft);
   --st-line: var(--paused-line);
+  --st-block: var(--task-paused-bg);
+  --st-edge: var(--task-paused-line);
+  --st-bar: var(--paused-mark);
+  --st-about: var(--text-about-paused);
 }
 
 [data-status="done"] {
@@ -25,6 +38,10 @@
   --st-mark: var(--done-mark);
   --st-soft: var(--done-soft);
   --st-line: var(--done-line);
+  --st-block: var(--task-done-bg);
+  --st-edge: var(--task-done-line);
+  --st-bar: var(--task-done-bar);
+  --st-about: var(--text-about-done);
 }
 
 [data-status="empty"] {
@@ -36,4 +53,5 @@
 
 [data-status] {
   --st-ring: 0 0 0 3px var(--st-line);
+  --st-picked: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--st-mark);
 }

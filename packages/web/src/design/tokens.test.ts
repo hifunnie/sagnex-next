@@ -36,10 +36,9 @@ const pairs = [
   ...["--accent-deep", "--danger", "--paused-ink"].flatMap((ink) => ["--bg-surface", "--bg-floating", ...CARD_BGS].map((bg) => [ink, bg])),
   ["--text-about", "--bg-surface"],
   ["--text-about-paused", "--task-paused-bg"],
-  ["--text-about-paused", "--node-paused-bg"],
-  ["--text-about-doing", "--node-doing-bg"],
-  ["--text-about-done", "--node-done-bg"],
-  ...["doing", "paused", "done"].flatMap((status) => ["--text-main", "--text-faint", "--danger", "--paused-ink", `--${status}-ink`].map((ink) => [ink, `--node-${status}-bg`])),
+  ["--text-about-doing", "--task-doing-bg"],
+  ["--text-about-done", "--task-done-bg"],
+  ...["doing", "paused", "done"].flatMap((status) => ["--text-main", "--text-faint", "--danger", "--paused-ink", `--${status}-ink`].map((ink) => [ink, `--task-${status}-bg`])),
   ["--accent-deep", "--bg-head"],
   ["--accent-deep", "--accent-soft"],
   ["--danger", "--danger-soft"],
@@ -76,7 +75,7 @@ describe("总控", () => {
     for (const color of colorsOf(bg)) expect(contrast(colorsOf(ink)[0] ?? "", color)).toBeGreaterThanOrEqual(MIN_CONTRAST);
   });
 
-  it("通-1 动画时间：鼠标经过 0.15、浮层 0.16、抽屉 0.24、字幕 0.3 秒", () => {
-    expect(["hover", "floating", "drawer", "roll"].map((name) => tokens.get(`--speed-${name}`))).toEqual(["0.15s", "0.16s", "0.24s", "0.3s"]);
+  it("通-1 动画时间：鼠标经过 0.15、浮层 0.16、抽屉 0.24、字幕 0.3、光圈散开 0.8 秒", () => {
+    expect(["hover", "floating", "drawer", "roll", "arrive"].map((name) => tokens.get(`--speed-${name}`))).toEqual(["0.15s", "0.16s", "0.24s", "0.3s", "0.8s"]);
   });
 });

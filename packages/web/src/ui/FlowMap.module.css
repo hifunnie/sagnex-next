@@ -33,11 +33,12 @@
   content: "";
 }
 
-/* 下面留的空刚好放得下选中时的阴影，所以两条任务流之间不用再隔开。 */
+/* 上面多留的空给选中时的光圈，再用负的外边距收回来，位置不变。下面留的空放得下阴影，所以两条任务流之间不用再隔开。 */
 .scroll {
   flex: 1;
   min-width: 0;
-  padding: var(--space-4) var(--space-2) var(--space-12) 0;
+  margin-top: calc(-1 * var(--space-5));
+  padding: var(--space-8) var(--space-2) var(--space-12) 0;
   overflow: auto hidden;
   scrollbar-color: var(--line-mid) transparent;
   scrollbar-width: thin;
@@ -132,6 +133,7 @@
 
   .scroll {
     flex: none;
+    margin-top: 0;
   }
 
   .map > svg [data-belong="side"] {

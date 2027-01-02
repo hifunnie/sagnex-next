@@ -78,6 +78,7 @@ button:disabled {
   --speed-floating: 0s;
   --speed-drawer: 0s;
   --speed-roll: 0s;
+  --speed-arrive: 0s;
 }
 
 /* 设置-4：默认只变暗，免得配置低的电脑卡顿。 */

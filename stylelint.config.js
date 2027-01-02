@@ -1,5 +1,7 @@
 const onlyTokens = (prefix, ...others) => [`/^var\\(--${prefix}-[\\w-]+\\)$/`, ...others];
 const spacing = "/^((var\\(--(space-\\d+|width-drawer|page-side)\\)|0|auto)\\s?)+$/";
+/** 外边距还可以是负的，用来收回多留的内边距 */
+const pullBack = "/^calc\\(-1 \\* var\\(--space-\\d+\\)\\)$/";
 
 const USE_TOKENS = "请使用 design/tokens.css 里的名称";
 
@@ -19,9 +21,9 @@ export default {
         "font-weight": onlyTokens("weight"),
         "font-family": ["var(--font)"],
         "/radius$/": onlyTokens("radius", "0"),
-        "box-shadow": ["/^((var\\(--(shadow-[\\w-]+|st-ring)\\)|none)(, )?)+$/"],
+        "box-shadow": ["/^((var\\(--(shadow-[\\w-]+|st-ring|st-picked)\\)|none)(, )?)+$/"],
         "/^padding/": [spacing],
-        "/^margin/": [spacing],
+        "/^margin/": [spacing, pullBack],
         "/gap$/": [spacing],
         "/^(transition|animation)/": ["/var\\(--speed[\\w-]*\\)/", "none", "paused"],
       },

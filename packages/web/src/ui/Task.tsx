@@ -1,8 +1,8 @@
 import { dueState, type Priority, type TaskStatus, type Ymd } from "@sagnex/domain";
 import type { ReactNode } from "react";
-import { shortDay, STATUS_TEXT } from "@/design";
+import { formatDue, PRIORITY_TEXT, shortDay, STATUS_TEXT } from "@/design";
 import { Icon } from "./Icon";
-import { DueChip, PriorityChip, StatusChip, StatusMark } from "./Marks";
+import { StatusMark } from "./Marks";
 import type { TriggerProps } from "./Popover";
 import styles from "./Task.module.css";
 
@@ -28,6 +28,16 @@ export interface FocalTaskProps {
   notes: ReactNode;
 }
 
+/** 任务的状态：只有符号和文字，底色由整块任务表示（样-9）。 */
+function Status({ status, reason, onOpen }: { status: TaskStatus; reason: string | null; onOpen?: () => void }) {
+  return (
+    <span className={styles.status} data-tip={reason ?? undefined} onClick={onOpen}>
+      <StatusMark status={status} plain />
+      {STATUS_TEXT[status]}
+    </span>
+  );
+}
+
 /** 卡片中间聚焦的任务，唯一显示文字的一个（样-4）。 */
 export function FocalTask({ task, today, onOpen, notes }: FocalTaskProps) {
   const { title, status, priority, due, description, reason } = task;
@@ -42,10 +52,10 @@ export function FocalTask({ task, today, onOpen, notes }: FocalTaskProps) {
       <p className={styles.description} data-tip={description ?? undefined}>
         {description}
       </p>
-      <div className={styles.foot}>
-        <StatusChip status={status} tip={reason} />
+      <div className={styles.meta}>
+        <Status status={status} reason={reason} />
         <span className={styles.space} />
-        {due ? <DueChip due={due} today={today} /> : priority === "high" && <PriorityChip priority="high" />}
+        {due ? <span data-tone={dueState(due, today)}>{formatDue(due, today)}</span> : priority === "high" && <span data-tone="danger">{PRIORITY_TEXT.high}</span>}
       </div>
     </div>
   );
@@ -75,6 +85,8 @@ export interface TaskNodeProps {
   task: TaskBrief & { priority: Priority; due: Ymd | null; description: string | null; reason: string | null; notes: number; links: number };
   today: Ymd;
   selected?: boolean;
+  /** 选中的是从别处跳过来的，光圈散开一次（抽屉-13） */
+  arrived?: boolean;
   onOpen: () => void;
   /** 右边的“+”，鼠标经过时出现 */
   plus?: ReactNode;
@@ -101,11 +113,11 @@ function Counts({ notes, links }: Pick<TaskNodeProps["task"], "notes" | "links">
 }
 
 /** 详情页先后图里的任务。 */
-export function TaskNode({ task, today, selected = false, onOpen, plus }: TaskNodeProps) {
+export function TaskNode({ task, today, selected = false, arrived = false, onOpen, plus }: TaskNodeProps) {
   const { title, status, priority, due, description, reason, notes, links } = task;
   const open = status !== "done";
   return (
-    <div className={styles.task} data-status={status} data-kind="node" data-tall={Boolean(description) || undefined} data-selected={selected || undefined}>
+    <div className={styles.task} data-status={status} data-kind="node" data-tall={Boolean(description) || undefined} data-selected={selected || undefined} data-arrived={arrived || undefined}>
       <button type="button" className={styles.title} data-cover onClick={onOpen}>
         {title}
       </button>
@@ -115,11 +127,8 @@ export function TaskNode({ task, today, selected = false, onOpen, plus }: TaskNo
         </p>
       )}
       <div className={styles.meta}>
-        <span className={styles.status} data-tip={reason ?? undefined} onClick={onOpen}>
-          <StatusMark status={status} plain />
-          {STATUS_TEXT[status]}
-        </span>
-        {open && priority === "high" && <span data-tone="danger">高优</span>}
+        <Status status={status} reason={reason} onOpen={onOpen} />
+        {open && priority === "high" && <span data-tone="danger">{PRIORITY_TEXT.high}</span>}
         <span className={styles.space} />
         {open && due && <span data-tone={dueState(due, today)}>{shortDay(due)}</span>}
         <Counts notes={notes} links={links} />
@@ -151,6 +160,7 @@ export interface StreamNodeProps {
     links: number;
   };
   selected?: boolean;
+  arrived?: boolean;
   onOpen: () => void;
   /** 右上角的更多操作 */
   action?: ReactNode;
@@ -159,11 +169,11 @@ export interface StreamNodeProps {
 }
 
 /** 任务流自己的节点：一块浅底，没有任务的白底和竖条，一眼能分开（详情-17）。 */
-export function StreamNode({ stream, selected = false, onOpen, action, plus }: StreamNodeProps) {
+export function StreamNode({ stream, selected = false, arrived = false, onOpen, action, plus }: StreamNodeProps) {
   const { title, description, status, done, total, notes, links } = stream;
   const name = title ?? "未命名任务流";
   return (
-    <header className={styles.stream} data-kind="stream" data-selected={selected || undefined}>
+    <header className={styles.stream} data-kind="stream" data-selected={selected || undefined} data-arrived={arrived || undefined}>
       <div className={styles.line}>
         <StatusMark status={status} />
         <h3>

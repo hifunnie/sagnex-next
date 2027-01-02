@@ -11,7 +11,7 @@ import {
 } from "@sagnex/domain";
 import { type ReactNode, useMemo } from "react";
 import { perform } from "@/data/perform";
-import { openCard, type Target } from "@/data/route";
+import { openCard, pickInCard, type Target } from "@/data/route";
 import { AddButton, Button, EmptySlot, FlowMap, type FlowNode, FoldedTasks, Hint, Lane, ListPopover, PlusButton, StreamNode, TaskNode } from "@/ui";
 import { existingItem, newItem, type OnConnect } from "./connect";
 import { StreamMenu } from "./StreamMenu";
@@ -27,6 +27,8 @@ export interface StreamLaneProps extends LaneActions {
   lane: DetailStream;
   today: Ymd;
   open: Target | null;
+  /** 第几次从别处跳过来，0 表示不是（抽屉-13） */
+  jump: number;
   showDone: boolean;
   /** 卡片已归档，连“恢复”也不能单独做 */
   cardArchived: boolean;
@@ -43,7 +45,7 @@ function TaskPlus({ workspace, taskId, onNewTask, onConnect }: { workspace: Work
 }
 
 /** 先后图。已完成的收起时，连在一起的合成“✓ 数字”（详情-7）。 */
-function LaneMap({ workspace, lane, today, open, showDone, onNewTask, onConnect, onShowDone, locked, root }: StreamLaneProps & { locked: boolean; root: ReactNode }) {
+function LaneMap({ workspace, lane, today, open, jump, showDone, onNewTask, onConnect, onShowDone, locked, root }: StreamLaneProps & { locked: boolean; root: ReactNode }) {
   const shown = useMemo(
     () => (showDone ? { tasks: lane.tasks, folds: [], links: lane.links.map((link) => ({ from: link.fromTaskId, to: link.toTaskId })) } : foldDone(lane)),
     [showDone, lane],
@@ -62,7 +64,8 @@ function LaneMap({ workspace, lane, today, open, showDone, onNewTask, onConnect,
         task={{ ...task, due: task.dueAt, reason: latestReason(workspace, task.id), ...counts }}
         today={today}
         selected={task.id === selectedId}
-        onOpen={() => openCard(lane.stream.cardId, target)}
+        arrived={jump > 0}
+        onOpen={() => pickInCard(lane.stream.cardId, target)}
         plus={!locked && <TaskPlus workspace={workspace} taskId={task.id} onNewTask={onNewTask} onConnect={onConnect} />}
       />
     );
@@ -74,7 +77,7 @@ function LaneMap({ workspace, lane, today, open, showDone, onNewTask, onConnect,
     ...shown.folds.map(({ id, count }) => ({ id, folded: true, content: <FoldedTasks count={count} onOpen={onShowDone} /> })),
     ...(lane.tasks.length === 0 ? [{ id: "empty", content: locked ? <Hint>没有任务</Hint> : <EmptySlot onClick={addFirst}>添加第一个任务</EmptySlot> }] : []),
   ];
-  return <FlowMap root={{ id: lane.stream.id, content: root }} nodes={nodes} links={links} selectedId={selectedId} />;
+  return <FlowMap root={{ id: lane.stream.id, content: root }} nodes={nodes} links={links} selectedId={selectedId} jump={jump} />;
 }
 
 /** 名称右边：能改时是“···”，单独归档的是“恢复”。 */
@@ -97,7 +100,7 @@ function LaneAction({ workspace, lane: { stream, tasks }, open, cardArchived }: 
 
 /** 一条任务流：左边是它自己的节点，右边是先后图（详情-2、详情-17）。 */
 export function StreamLane(props: StreamLaneProps) {
-  const { workspace, lane, open, cardArchived, onNewTask } = props;
+  const { workspace, lane, open, jump, cardArchived, onNewTask } = props;
   const { stream, summary } = lane;
   const locked = cardArchived || stream.archivedAt !== null;
   const target = { type: "stream", id: stream.id } as const;
@@ -107,13 +110,14 @@ export function StreamLane(props: StreamLaneProps) {
     <StreamNode
       stream={{ ...summary, ...counts, title: stream.title, description: stream.description }}
       selected={selected}
-      onOpen={() => openCard(stream.cardId, target)}
+      arrived={jump > 0}
+      onOpen={() => pickInCard(stream.cardId, target)}
       action={<LaneAction {...props} />}
       plus={!locked && <AddButton onClick={() => onNewTask({ kind: "in-stream", streamId: stream.id })} />}
     />
   );
   return (
-    <Lane label={stream.title ?? "未命名任务流"} selected={selected}>
+    <Lane label={stream.title ?? "未命名任务流"} selected={selected} jump={jump}>
       <LaneMap {...props} locked={locked} root={root} />
     </Lane>
   );

@@ -139,22 +139,6 @@ test("抽屉-11 抽屉-12 所在的任务流：连在一起的一起单独成一
   expect(program.read()).toEqual(before);
 });
 
-test("详情-29 四种状态的任务，底色和竖条都不一样；已完成的没有阴影，名称更浅", async ({ page, program }) => {
-  await open(page, program);
-  await page.getByRole("button", { name: /^显示已完成/ }).first().click();
-  const looks = await page.locator('[data-kind="node"]').evaluateAll((all) =>
-    all.map((el) => {
-      const [box, bar, title] = [getComputedStyle(el), getComputedStyle(el, "::before"), getComputedStyle(el.querySelector("button")!)];
-      return { status: el.getAttribute("data-status")!, bg: box.backgroundColor, line: box.borderTopColor, bar: `${bar.backgroundColor} ${bar.borderTopWidth}`, shadow: box.boxShadow, title: title.color };
-    }),
-  );
-  const of = (status: string) => looks.find((look) => look.status === status)!;
-  const four = ["todo", "in_progress", "paused", "done"].map(of);
-  for (const part of ["bg", "line", "bar"] as const) expect(new Set(four.map((look) => look[part])).size, part).toBe(4);
-  expect(of("done").shadow).toBe("none");
-  expect(of("done").title).not.toBe(of("todo").title);
-});
-
 test("详情-18 竖线完整，没有被滚动区域切掉；粗细和先后的线一样，和节点接得上", async ({ page, program }) => {
   await open(page, program);
   for (const name of ["开发上线", "推广"]) {

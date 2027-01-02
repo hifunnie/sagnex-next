@@ -46,6 +46,7 @@ interface LanesProps extends LaneActions {
   detail: CardDetail;
   today: Ymd;
   open: Target | null;
+  jump: number;
   showDone: boolean;
   showArchived: boolean;
   onNewStream: () => void;
@@ -103,7 +104,7 @@ function AddDialog({ adding, ...rest }: { workspace: Workspace; cardId: string; 
 }
 
 /** 卡片详情：上面是概况，下面每条任务流一段，右边是抽屉。 */
-export function CardPage({ workspace, route: { cardId, open, edit } }: { workspace: Workspace; route: CardRoute }) {
+export function CardPage({ workspace, route: { cardId, open, edit, jump } }: { workspace: Workspace; route: CardRoute }) {
   const today = useToday();
   const detail = useMemo(() => buildCardDetail(workspace, cardId), [workspace, cardId]);
   const [adding, setAdding] = useState<Adding | null>(null);
@@ -128,7 +129,7 @@ export function CardPage({ workspace, route: { cardId, open, edit } }: { workspa
         {detail.card.archivedAt && <Banner>这张卡片已归档，只能看，不能改。要修改请先恢复。</Banner>}
         <CardHero workspace={workspace} detail={detail} />
         <LinkArea targetsOf={(from) => linkLines(workspace, from)} onLink={(from, to) => setAdding({ from: targetOf(workspace, from), to: targetOf(workspace, to) })}>
-          <Lanes {...shared} detail={detail} open={opened?.open ?? null} showDone={done.on} showArchived={old.on} onShowDone={done.toggle} onNewStream={() => setAdding("stream")} />
+          <Lanes {...shared} detail={detail} open={opened?.open ?? null} jump={jump} showDone={done.on} showArchived={old.on} onShowDone={done.toggle} onNewStream={() => setAdding("stream")} />
         </LinkArea>
       </Page>
       {opened && <ItemDrawer {...shared} target={opened.open} place={opened.place} edit={edit} onClose={close} />}

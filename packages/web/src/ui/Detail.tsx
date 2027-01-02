@@ -17,19 +17,14 @@ export function Hero({ title, about, edit, children }: { title: string; about: s
   );
 }
 
-/** 一条任务流占的一段。选中时左边有一根绿条。 */
-export function Lane({ label, selected, children }: { label: string; selected: boolean; children: ReactNode }) {
+/** 一条任务流占的一段。选中时滚动到看得见的地方。 */
+export function Lane({ label, selected, jump = 0, children }: { label: string; selected: boolean; /** 第几次从别处跳过来，这时放到画面中间（抽屉-13） */ jump?: number; children: ReactNode }) {
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (selected) root.current?.scrollIntoView({ block: "nearest" });
-  }, [selected]);
+    if (selected) root.current?.scrollIntoView({ block: jump > 0 ? "center" : "nearest" });
+  }, [selected, jump]);
   return (
-    <section
-      ref={root}
-      className={styles.lane}
-      data-selected={selected || undefined}
-      aria-label={label}
-    >
+    <section ref={root} className={styles.lane} aria-label={label}>
       {children}
     </section>
   );

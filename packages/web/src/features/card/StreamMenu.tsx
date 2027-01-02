@@ -1,7 +1,7 @@
 import { joinableStreams, removalProblem, type Stream, type Workspace } from "@sagnex/domain";
 import { useState } from "react";
 import { perform } from "@/data/perform";
-import { openCard } from "@/data/route";
+import { pickInCard } from "@/data/route";
 import { Menu } from "@/ui";
 import { needsWarning, type Removal, remove, RemoveDialog } from "../shared/removal";
 import { mergePage } from "./connect";
@@ -20,7 +20,7 @@ export function StreamMenu({ workspace, stream, onLeave }: { workspace: Workspac
         groups={[
           {
             items: [
-              { id: "edit", text: "修改名称和说明", icon: "edit", onChoose: () => openCard(cardId, { type: "stream", id }, true) },
+              { id: "edit", text: "修改名称和说明", icon: "edit", onChoose: () => pickInCard(cardId, { type: "stream", id }, true) },
               {
                 id: "merge",
                 text: "并入另一条",

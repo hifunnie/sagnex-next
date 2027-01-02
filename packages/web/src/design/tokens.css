@@ -79,17 +79,14 @@
   --card-empty-bg: rgb(255 255 255 / 50%);
   --card-archived-bg: #EEF1EF;
 
-  /* 聚焦页里已暂停的任务，其余用卡面白 */
-  --task-paused-bg: #FFFCF6;
-
-  /* 详情里的任务，四种状态分得更开（详情-29）。待开始用卡面白 */
-  --node-doing-bg: #EAF6F0;
-  --node-doing-line: #7DBB9F;
-  --node-paused-bg: #FCF3E2;
-  --node-paused-line: #DDBE8A;
-  --node-done-bg: #E9EEEB;
-  --node-done-line: #D3DDD7;
-  --node-done-bar: #A9C4B7;
+  /* 用卡片表示的任务，四种样子（样-9）。待开始用卡面白和它自己的边线 */
+  --task-doing-bg: #EAF6F0;
+  --task-doing-line: #7DBB9F;
+  --task-paused-bg: #FCF3E2;
+  --task-paused-line: #DDBE8A;
+  --task-done-bg: #E9EEEB;
+  --task-done-line: #D3DDD7;
+  --task-done-bar: #A9C4B7;
 
   /* “过去”的墨迹：做完的圆点、底的边和影子、还没走到的线、走过的墨色、流过的亮光、底下的光、关联、备注 */
   --past-done: #60A88A;
@@ -141,6 +138,9 @@
   --shadow-rest: 0 1px 2px rgb(22 50 38 / 5%), 0 2px 8px rgb(22 50 38 / 5%);
   --shadow-hover: 0 2px 6px rgb(22 50 38 / 7%), 0 10px 24px rgb(22 50 38 / 10%);
   --shadow-floating: 0 2px 6px rgb(22 50 38 / 8%), 0 18px 48px rgb(22 50 38 / 18%);
+  --shadow-spread: 0 0 0 4px currentcolor;
+  --shadow-spread-out: 0 0 0 14px currentcolor;
+  --shadow-picked: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--accent);
   --shadow-field: 0 0 0 3px rgb(15 118 82 / 13%);
   --shadow-chosen: 0 0 0 2px currentcolor;
   --shadow-linkable: 0 0 0 2px var(--accent-line);
@@ -176,6 +176,7 @@
   --speed-floating: 0.16s;
   --speed-drawer: 0.24s;
   --speed-roll: 0.3s;
+  --speed-arrive: 0.8s;
   --speed-undo: 6s;
   --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
 }

@@ -65,10 +65,6 @@
   stroke-width: 1.7;
 }
 
-.wires [data-status="todo"] path {
-  stroke-dasharray: 4 3;
-}
-
 .wires circle {
   fill: var(--st-mark);
   stroke: var(--bg-surface);
