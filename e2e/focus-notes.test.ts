@@ -19,7 +19,7 @@ async function sideOf(page: Page): Promise<string> {
   return notes.y + notes.height <= task.y ? "上方" : "挡住了";
 }
 
-test("聚焦-14 聚焦-15 备注优先在右边，放不下换到下方，都不挡住任务；写字变高时不换边", async ({ page }) => {
+test("聚焦-16 聚焦-15 备注优先在右边，放不下换到下方，都不挡住任务；写字变高时不换边", async ({ page }) => {
   const button = blog(page).getByRole("button", { name: "备注 2 条" });
   const sides = new Set<string>();
   for (const [width, height] of [[1280, 900], [700, 900], [390, 844], [390, 420]] as const) {

@@ -50,7 +50,7 @@ describe("备份和恢复", () => {
   };
 
   it("导出再读回来，内容完全一样", () => {
-    const settings = { ...DEFAULT_SETTINGS, dueDays: 30 as const };
+    const settings = { ...DEFAULT_SETTINGS, dueDays: 365 };
     expect(readBackup(makeBackup(full(), settings, TIME))).toEqual({ exportedAt: TIME, workspace: full(), settings });
   });
 

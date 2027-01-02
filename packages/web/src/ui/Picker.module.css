@@ -15,6 +15,18 @@
   transition: border-color var(--speed-hover), color var(--speed-hover);
 }
 
+/* 和左边那一块共用中间的线，打开的一块在上面，四边都看得见。 */
+.pick[data-joined] {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.pick[data-joined]:hover,
+.pick[data-joined][aria-expanded="true"] {
+  position: relative;
+  z-index: 2;
+}
+
 .pick:hover {
   border-color: var(--line-strong);
   color: var(--text-main);
@@ -62,4 +74,11 @@
 .color:hover,
 .color[aria-expanded="true"] {
   background: var(--bg-sunken);
+}
+
+/* 窄屏时把地方留给数量。 */
+@media (max-width: 720px) {
+  .pick[data-joined] .arrow {
+    display: none;
+  }
 }

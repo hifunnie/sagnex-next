@@ -22,6 +22,10 @@
   margin-bottom: var(--space-7);
 }
 
+.section h2 {
+  white-space: nowrap;
+}
+
 .space {
   flex: 1;
 }
@@ -66,5 +70,15 @@
 @media (max-width: 720px) {
   .page {
     padding: var(--space-7) var(--space-7) var(--space-13);
+  }
+
+  /* 标题不折行；右边的实在放不下时，整块换到下一行，仍然靠右。 */
+  .section {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .section > :last-child {
+    margin-left: auto;
   }
 }

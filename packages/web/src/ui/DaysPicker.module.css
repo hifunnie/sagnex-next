@@ -1,0 +1,79 @@
+.pair {
+  display: inline-flex;
+  flex: none;
+  min-width: 0;
+}
+
+.days {
+  position: relative;
+  translate: 1px;
+  display: grid;
+  height: var(--height-control);
+  padding: 0 var(--space-4);
+  place-items: center;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  background: var(--bg-surface);
+  color: var(--text-soft);
+  transition: border-color var(--speed-hover);
+}
+
+.days[data-urgent="later"] {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.days[data-urgent="soon"] {
+  background: var(--paused-soft);
+  color: var(--paused-ink);
+}
+
+.days[data-urgent="overdue"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* 中间的线两块共用，鼠标经过或打开的一块盖在上面。 */
+.days:hover {
+  z-index: 1;
+  border-color: var(--line-strong);
+}
+
+.days[aria-expanded="true"] {
+  z-index: 1;
+  border-color: var(--accent);
+  box-shadow: var(--shadow-field);
+}
+
+.mark {
+  display: block;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+}
+
+.mark text {
+  fill: currentcolor;
+  stroke: none;
+  font-size: var(--size-tiny);
+  font-weight: var(--weight-medium);
+  dominant-baseline: central;
+  text-anchor: middle;
+}
+
+.own {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--text-soft);
+  font-size: var(--size-small);
+  white-space: nowrap;
+}
+
+.wrong {
+  margin-top: var(--space-3);
+  color: var(--danger);
+  font-size: var(--size-small);
+}

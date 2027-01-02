@@ -40,7 +40,7 @@ export function place(anchor: Box, panel: Size, view: Size, side: Side = "start"
   return { left: within(anchor.left + shift, panel.width, view.width), top };
 }
 
-/** 放在一整块东西的哪一边（聚焦-14） */
+/** 放在一整块东西的哪一边（聚焦-16） */
 export type Edge = "right" | "below" | "left" | "above";
 
 /** 这一边最多能放多大。上下放时可以和它错开，所以宽度按整个窗口算，左右放时高度也是。 */

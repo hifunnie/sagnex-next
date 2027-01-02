@@ -1,10 +1,10 @@
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/** 核对：已经做完的阶段里，每条规则都要有名称带着它编号的测试。 */
+/** 核对：已经做完的阶段里，每条规则都要有名称带着它编号的测试；编号不能重复。 */
 
 /** 每做完一个阶段，把它加进来。 */
-const DONE_STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+const DONE_STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
@@ -35,6 +35,16 @@ const wanted = Array.from(table.matchAll(/^\| (\d+) \| (.+) \|$/gm))
 const titles = globSync(["packages/*/src/**/*.test.ts", "e2e/**/*.test.ts"], { cwd: ROOT })
   .flatMap((file) => Array.from(read(file).matchAll(/\b(?:it|test|describe)(?:\.each\(.*\))?\(\s*["'`](.+?)["'`],/g), (match) => match[1] ?? ""));
 const covered = new Set(titles.flatMap((title) => title.match(/[\u4e00-\u9fff]+-\d+/g) ?? []));
+
+/** 同一份文档里，一个编号只能说一件事。 */
+const repeated = globSync("docs/*.md", { cwd: ROOT }).flatMap((file) => {
+  const ids = Array.from(read(file).matchAll(/^\| ([\u4e00-\u9fff]+-\d+) \|/gm), (match) => match[1] ?? "");
+  return ids.filter((id, at) => ids.indexOf(id) !== at);
+});
+if (repeated.length > 0) {
+  console.error(`这些编号用了两次：${repeated.join("、")}`);
+  process.exit(1);
+}
 
 const missing = wanted.filter((id) => !covered.has(id));
 if (firstDoc.length === 0 || wanted.length === 0 || missing.length > 0) {

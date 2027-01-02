@@ -4,6 +4,7 @@ export * from "./DateField";
 export * from "./Detail";
 export * from "./Dialog";
 export * from "./Drawer";
+export * from "./DaysPicker";
 export * from "./Fields";
 export * from "./FindBar";
 export * from "./FlowMap";

@@ -47,8 +47,8 @@ export const Stack = ({ label, children }: { label: string; children: ReactNode 
 
 const nameOf = ({ label, hideLabel }: FieldProps) => (hideLabel ? { "aria-label": label } : {});
 
-/** 一行文字。onEnter 在按回车时触发，正在打拼音时不会。secret：不显示写的字。 */
-export function TextField({ onEnter, focused = false, secret = false, about, ...props }: FieldProps & { onEnter?: () => void; secret?: boolean }) {
+/** 一行文字。onEnter 在按回车时触发，正在打拼音时不会。secret：不显示写的字。numeric：手机上弹出数字键盘。 */
+export function TextField({ onEnter, focused = false, secret = false, numeric = false, about, ...props }: FieldProps & { onEnter?: () => void; secret?: boolean; numeric?: boolean }) {
   const { label, hideLabel = false, onChange, ...rest } = props;
   return (
     <Labelled label={label} hideLabel={hideLabel} about={about}>
@@ -59,6 +59,7 @@ export function TextField({ onEnter, focused = false, secret = false, about, ...
           ref={focused ? focusOnShow : undefined}
           id={id}
           type={secret ? "password" : "text"}
+          inputMode={numeric ? "numeric" : undefined}
           autoComplete={secret ? "new-password" : "off"}
           className={styles.input}
           onChange={(event) => onChange(event.target.value)}
@@ -143,14 +144,16 @@ export interface SegmentsProps<T extends string> {
   /** 占满一行，几项一样宽 */
   wide?: boolean;
   disabled?: boolean;
+  /** 在浮层里，打开时光标放在选中的一项上 */
+  focused?: boolean;
 }
 
 /** 件-2：分段切换，选项一直看得见。 */
-export function Segments<T extends string>({ label, value, options, onChange, wide = false, disabled = false }: SegmentsProps<T>) {
+export function Segments<T extends string>({ label, value, options, onChange, wide = false, disabled = false, focused = false }: SegmentsProps<T>) {
   return (
     <div role="group" aria-label={label} className={styles.segments} data-wide={wide || undefined}>
       {options.map(({ value: option, text, status }) => (
-        <button key={option} type="button" data-status={status} aria-pressed={option === value} disabled={disabled} onClick={() => onChange(option)}>
+        <button key={option} type="button" data-status={status} data-start={(focused && option === value) || undefined} aria-pressed={option === value} disabled={disabled} onClick={() => onChange(option)}>
           {status && <StatusMark status={status} plain />}
           {text}
         </button>

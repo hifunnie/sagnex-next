@@ -94,7 +94,7 @@ describe("读取和操作", () => {
     expect((await load()).settings.dueDays).toBe(30);
     await post("undo", { id: undo });
     expect((await load()).settings.dueDays).toBe(14);
-    expect((await post("change-settings", { dueDays: 5 })).status).toBe(400);
+    expect((await post("change-settings", { dueDays: 1000 })).status).toBe(400);
   });
 
   it("导出备份，检查后恢复；不对的文件会说明原因", async () => {

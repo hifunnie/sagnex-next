@@ -116,7 +116,7 @@ const CHANGE: Pick<Recipes, "update-card" | "update-stream" | "update-task" | "u
     const [card, tag] = [dice.pick(ws.cards), dice.pick(ws.tags)];
     return card && tag ? { cardId: card.id, tagId: tag.id, on: dice.chance(70) } : null;
   },
-  "change-settings": (_, dice) => ({ dueDays: dice.pick(DUE_DAYS) ?? 14, motion: dice.pick(MOTIONS) ?? "system", blur: dice.chance(50) }),
+  "change-settings": (_, dice) => ({ dueDays: dice.pick([...DUE_DAYS, 1, 45, 999]) ?? 14, motion: dice.pick(MOTIONS) ?? "system", blur: dice.chance(50) }),
 };
 
 const MOVE: Pick<Recipes, "link-tasks" | "unlink-tasks" | "attach-stream" | "merge-streams" | "split-stream" | "move-task" | "merge-tags"> = {

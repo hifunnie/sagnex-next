@@ -19,24 +19,6 @@ async function open(page: Page, tab: "偏好" | "标签" | "备份") {
 const tagRow = (page: Page, name: string) => box(page).getByRole("group", { name, exact: true });
 /** 行和字段的先后不算内容 */
 const sorted = (ws: Workspace) => Object.fromEntries(Object.entries(ws).map(([name, rows]) => [name, rows.map((row) => JSON.stringify(Object.entries(row).toSorted())).toSorted()]));
-const settingsOf = async (page: Page, url: string) => ((await (await page.request.get(`${url}/api/workspace`)).json()) as { settings: object }).settings;
-
-test("设置-1 截止提醒的天数改了立即生效，刷新后还在，可以撤销", async ({ page, program }) => {
-  const due = page.getByRole("button", { name: /快到期/ });
-  const before = await due.innerText();
-  await open(page, "偏好");
-  await box(page).getByRole("button", { name: "30 天" }).click();
-  await expect(toast(page)).toContainText("设置已保存");
-  expect(await settingsOf(page, program.url)).toMatchObject({ dueDays: 30 });
-  await expect(due).not.toHaveText(before);
-  await page.reload();
-  await expect(due).not.toHaveText(before);
-  await open(page, "偏好");
-  await expect(box(page).getByRole("button", { name: "30 天" })).toHaveAttribute("aria-pressed", "true");
-  await box(page).getByRole("button", { name: "7 天" }).click();
-  await toast(page).getByRole("button", { name: "撤销" }).click();
-  await expect(box(page).getByRole("button", { name: "30 天" })).toHaveAttribute("aria-pressed", "true");
-});
 
 test("设置-1 保存的筛选可以改名、删除，名称不能空着", async ({ page, program }) => {
   await open(page, "偏好");

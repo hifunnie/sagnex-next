@@ -13,7 +13,7 @@ test("做一次操作只重新读一遍数据；别处改了也会读到", async
   await page.waitForTimeout(300);
   reads = 0;
   await button(page, "设置").click();
-  await page.getByRole("button", { name: "30 天" }).or(page.getByRole("radio", { name: "30 天" })).first().click();
+  await page.getByRole("button", { name: "始终减少" }).click();
   await expect(page.getByRole("status")).toBeVisible();
   await page.waitForTimeout(300);
   expect(reads).toBe(1);

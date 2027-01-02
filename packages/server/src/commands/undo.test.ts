@@ -138,7 +138,7 @@ describe("撤销和保护", () => {
     expect(() => undo(first)).toThrow("又改过");
     undo(second);
     undo(first);
-    expect(() => run({ name: "change-settings", input: { dueDays: 5 as 7 } })).toThrow();
+    expect(() => run({ name: "change-settings", input: { dueDays: 0 } })).toThrow();
   });
 
   it("总-2 能算出来的不另外保存；只有任务有截止日期和状态", () => {

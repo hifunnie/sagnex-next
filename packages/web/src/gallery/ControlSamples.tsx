@@ -1,7 +1,7 @@
 import { TASK_STATUSES, type TaskStatus, type Ymd } from "@sagnex/domain";
 import { useState } from "react";
 import { PRIORITY_TEXT, setCalm, STATUS_TEXT } from "@/design";
-import { Button, DateField, IconButton, InlineTitle, Key, Picker, Segments, Stepper, Switch, TextArea, TextField } from "@/ui";
+import { Button, DateField, DaysPicker, IconButton, InlineTitle, Key, PickButton, Picker, Segments, Stepper, Switch, TextArea, TextField } from "@/ui";
 import { TODAY } from "./samples";
 import { Row, Sample, Section } from "./Section";
 
@@ -45,6 +45,7 @@ function Choices() {
   const [priority, setPriority] = useState<"high" | "normal" | "low">("normal");
   const [sort, setSort] = useState<(typeof SORTS)[number]["value"]>("priority");
   const [day, setDay] = useState<Ymd | null>("2027-01-08");
+  const [days, setDays] = useState(14);
   const [step, setStep] = useState(0);
   const [calm, setCalmOn] = useState(false);
   return (
@@ -71,6 +72,13 @@ function Choices() {
         </Sample>
         <Sample name="日期">
           <DateField label="截止日期" value={day} today={TODAY} onChange={setDay} />
+        </Sample>
+        <Sample name="天数和结果">
+          <DaysPicker days={days} urgent="soon" onChange={setDays}>
+            <PickButton joined label="快到期 3">
+              快到期 3
+            </PickButton>
+          </DaysPicker>
         </Sample>
         <Sample name="左右切换">
           <span data-status="in_progress">

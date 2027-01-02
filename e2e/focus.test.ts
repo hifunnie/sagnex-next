@@ -199,7 +199,7 @@ test("聚焦-13 聚焦-14 算-5 快到期只列任务，分三组，写明所属
   const button = page.getByRole("button", { name: "快到期 4，逾期 1" });
   await expect(button).toHaveText("快到期 4逾期 1");
   await button.click();
-  const list = panel(page, "14 天内到期的任务");
+  const list = panel(page, "快到期的任务");
   await expect(list.getByRole("group", { name: "已逾期" }).getByRole("menuitem")).toHaveText(["联系搬家公司搬家整理逾期 2 天"]);
   await expect(list.getByRole("group", { name: "三天内" }).getByRole("menuitem")).toHaveText(["加上订阅搭建个人博客明天截止"]);
   await expect(list.getByRole("group", { name: "之后" }).getByRole("menuitem")).toHaveText(["读《百年孤独》读书计划01-02 截止", "写文章页模板搭建个人博客01-08 截止"]);

@@ -48,7 +48,7 @@ describe("关系图-3 停留时的卡片不挡住有关的卡片", () => {
   });
 });
 
-describe("聚焦-14 备注不挡住它的任务", () => {
+describe("聚焦-16 备注不挡住它的任务", () => {
   const block = (left: number, top: number) => ({ left, top, width: 230, height: 94 });
   it("按右、下、左、上的次序，选第一个放得下的", () => {
     expect(edgeFor(block(100, 300), panel, view)).toBe("right");

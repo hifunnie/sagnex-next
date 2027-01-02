@@ -55,6 +55,10 @@ test("通-5 只用键盘新建卡片和任务、改状态，再返回", async ({
 test("通-5 只用键盘切换页面、筛选、改设置", async ({ page, program }) => {
   await page.goto(program.url);
   await expect(page.getByRole("heading", { name: "正在进行" })).toBeVisible();
+  const days = button(page, /天内到期的，点一下修改$/);
+  await press(page, days);
+  await press(page, button(page, "30 天"), "Space");
+  await expect(days).toHaveText("30");
   await press(page, button(page, "全部"));
   await press(page, button(page, "筛选"));
   await page.keyboard.type("学习");
@@ -63,8 +67,8 @@ test("通-5 只用键盘切换页面、筛选、改设置", async ({ page, progr
   await expect(page.getByText("共 1 张卡片")).toBeVisible();
   await press(page, button(page, "设置"));
   const box = page.getByRole("dialog", { name: "设置" });
-  await press(page, box.getByRole("button", { name: "30 天" }), "Space");
-  await expect(box.getByRole("button", { name: "30 天" })).toHaveAttribute("aria-pressed", "true");
+  await press(page, box.getByRole("button", { name: "始终减少" }), "Space");
+  await expect(box.getByRole("button", { name: "始终减少" })).toHaveAttribute("aria-pressed", "true");
   await press(page, box.getByRole("switch", { name: "弹窗背景模糊" }), "Space");
   await expect(box.getByRole("switch", { name: "弹窗背景模糊" })).toHaveAttribute("aria-checked", "true");
   await press(page, box.getByRole("button", { name: "标签", exact: true }));

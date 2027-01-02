@@ -21,7 +21,7 @@ export interface PopoverProps {
   side?: Side;
   /** 里面自己有完整的样子（例如一张卡片），不加标题条，放在旁边。clear 给出尽量不要挡住的东西 */
   clear?: () => readonly Element[];
-  /** 不挡住按钮所在的这一整块（聚焦-14），写它的选择器 */
+  /** 不挡住按钮所在的这一整块（聚焦-16），写它的选择器 */
   beside?: string;
   /** 触发按钮占满一行 */
   wide?: boolean;
@@ -123,8 +123,8 @@ function usePosition(open: boolean, { side, clear, beside }: Placing, root: RefO
   }, [open, side, whole, beside, root, panel]);
 }
 
-/** 打开后光标放在哪里：输入框、已选中的一项、第一个按钮。 */
-const FIRST = ["input, textarea", '[aria-checked="true"]', "[data-start]", "button"];
+/** 打开后光标放在哪里：写明的那一项、输入框、已选中的一项、第一个按钮。 */
+const FIRST = ["[data-start]", "input, textarea", '[aria-checked="true"]', "button"];
 
 function focusInside(panel: HTMLElement): void {
   const target = FIRST.map((selector) => panel.querySelector<HTMLElement>(selector)).find((el) => el !== null);

@@ -13,16 +13,18 @@ export interface PickButtonProps extends Partial<TriggerProps> {
   label: string;
   icon?: IconName;
   disabled?: boolean;
+  /** 左边还连着另一块，合成一个整体 */
+  joined?: boolean;
   /** 放在文字后面，例如逾期的数量 */
   extra?: ReactNode;
   children: ReactNode;
 }
 
 /** 点开列表或日历的按钮，代替浏览器自带的下拉框。 */
-export function PickButton({ label, icon, extra, children, ...rest }: PickButtonProps) {
+export function PickButton({ label, icon, extra, joined = false, children, ...rest }: PickButtonProps) {
   const named = typeof children !== "string" || label.startsWith(children);
   return (
-    <button {...rest} type="button" className={styles.pick} aria-label={named ? label : `${label}：${children}`}>
+    <button {...rest} type="button" className={styles.pick} data-joined={joined || undefined} aria-label={named ? label : `${label}：${children}`}>
       {icon && <Icon name={icon} />}
       <span className={styles.value}>{children}</span>
       {extra}
